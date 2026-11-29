@@ -348,3 +348,17 @@ const FR = {
     return "ok:" + n + " 님을 불렀어요";
   },
 };
+// 11-29 중계 접속값 받아 두기: 게임 시작 때 한 번, 20시간 지나면 다시. 실패해도 직접 연결은 그대로
+function iceLoad(force) {
+  try {
+    if (typeof NET_ICE === "undefined" || !NET_ICE.url || typeof fetch !== "function") return;
+    if (!/\.github\.io$/.test(location.hostname)) return; // 중계 서버는 우리 사이트(앱도 같은 주소)에서만 받음 — 이 PC 시험 서버·파일판에서는 요청하지 않음
+    const c = JSON.parse(localStorage.getItem("ygr_ice") || "null");
+    if (!force && c && Date.now() - c.t < 20 * 3600e3 && Array.isArray(c.ice) && c.ice.length) { NET_ICE.turn = c.ice; return; }
+    fetch(NET_ICE.url, { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).then((j) => {
+      if (j && Array.isArray(j.iceServers) && j.iceServers.length) { NET_ICE.turn = j.iceServers; localStorage.setItem("ygr_ice", JSON.stringify({ t: Date.now(), ice: j.iceServers })); }
+    }).catch(() => { });
+  } catch (e) { }
+}
+iceLoad();
+setInterval(() => iceLoad(), 3600e3);

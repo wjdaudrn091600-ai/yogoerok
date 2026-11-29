@@ -2649,7 +2649,8 @@ const SNS = { insta: "https://www.instagram.com/yogoerok_game/", instaId: "@yogo
 // 영웅 순차 공개는 data.js 의 LAUNCH(출시일) · LAUNCH_FIRST(첫날 10명) · LAUNCH_LATER(2주마다 2명) — LAUNCH 를 넣으면 켜짐(CBT 동안 null = 모두 공개)
 // 11-22 함께하기 중계 서버(TURN). 폰 데이터망끼리 직접 연결이 안 될 때 이 서버를 거쳐 잇는다.
 // 무료 중계 서비스 계정을 만든 뒤 받은 주소·이름·비밀번호를 turn 에 넣는다. 예: [{ urls: "turn:<주소>:443?transport=tcp", username: "...", credential: "..." }]
-const NET_ICE = { turn: [] };
+// 11-29 url 을 넣으면(server/turn 배포 주소) 게임이 시작할 때 하루짜리 접속값을 받아 turn 에 채움. 비어 있으면 중계 없이(직접 연결만)
+const NET_ICE = { turn: [], url: "https://yogoerok-turn.wjdaudrn091600.workers.dev/" };
 // 11-22 CBT(시험판) 14일 출석 · 판 끝 설문. 정식 출시 때 on: false (출석은 원래 7일 출석으로 돌아감)
 // 하루를 걸러도 이어서 센다(연속이 아니어도 됨). 14일째 '첫 등불 길잡이' 칭호(t_cbt). Play 정식 출시 조건(테스터 12명이 14일 참여)을 돕는다.
 const CBT = { on: true, days: 14,
