@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.3";
+const GAME_VERSION = "3.5.4";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -62,7 +62,7 @@ let _skew = 0, _clk = +(ls.get("ygr_clk") || 0) || 0, _clkW = 0;
 function NOW() { const t = Date.now() + _skew; if (_clk > t + 3 * 864e5) _clk = t + 3 * 864e5; if (!(_clk >= t)) _clk = t; if (Math.abs(_clk - _clkW) > 60000) { _clkW = _clk; ls.set("ygr_clk", String(_clk)); } return _clk; }
 const imgSrc = (k) => (ASSETS.img[k] || "");
 // 평면 이모지 → 3D 아이콘 (사용자 요청 11-11: 🐉⚔️ 같은 1차원 그림이 게임 컨셉과 안 맞음). 화면에 글자로 나오는 이모지를 자동으로 그림으로 바꿈
-const EMO = {"✔️": "emo_check", "✔": "emo_check", "⚡": "emo_burst", "✨": "emo_stars", "⏳": "sign_trial", "🕯️": "emo_lantern", "🕯": "emo_lantern", "🎴": "emo_dice", "👣": "bn_spd", "🧵": "bn_cdr", "⛵": "bn_phoenixPerk", "⭐": "emo_stars", "🌪️": "emo_gust", "🌪": "emo_gust", "☯️": "emo_orb", "☯": "emo_orb", "🎯": "emo_target", "⚔️": "emo_duel", "⚔": "emo_duel", "🐉": "emo_dragon", "🐲": "emo_dragon", "🛠": "emo_tools", "🛠️": "emo_tools", "🏷️": "emo_tag", "🏷": "emo_tag", "📖": "emo_book", "♾️": "emo_infinity", "♾": "emo_infinity", "📜": "emo_scroll", "🐾": "emo_paw", "🧑‍🤝‍🧑": "ui_ic_chars", "🧑": "ui_ic_chars", "👥": "ui_ic_multi", "🔊": "ui_ic_sound", "💰": "cur_yeop", "🪙": "cur_coin", "🟡": "cur_gold", "🔓": "emo_unlock", "🔒": "emo_lock", "🔮": "emo_orb", "🏮": "emo_lantern", "🎰": "ui_ic_gacha", "🎁": "emo_gift", "⌨️": "emo_keyboard", "⌨": "emo_keyboard", "🎮": "emo_gamepad", "👤": "ui_ic_user", "🎒": "ui_ic_bag", "⬆️": "emo_up", "📅": "emo_calendar", "🗓️": "emo_calendar", "📆": "emo_calendar", "🏆": "emo_trophy", "⚠️": "emo_warn", "🌿": "emo_herb", "🤝": "emo_coop", "❓": "ui_ic_howto", "⚙️": "ui_ic_settings", "🎲": "emo_dice", "🖱️": "emo_mouse", "💥": "emo_burst", "✅": "emo_check", "📱": "emo_phone", "🚪": "emo_door", "⏸": "ui_ic_pause", "⏸️": "ui_ic_pause", "🗡️": "emo_dagger", "🛡️": "emo_shield", "🌅": "emo_sunrise", "🌙": "emo_moon", "🪞": "emo_mirror", "💀": "emo_skull", "☠": "emo_skull", "☠️": "emo_skull", "👻": "emo_ghost", "💫": "emo_stars", "🔥": "emo_fire", "📕": "emo_redbook", "🪓": "emo_axe", "💗": "emo_heart", "🌑": "emo_eclipse", "🩸": "emo_blood", "🥀": "emo_wither", "💨": "emo_gust", "🗺️": "emo_map", "✉️": "emo_mail", "👊": "emo_fist", "👑": "emo_crown"};
+const EMO = {"✔️": "emo_check", "✔": "emo_check", "⚡": "emo_burst", "✨": "emo_stars", "⏳": "sign_trial", "🕯️": "emo_lantern", "🕯": "emo_lantern", "🎴": "emo_dice", "👣": "bn_spd", "🧵": "bn_cdr", "⛵": "bn_phoenixPerk", "⭐": "emo_stars", "🌪️": "emo_gust", "🌪": "emo_gust", "☯️": "emo_orb", "☯": "emo_orb", "🎯": "emo_target", "⚔️": "emo_duel", "⚔": "emo_duel", "🐉": "emo_dragon", "🐲": "emo_dragon", "🛠": "emo_tools", "🛠️": "emo_tools", "🏷️": "emo_tag", "🏷": "emo_tag", "📖": "emo_book", "♾️": "emo_infinity", "♾": "emo_infinity", "📜": "emo_scroll", "🐾": "emo_paw", "🧑‍🤝‍🧑": "ui_ic_chars", "🧑": "ui_ic_chars", "👥": "ui_ic_multi", "🔊": "ui_ic_sound", "💰": "cur_yeop", "🪙": "cur_coin", "🟡": "cur_gold", "🔓": "emo_unlock", "🔒": "emo_lock", "🔮": "emo_orb", "🏮": "emo_lantern", "🎰": "ui_ic_gacha", "🎁": "emo_gift", "⌨️": "emo_keyboard", "⌨": "emo_keyboard", "🎮": "emo_gamepad", "👤": "ui_ic_user", "🎒": "ui_ic_bag", "⬆️": "emo_up", "📅": "emo_calendar", "🗓️": "emo_calendar", "📆": "emo_calendar", "🏆": "emo_trophy", "⚠️": "emo_warn", "🌿": "emo_herb", "🤝": "emo_coop", "❓": "ui_ic_howto", "⚙️": "ui_ic_settings", "🎲": "emo_dice", "🖱️": "emo_mouse", "💥": "emo_burst", "✅": "emo_check", "📱": "emo_phone", "🚪": "emo_door", "⏸": "ui_ic_pause", "⏸️": "ui_ic_pause", "🗡️": "emo_dagger", "🛡️": "emo_shield", "🌅": "emo_sunrise", "🌙": "emo_moon", "🪞": "emo_mirror", "💀": "emo_skull", "☠": "emo_skull", "☠️": "emo_skull", "👻": "emo_ghost", "💫": "emo_stars", "🔥": "emo_fire", "📕": "emo_redbook", "🪓": "emo_axe", "💗": "emo_heart", "🌑": "emo_eclipse", "🩸": "emo_blood", "🥀": "emo_wither", "💨": "emo_gust", "🗺️": "emo_map", "✉️": "emo_mail", "👊": "emo_fist", "👑": "emo_crown", "☁": "ui_ic_cloud", "☁️": "ui_ic_cloud", "🛡": "emo_shield", "🗺": "emo_map", "🗡": "emo_dagger", "⚙": "ui_ic_settings", "⚠": "emo_warn", "✉": "emo_mail", "🔔": "ui_ic_sound", "🕹": "emo_gamepad", "🕹️": "emo_gamepad"}; // 11-29 변형 글자(FE0F) 없는 꼴도 그림으로 · 구름(저장) 새 그림
 const EMO_KEYS = Object.keys(EMO).filter((k) => ASSETS.img[EMO[k]]).sort((a, b) => b.length - a.length);
 const EMO_RE = EMO_KEYS.length ? new RegExp(EMO_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null;
 const EMO_LEFT = /\p{Extended_Pictographic}/u, EMO_LEFT_G = /\p{Extended_Pictographic}️?/gu;
@@ -375,8 +375,8 @@ function pullOne(kind, slot, atLeastRare) {
     // 조각 시스템 (사용자 요청 11-11): 전설 3% → 가챠 영웅 조각 20개 (40개면 해금), 30회 천장. 나머지는 가진 캐릭터 조각 2~5개
     SAVE.pity = (SAVE.pity || 0) + 1; SAVE.shards = SAVE.shards || {};
     const heroes = CHARS.filter((c) => c.unlock.type === "gacha");
-    const r0 = Math.random(); let gr = null, acc = 0; for (const g of ["SS", "S", "A", "B", "C"]) { acc += GACHA_GRADE_RATE[g] || 0; if (r0 < acc) { gr = g; break; } }
-    if (!gr && SAVE.pity >= SHARD.pity) { const q = Math.random(); gr = q < PITY_GRADE.SS ? "SS" : q < PITY_GRADE.SS + PITY_GRADE.S ? "S" : "A"; }
+    const av = gachaAvail(), r0 = Math.random(); let gr = null, acc = 0; for (const g of av) { acc += GACHA_GRADE_RATE[g] || 0; if (r0 < acc) { gr = g; break; } }
+    if (!gr && SAVE.pity >= SHARD.pity) { const ps = pityShares(); let q = Math.random(); for (const [g, p] of ps) { q -= p; if (q < 0) { gr = g; break; } } if (!gr && ps.length) gr = ps[ps.length - 1][0]; }
     if (gr) {
       SAVE.pity = 0; const pu = typeof pickupHero === "function" ? pickupHero() : null, gp = heroes.filter((c) => CHAR_GRADE[c.id] === gr && (typeof isReleased !== "function" || isReleased(c.id)));
       const id = pu && CHAR_GRADE[pu] === gr && Math.random() < PICKUP_SHARE ? pu : pick(gp.length ? gp : heroes.filter((c) => CHAR_GRADE[c.id] === gr)).id; // 11-19 주간 픽업
@@ -770,7 +770,7 @@ const UI = {
         <span class="tag"><b style="color:${GRADE_INFO[CHAR_GRADE[c.id]].col}">${CHAR_GRADE[c.id]}</b> ${UNLOCK_TYPE[c.unlock.type]}</span>${own ? "" : '<span class="lk">🔒</span>'}${mode === "story" && (() => { const y = YOKAI_EL[((SAVE.resume && SAVE.resume.floor) || SAVE.story.maxFloor || 1) - 1]; return y && y.strong.includes(nearEl(c.col)); })() ? '<span class="rec">추천</span>' : ""}<span class="nm">${c.name}<small>${c.job}${(SAVE.enh || {})[c.id] ? " +" + SAVE.enh[c.id] : ""}</small></span>${own && typeof mastBadge === "function" ? mastBadge(c.id) : ""}</button>`;
     };
     const grid = GR.map((g) => { const cs = vis.filter((c) => (CHAR_GRADE[c.id] || "C") === g).sort((a, b) => (SAVE.chars[b.id] ? 1 : 0) - (SAVE.chars[a.id] ? 1 : 0)); if (!cs.length) return "";
-      return `<div class="grhead" style="grid-column:1/-1;border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${g}급</b> <span class="muted">${cs.filter((c) => SAVE.chars[c.id]).length}/${cs.length}</span></div>` + cs.map(card1).join(""); }).join("");
+      return `<div class="grhead" style="grid-column:1/-1;border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> <span class="muted">${cs.filter((c) => SAVE.chars[c.id]).length}/${cs.length}</span></div>` + cs.map(card1).join(""); }).join("");
     UI.frame(title, `<div class="charwrap"><div class="chars">${grid}</div><div class="detail card" id="cdet"></div></div>`, () => UI.menu());
     const show = (id) => {
       const c = CHAR[id], own = !!SAVE.chars[id], up = unlockProgress(c);
@@ -780,7 +780,7 @@ const UI = {
       const def = charDef(id, f0), art = charArt(id, f0), eq = SAVE.skillEquip[id] || {};
       const skills = ["Q", "W", "E", "R"].map((s, i) => { const k = eq[s], sd = k && SKILLS[k] ? SKILLS[k] : c.sk[i];
         return `<div class="skl"><span class="k">${abIc(k ? "gs_" + k : "sk_" + id + "_" + i, sd.ic, 30)}<small>${{ Q: "1", W: "2", E: "3", R: "4" }[s]}</small></span><div><b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${sd.grade}</span>` : '<span class="muted">기본</span>'} <span class="muted">· ${sd.cd}초</span>${sd.lore ? `<div class="lore">${esc(sd.lore)}</div>` : ""}<div class="muted">${sd.desc}</div></div></div>`; }).join("");
-      const lockInfo = own ? "" : c.unlock.type === "gacha" ? `<p>🎰 <b>뽑기 전용 ${CHAR_GRADE[id]}급 영웅</b> — 영웅 뽑기로 조각 ${shardNeed(id)}개를 모으면 해금 (지금 ${(SAVE.shards || {})[id] || 0}개) · 아주 낮은 확률로 바로 획득</p><div class="prog"><i style="width:${Math.min(100, ((SAVE.shards || {})[id] || 0) / shardNeed(id) * 100)}%"></i></div>`
+      const lockInfo = own ? "" : c.unlock.type === "gacha" ? `<p>🎰 <b>뽑기 전용 ${gName(CHAR_GRADE[id])} 영웅</b> — 영웅 뽑기로 조각 ${shardNeed(id)}개를 모으면 해금 (지금 ${(SAVE.shards || {})[id] || 0}개) · 아주 낮은 확률로 바로 획득</p><div class="prog"><i style="width:${Math.min(100, ((SAVE.shards || {})[id] || 0) / shardNeed(id) * 100)}%"></i></div>`
         : `<p>🔒 <b>${UNLOCK_TYPE[c.unlock.type]}</b>: ${c.unlock.text}</p><div class="prog"><i style="width:${(up.cur / up.n) * 100}%"></i></div><p class="muted">${(up.parts || [up.cur + " / " + up.n]).join(" · ")}</p>`;
       let start = "";
       const tryable = own || mode === "practice";
@@ -797,14 +797,14 @@ const UI = {
         <h3 style="margin-top:10px">${c.name} · ${c.job} ${(SAVE.enh || {})[id] ? `<span class="stars">+${SAVE.enh[id]}</span>` : ""}</h3>
         ${HERO_LINES[id] ? `<p class="hline">“${esc(HERO_LINES[id][0])}”</p>` : ""}
         ${c.forms ? `<p class="muted">🎲 출발할 때마다 <b>늑대인간(남)</b> 또는 <b>구미호(여)</b> 모습이 랜덤으로 정해져요. 늑대인간은 근접 발톱, 구미호는 여우 구슬(원거리)</p>` : ""}
-        <p><span class="grade" style="background:${GRADE_INFO[CHAR_GRADE[id]].col}">${CHAR_GRADE[id]}급</span> <span class="muted">체력 ${Math.round(def.hp * GRADE_INFO[CHAR_GRADE[id]].mul * (1 + 0.04 * ((SAVE.enh || {})[id] || 0)))} · 공격 ${Math.round(def.atk * GRADE_INFO[CHAR_GRADE[id]].mul * (1 + 0.04 * ((SAVE.enh || {})[id] || 0)))} · 이동 ${def.spd} · ${def.range} · 사거리 ${CHAR_RANGE[art] || CHAR_RANGE[id] || "-"} · 속성 <b style="color:${(ACT_EL.find((e) => e.k === nearEl(def.col)) || {}).col}">${EL_NAME[nearEl(def.col)] || "-"}</b></span></p>
+        <p><span class="grade" style="background:${GRADE_INFO[CHAR_GRADE[id]].col}">${gName(CHAR_GRADE[id])}</span> <span class="muted">체력 ${Math.round(def.hp * GRADE_INFO[CHAR_GRADE[id]].mul * (1 + 0.04 * ((SAVE.enh || {})[id] || 0)))} · 공격 ${Math.round(def.atk * GRADE_INFO[CHAR_GRADE[id]].mul * (1 + 0.04 * ((SAVE.enh || {})[id] || 0)))} · 이동 ${def.spd} · ${def.range} · 사거리 ${CHAR_RANGE[art] || CHAR_RANGE[id] || "-"} · 속성 <b style="color:${(ACT_EL.find((e) => e.k === nearEl(def.col)) || {}).col}">${EL_NAME[nearEl(def.col)] || "-"}</b></span></p>
         ${own && typeof mastLv === "function" ? (() => { const l = mastLv(id), x = (SAVE.mast || {})[id] || 0, nx = MAST_XP[l]; return `<div class="card mastc"><b>숙련 Lv.${l}</b> ${mastBadge(id)}<div class="prog"><i style="width:${nx ? Math.min(100, ((x - MAST_XP[l - 1]) / (nx - MAST_XP[l - 1])) * 100) : 100}%"></i></div><span class="muted">${nx ? `${x}/${nx} · ` : "최고 단계 · "}이 영웅 공격력·체력 +${l - 1}% (판을 할수록 올라요)</span></div>`; })() : ""}
         ${own ? `<div class="card" style="padding:8px;margin:6px 0;display:flex;gap:10px;align-items:center"><b style="font-family:var(--display);font-size:1.2rem;color:var(--gold2)">강화 +${(SAVE.enh || {})[id] || 0}</b><span class="muted" style="flex:1">조각 ${(SAVE.shards || {})[id] || 0}${((SAVE.enh || {})[id] || 0) < SHARD.maxEnh ? " / 다음 강화 " + SHARD.enhCost((SAVE.enh || {})[id] || 0) + " · 성공 " + Math.round(SHARD.enhRate((SAVE.enh || {})[id] || 0) * 100) + "%" : " · 최대"} · 단계마다 공격·체력 +4%</span><button class="btn sm gold" id="enhbtn" ${((SAVE.shards || {})[id] || 0) >= SHARD.enhCost((SAVE.enh || {})[id] || 0) && ((SAVE.enh || {})[id] || 0) < SHARD.maxEnh ? "" : "disabled"}>강화</button></div>` : ""}
         <div class="ctabs">${[["sk", "스킬", "📜"], ["job", "전직", "⚔️"], ["info", "정보", "📖"]].map(([k, n, ic]) => `<button class="ctab ${k === UI._ctab ? "on" : ""}" data-ct="${k}"><span class="cti">${ic}</span><span>${n}</span></button>`).join("")}</div>
         <div id="ctsk" ${UI._ctab === "sk" ? "" : "hidden"}><div class="skl"><span class="k">${abIc("sk_" + id + "_b", "🖱️", 30)}<small>${IS_TOUCH ? "공격" : "좌클릭"}</small></span><div><b>${def.basic.name}</b> <span class="muted">기본 공격 · ${def.basic.cd}초</span></div></div>${skills}</div>
         <div id="ctjob" ${UI._ctab === "job" ? "" : "hidden"}><p class="muted" style="font-size:.8rem;margin:4px 0">원정 중 레벨이 되면 둘 중 하나를 골라요 (그 원정 동안)</p><div class="jobtree">${JOB_LEVELS.map((lv, t) => { const o = jobOptions(id, t); return `<div class="jobrow"><div class="lv"><b>Lv.${lv}</b>${t + 1}차${t >= 3 ? (t === 3 ? " 각성" : " 초월") : ""}</div>${o.map((x) => `<div class="jb ${x.kind}"><b>${x.name}</b>${x.desc}<i>✨ ${x.skill}</i></div>`).join("")}</div>`; }).join("")}</div></div>
         <div id="ctinfo" ${UI._ctab === "info" ? "" : "hidden"}><div class="card" style="padding:8px;line-height:1.8;font-size:.88rem">
-          <div>등급 <b style="color:${GRADE_INFO[CHAR_GRADE[id]].col}">${CHAR_GRADE[id]}급</b> <span class="muted">(기본 능력 ×${GRADE_INFO[CHAR_GRADE[id]].mul})</span></div>
+          <div>등급 <b style="color:${GRADE_INFO[CHAR_GRADE[id]].col}">${gName(CHAR_GRADE[id])}</b> <span class="muted">(기본 능력 ×${GRADE_INFO[CHAR_GRADE[id]].mul})</span></div>
           <div>얻는 법 <b>${UNLOCK_TYPE[c.unlock.type]}</b> <span class="muted">${c.unlock.type === "gacha" ? "영웅 뽑기 · 조각 " + shardNeed(id) + "개" : esc(c.unlock.text || "")}</span></div>
           <div>속성 <b>${EL_NAME[nearEl(def.col)] || "-"}</b> · 공격 방식 <b>${def.range}</b> · 사거리 <b>${CHAR_RANGE[art] || CHAR_RANGE[id] || "-"}</b></div>
           <div>${(() => { const R = ROLE_MODS[ROLE_OF(def.range)]; return R ? `${R.m.atk < 0 ? "🏹" : "🛡️"} <b>${R.name}</b> <span class="muted">${R.desc}</span>` : ""; })()}</div>
@@ -880,8 +880,8 @@ const UI = {
     if (tab === "char") {
       const heroes = CHARS.filter((c) => c.unlock.type === "gacha");
       body = `${typeof pickupHtml === "function" ? pickupHtml() : ""}<div class="banner"><h3>🧑 영웅 뽑기</h3>${cntPill("char")}<div class="grcount">${["SS", "S", "A", "B", "C"].map((g) => { const hs = heroes.filter((c) => CHAR_GRADE[c.id] === g); return `<span style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${g}</b> ${hs.filter((c) => SAVE.chars[c.id]).length}/${hs.length}</span>`; }).join("")}</div>
-        <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${heroes.sort((a, b) => ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[a.id]) - ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[b.id])).map((c) => `<div class="ch anim-card ${SAVE.chars[c.id] ? "" : "lock"}">${animCard(c.id)}<span class="tag" style="z-index:2"><b style="color:${GRADE_INFO[CHAR_GRADE[c.id]].col}">${CHAR_GRADE[c.id]}급</b></span><span class="nm" style="z-index:2">${c.name}<small>${c.job} · ${SAVE.chars[c.id] ? "보유" : "조각 " + ((SAVE.shards || {})[c.id] || 0) + "/" + shardNeed(c.id)}</small></span></div>`).join("")}</div>
-        <div class="rates">${["SS", "S", "A", "B", "C"].map((g) => `<span class="pill" style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${g}급</b> ${(GACHA_GRADE_RATE[g] * 100).toFixed(2)}% · 조각 ${SHARD.per[g][0]}~${SHARD.per[g][1]}개 (해금 ${SHARD.need[g]}개) · 바로 획득 ${(GACHA_GRADE_RATE[g] * SHARD.direct[g] * 100).toFixed(3)}%</span>`).join("")}<span class="pill">나머지: 가진 영웅 조각 2~5개 (강화용)</span><span class="pill">보장까지 ${SHARD.pity}회 · 지금 <b>${SAVE.pity || 0}</b>회째</span></div>
+        <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${heroes.sort((a, b) => ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[a.id]) - ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[b.id])).map((c) => `<div class="ch anim-card ${SAVE.chars[c.id] ? "" : "lock"}">${animCard(c.id)}<span class="tag" style="z-index:2"><b style="color:${GRADE_INFO[CHAR_GRADE[c.id]].col}">${gName(CHAR_GRADE[c.id])}</b></span><span class="nm" style="z-index:2">${c.name}<small>${c.job} · ${SAVE.chars[c.id] ? "보유" : "조각 " + ((SAVE.shards || {})[c.id] || 0) + "/" + shardNeed(c.id)}</small></span></div>`).join("")}</div>
+        <div class="rates">${gachaAvail().map((g) => `<span class="pill" style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> ${(GACHA_GRADE_RATE[g] * 100).toFixed(2)}% · 조각 ${SHARD.per[g][0]}~${SHARD.per[g][1]}개 (해금 ${SHARD.need[g]}개) · 바로 획득 ${(GACHA_GRADE_RATE[g] * SHARD.direct[g] * 100).toFixed(3)}%</span>`).join("")}<span class="pill">나머지: 가진 영웅 조각 2~5개 (강화용)</span><span class="pill">보장까지 ${SHARD.pity}회 · 지금 <b>${SAVE.pity || 0}</b>회째</span></div>
         <div class="row"><button class="btn gold" data-p="1">1회 · ${curIc("coin")}${GACHA.char.cost}</button><button class="btn gold" data-p="10">10회 · ${curIc("coin")}${GACHA.char.cost10}</button></div></div>`;
     } else if (tab === "skill") {
       const st = ["Q", "W", "E", "R"].map((s) => `<button class="tab ${s === slot ? "on" : ""}" data-sl="${s}">${{ Q: "1", W: "2", E: "3", R: "4" }[s]}번 칸${s === "R" ? " (궁극기)" : ""}</button>`).join("");
@@ -970,7 +970,7 @@ const UI = {
     if (PERIOD_MISSIONS[tab]) { const P = periodState(tab); body = `<p class="muted">${PERIOD_NAME[tab]} 임무는 ${tab === "d" ? "매일" : tab === "w" ? "매주" : "매달"} 새로 시작해요.</p>` + PERIOD_MISSIONS[tab].map((m) => row(m.name, periodVal(tab, m.stat), m.n, m.coin, P.claimed[m.id], `data-pm="${tab}:${m.id}"`)).join(""); }
     else if (tab === "a") body = MISSIONS.filter((m) => !m.secret || missionDone(m)).map((m) => row(m.name, statVal(m.stat), m.n, m.coin, SAVE.missions[m.id], `data-m="${m.id}"`)).join("");
     else body = CHARS.filter((c) => c.unlock.type !== "start" && c.unlock.type !== "gacha" && (!c.unlock.secret || SAVE.chars[c.id])).map((c) => { const u = unlockProgress(c);
-      return `<div class="card" style="display:flex;gap:10px;align-items:center"><img src="${imgSrc("spr_" + charArt(c.id, "wolf"))}" style="width:48px;height:48px;object-fit:contain;${SAVE.chars[c.id] ? "" : "filter:brightness(.35)"}" alt=""><div style="flex:1"><b>${c.name} · ${c.job}</b> <span class="muted">${CHAR_GRADE[c.id]}급 · ${UNLOCK_TYPE[c.unlock.type]}</span><div class="muted">${c.unlock.text}</div><div class="prog"><i style="width:${(u.cur / u.n) * 100}%"></i></div><div class="muted" style="font-size:.75rem">${(u.parts || []).join(" · ")}</div></div>${SAVE.chars[c.id] ? "✅" : "🔒"}</div>`; }).join("");
+      return `<div class="card" style="display:flex;gap:10px;align-items:center"><img src="${imgSrc("spr_" + charArt(c.id, "wolf"))}" style="width:48px;height:48px;object-fit:contain;${SAVE.chars[c.id] ? "" : "filter:brightness(.35)"}" alt=""><div style="flex:1"><b>${c.name} · ${c.job}</b> <span class="muted">${gName(CHAR_GRADE[c.id])} · ${UNLOCK_TYPE[c.unlock.type]}</span><div class="muted">${c.unlock.text}</div><div class="prog"><i style="width:${(u.cur / u.n) * 100}%"></i></div><div class="muted" style="font-size:.75rem">${(u.parts || []).join(" · ")}</div></div>${SAVE.chars[c.id] ? "✅" : "🔒"}</div>`; }).join("");
     const total = unclaimed();
     UI.frame("임무", `<div class="tabs">${tabs}<button class="btn gold sm" id="claimAll" style="margin-left:auto" ${total ? "" : "disabled"}>🎁 모두 받기 (${total})</button></div>${tab === "d" ? UI.bountyCard() : ""}<div style="display:flex;flex-direction:column;gap:8px">${body}</div>`);
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.missions({ tab: b.dataset.t })));
@@ -1000,41 +1000,39 @@ const UI = {
     const s = SAVE.settings;
     UI.frame("설정", `<div class="card setc"><h3>닉네임</h3><div style="display:flex;gap:8px"><input id="snick" maxlength="12" value="${esc(nick())}" style="flex:1;background:#0b0a10;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)"><button class="btn gold" id="snickok">바꾸기</button></div><p class="muted">아이디: ${esc(ACCOUNT)} (로그인할 때만 써요)</p>
       <div class="setg"><h4>언어 · Language</h4><p class="rg"><button class="btn sm ${I18N.lang === "ko" ? "gold" : ""}" data-lang="ko">한국어</button> <button class="btn sm ${I18N.lang === "en" ? "gold" : ""}" data-lang="en">English (beta)</button></p></div>
-      <div class="setg"><h4>소리·음악</h4>
+      <div class="setg"><h4>소리</h4>
       <p class="tg"><label><input type="checkbox" id="mus" ${s.music ? "checked" : ""}> 배경 음악</label></p>
       <p class="rg"><span class="rl">음악 크기</span><input type="range" id="vol" min="0" max="1" step="0.05" value="${s.vol}"></p>
       <p class="rg"><span class="rl">효과음 크기</span><input type="range" id="sfv" min="0" max="1" step="0.05" value="${s.sfx}"></p>
       <p class="rg"><span class="rl">보스 음악 크기</span><input type="range" id="bsv" min="0" max="1.5" step="0.05" value="${s.bossVol != null ? s.bossVol : 1}"> <span class="muted" style="font-size:.8rem">(보통 음악 대비)</span></p>
       <p class="tg"><label><input type="checkbox" id="vce" ${s.voice === false ? "" : "checked"}> <span class="sl">음성<small>보스·이야기</small></span></label></p>
       </div>
-      <div class="setg"><h4>화면</h4>
+      <div class="setg"><h4>화질</h4>
+      ${gfxHtml("gfxsel")}
       <p class="rg"><span class="rl">화면 확대</span><input type="range" id="zoomr" min="1" max="2" step="0.1" value="${s.zoom != null ? s.zoom : 1.5}"> <small>(1 = 방 전체)</small></p>
-      <p class="tg"><label><input type="checkbox" id="shk" ${s.shake === false ? "" : "checked"}> 화면 흔들림</label></p>
-      <p class="rg"><span class="rl">흔들림 세기</span><input type="range" id="shka" min="0" max="1.5" step="0.1" value="${s.shakeAmt != null ? s.shakeAmt : 1}"></p>
-      <p class="tg"><label><input type="checkbox" id="dmgn" ${s.dmgNum === false ? "" : "checked"}> 피해 숫자 보이기</label></p>
-      <p class="tg"><label><input type="checkbox" id="hstp" ${s.hitstop === false ? "" : "checked"}> <span class="sl">타격 멈칫<small>치명타·처치 순간</small></span></label></p>
       <p class="rg"><span class="rl">효과 밝기</span><input type="range" id="fxa" min="0.4" max="1" step="0.05" value="${s.fxAmt != null ? s.fxAmt : 1}"> <span class="muted" style="font-size:.8rem">(번쩍임이 부담되면 낮추세요)</span></p>
       <p class="tg"><label><input type="checkbox" id="bigtxt" ${s.bigText ? "checked" : ""}> <span class="sl">글자 크게<small>작은 휴대폰에서 읽기 편하게</small></span></label></p>
+      </div>
+      <div class="setg"><h4>싸움 화면</h4>
+      <p class="rg"><span class="rl">화면 흔들림</span><input type="range" id="shka" min="0" max="1.5" step="0.1" value="${s.shake === false ? 0 : s.shakeAmt != null ? s.shakeAmt : 1}"> <span class="muted" id="shkv">${shakeLabel(s)}</span></p>
+      <p class="tg"><label><input type="checkbox" id="dmgn" ${s.dmgNum === false ? "" : "checked"}> 피해 숫자 보이기</label></p>
+      <p class="tg"><label><input type="checkbox" id="hstp" ${s.hitstop === false ? "" : "checked"}> <span class="sl">타격 멈칫<small>치명타·처치 순간</small></span></label></p>
       <p class="tg"><label><input type="checkbox" id="telebold" ${s.teleBold ? "checked" : ""}> <span class="sl">공격 예고 진하게<small>붉은 공격 영역에 굵은 노란 테두리 — 작은 화면·색이 잘 안 보일 때</small></span></label></p>
+      <p class="tg"><label><input type="checkbox" id="hapt" ${s.haptic === false ? "" : "checked"}> <span class="sl">진동<small>크게 맞거나 보스를 쓰러뜨릴 때</small></span></label></p>
       </div>
       ${notifSetHtml(s)}
       <div class="setg"><h4>조작 · 도움</h4>
-      <p class="tg"><label><input type="checkbox" id="guide" ${s.guide ? "checked" : ""}> <span class="sl">길 안내 화살표<small>방을 정리하면 다음에 갈 곳을 화살표로 가리켜요 — 보스·출구가 옆 방일 때와 홍살문이 열렸을 때. 멈춤 화면에서도 켜고 끌 수 있어요</small></span></label></p>
+      <p class="tg"><label><input type="checkbox" id="guide" ${s.guide ? "checked" : ""}> <span class="sl">길 안내 화살표<small>방을 정리하면 다음에 갈 곳을 화살표로 가리켜요 — 보스·출구가 옆 방일 때와 홍살문이 열렸을 때</small></span></label></p>
       <p class="tg"><label><input type="checkbox" id="autoatk" ${s.autoAtk === true ? "checked" : ""}> <span class="sl">자동 공격<small>켜면 근처 요괴를 기본 공격으로 알아서 공격 — 스킬·구르기는 직접</small></span></label></p>
       <p class="tg"><label><input type="checkbox" id="assist" ${s.assist ? "checked" : ""}> <span class="sl">도움 모드<small>쓰러질 때마다 받는 피해 -2%, 최대 -40% · 스토리·무한의 방, 지금 -${Math.round(Math.min(0.4, 0.02 * ((SAVE.assistN || 0) + 1)) * 100)}%</small></span></label></p>
       <p class="rg"><span class="rl">엽전·코인 줍기 범위</span><input type="range" id="pkr" min="0.6" max="2" step="0.1" value="${s.pickR || 1}"> <span class="muted" id="pkrv">×${s.pickR || 1}</span></p>
-      <p class="tg"><label><input type="checkbox" id="hapt" ${s.haptic === false ? "" : "checked"}> <span class="sl">진동<small>크게 맞거나 보스를 쓰러뜨릴 때</small></span></label></p>
       </div>
-      <div class="setg"><h4>그래픽 · 성능</h4>
-      <p class="tg"><label><input type="checkbox" id="hqfx" ${s.hq !== false ? "checked" : ""}> <span class="sl">고급 그래픽<small>실시간 조명·빛 번짐·색 보정 — 끊기면 끄세요</small></span></label></p>
-      <p class="tg"><label><input type="checkbox" id="lowfx" ${s.low ? "checked" : ""}> <span class="sl">저사양 모드<small>화면 선명도·불빛·파편 줄이기 — 폰이 끊길 때</small></span></label></p>
-      <p class="tg"><label><input type="checkbox" id="fps30" ${s.fps30 ? "checked" : ""}> <span class="sl">절전 모드<small>초당 30번 그리기 — 휴대폰이 뜨겁거나 배터리를 아낄 때</small></span></label></p>
-      </div>
+      <p class="muted" style="font-size:.8rem">판 안에서도 멈춤 화면의 '설정'에서 소리·화질·화면을 바로 바꿀 수 있어요.</p>
       <div class="setg"><h4>정보 보내기</h4>
       <p class="tg"><label><input type="checkbox" id="anly" ${s.analytics === false ? "" : "checked"}> <span class="sl">익명 통계·오류 보내기<small>게임 개선용 · 아이디·닉네임은 보내지 않아요</small></span></label></p>
       </div>
       ${ASSETS.packs && !APP_BUNDLED ? `<div class="card dlset"><h3>그림 내려받기</h3><p id="dlst" class="muted"></p><p><button class="btn sm gold" id="dlmore">남은 그림 모두 받기 (약 ${DL_MB()}MB)</button> <button class="btn sm" id="dlless">필요한 것만 받기</button></p></div>` : ""}
-      <p><button class="btn" id="keysbtn">${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</button> <button class="btn" id="infobtn">📜 정보 · 확률 · 약관 · 계정</button>${typeof ADS !== "undefined" && ADS.privacyOn() ? ' <button class="btn" id="adpriv">광고 개인정보 설정</button>' : ""} <button class="btn gold" id="fbbtn">의견 보내기</button></p>
+      <p><button class="btn" id="keysbtn">${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</button> <button class="btn" id="infobtn">📜 정보 · 확률 · 약관 · 계정</button>${typeof ADS !== "undefined" && ADS.privacyOn() ? ' <button class="btn" id="adpriv">광고 개인정보 설정</button>' : ""} <button class="btn gold" id="fbbtn">의견 보내기</button> <button class="btn" id="instabtn">공식 인스타그램</button></p>
       <p class="muted">음악: 한입 미스터리 채널 국악 · 장별 음악·효과음·보스 음성</p>
       ${(() => { let g = null; try { g = JSON.parse(ls.get("ygr_guest") || "null"); } catch (e) { } if (!ACCOUNT || ACCOUNT === DEV_ID) return ""; const isG = !!(g && g.id === ACCOUNT); if (SAVE.google) return `<div class="card" style="margin-top:8px;border-color:#b8864b"><b>구글 계정에 연동됨</b><p class="muted" style="margin:4px 0">기기를 바꾸거나 앱을 지워도, 로그인 화면에서 구글 계정으로 시작을 누르면 이어서 해요.</p></div>`; if (gAuthOn()) return `<div class="card" style="margin-top:8px;border-color:#b8864b"><b>${isG ? "게스트로 하는 중" : "구글 계정 연동"}</b><p class="muted" style="margin:4px 0">구글 계정에 연동하면 기기를 바꾸거나 앱을 지워도 진행이 남아요.</p><button class="btn gold sm" id="glink" type="button">구글 계정 연동</button></div>`; return isG ? `<div class="card" style="margin-top:8px;border-color:#b8864b"><b>게스트 계정</b><p class="muted" style="margin:4px 0">아이디 <b>${esc(g.id)}</b> · 비밀번호 <b class="gpw" data-pw="${esc(g.pw)}">••••••</b> <button class="btn sm" id="gpwshow" type="button">보기</button><br>적어 두면 다른 기기에서도 이 아이디로 로그인해 이어서 할 수 있어요.</p></div>` : ""; })()}
       <p class="muted">게임 판: v${GAME_VERSION}</p></div>`);
@@ -1045,7 +1043,7 @@ const UI = {
     if ($("#telebold")) $("#telebold").onchange = (e) => { s.teleBold = e.target.checked; saveGame(); };
     if ($("#assist")) $("#assist").onchange = (e) => { s.assist = e.target.checked; saveGame(); UI.toast(s.assist ? "도움 모드 켬 — 쓰러질수록 조금씩 단단해져요" : "도움 모드 끔", 2500); };
     if ($("#autoatk")) $("#autoatk").onchange = (e) => { s.autoAtk = e.target.checked; saveGame(); };
-    $("#infobtn").onclick = () => UI.info("prob"); if ($("#adpriv")) $("#adpriv").onclick = () => { try { YogoApp.adPrivacy(); } catch (e) { } };
+    $("#infobtn").onclick = () => UI.info("prob"); if ($("#instabtn")) $("#instabtn").onclick = () => openExt(SNS.insta); if ($("#adpriv")) $("#adpriv").onclick = () => { try { YogoApp.adPrivacy(); } catch (e) { } };
     $("#fbbtn").onclick = () => UI.feedback();
     if ($("#glink")) $("#glink").onclick = async () => { const b = $("#glink"); b.disabled = true; const r = await googleLink(); if ($("#glink")) $("#glink").disabled = false;
       if (r && r.used) { UI.modal('<h2>이미 쓰고 있는 구글 계정이에요</h2><p style="text-align:center;line-height:1.8">이 구글 계정에는 다른 진행이 저장돼 있어요.<br>그 진행으로 바꿔서 이어 할까요?<br><span class="muted">지금 하던 진행은 이 기기에 남고, 그 구글 계정과 합쳐지지는 않아요.</span></p><div class="center"><button class="btn gold" id="gsw">그 진행으로 바꾸기</button><button class="btn" id="gno">그만두기</button></div>');
@@ -1056,8 +1054,7 @@ const UI = {
     $("#snickok").onclick = () => { const v = cleanNick($("#snick").value); if (!v) { UI.toast("닉네임을 넣어 주세요"); return; } SAVE.nick = v; saveGame(); UI.toast("닉네임: " + v); };
     $("#mus").onchange = (e) => { s.music = e.target.checked; saveGame(); if (!s.music) $("#bgm").pause(); else { curTrack = null; music("menu"); } };
     $("#vol").oninput = (e) => { s.vol = +e.target.value; $("#bgm").volume = s.vol; saveGame(); };
-    $("#shk").onchange = (e) => { s.shake = e.target.checked; saveGame(); };
-    $("#shka").oninput = (e) => { s.shakeAmt = +e.target.value; saveGame(); };
+    $("#shka").oninput = (e) => { s.shakeAmt = +e.target.value; s.shake = s.shakeAmt > 0; $("#shkv").textContent = shakeLabel(s); saveGame(); };
     $("#zoomr").oninput = (e) => { s.zoom = +e.target.value; saveGame(); resize(); };
     $("#dmgn").onchange = (e) => { s.dmgNum = e.target.checked; saveGame(); };
     $("#hstp").onchange = (e) => { s.hitstop = e.target.checked; saveGame(); };
@@ -1066,10 +1063,8 @@ const UI = {
     $("#vce").onchange = (e) => { s.voice = e.target.checked; saveGame(); };
     $("#fxa").oninput = (e) => { s.fxAmt = +e.target.value; saveGame(); };
     $("#pkr").oninput = (e) => { s.pickR = +e.target.value; $("#pkrv").textContent = "×" + s.pickR; saveGame(); };
-    $("#hqfx").onchange = (e) => { s.hq = e.target.checked; saveGame(); UI.toast(s.hq ? "고급 그래픽 켬" : "고급 그래픽 끔"); };
+    gfxBind("gfxsel");
     $("#bigtxt").onchange = (e) => { s.bigText = e.target.checked; saveGame(); document.documentElement.classList.toggle("bigtxt", s.bigText); };
-    $("#fps30").onchange = (e) => { s.fps30 = e.target.checked; saveGame(); UI.toast(s.fps30 ? "절전 모드 켬 (30프레임)" : "절전 모드 끔"); };
-    $("#lowfx").onchange = (e) => { s.low = e.target.checked; saveGame(); resize(); UI.toast(s.low ? "저사양 모드 켬" : "저사양 모드 끔"); };
     $("#sfv").oninput = (e) => { s.sfx = +e.target.value; sfxVol = s.sfx; saveGame(); sfx("coin"); };
     $("#bsv").oninput = (e) => { s.bossVol = +e.target.value; saveGame(); };
   },
@@ -1133,7 +1128,7 @@ const UI = {
     const myPick = `<h3 style="margin-top:16px">내 영웅 고르기 <span class="muted">(눌러서 바꾸기 · 보물·펫·칭호·스킬 장착도 그대로 가져가요)</span></h3>
       <div class="chars">${["SS", "S", "A", "B", "C"].map((g) => { const ids = owned.filter((id) => CHAR[id] && (CHAR_GRADE[id] || "C") === g); if (!ids.length) return "";
         // 등급별로 묶어 보기 (11-14 사용자: 멀티 캐릭터 선택도 등급별로) — 캐릭터 화면과 같은 머리줄
-        return `<div class="grhead" style="grid-column:1/-1;border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${g}급</b> <span class="muted">${ids.length}명</span></div>` + ids.map((id) => `<button class="ch ${id === SAVE.sel ? "on" : ""}" data-mc="${id}" style="background-image:url(${imgSrc("card_" + charArt(id, CHAR[id].forms ? "wolf" : null))})"><span class="tag"><b style="color:${GRADE_INFO[g].col}">${g}</b></span><span class="nm">${CHAR[id].name}<small>${CHAR[id].job}${(SAVE.enh || {})[id] ? " +" + SAVE.enh[id] : ""}</small></span></button>`).join(""); }).join("")}</div>`;
+        return `<div class="grhead" style="grid-column:1/-1;border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> <span class="muted">${ids.length}명</span></div>` + ids.map((id) => `<button class="ch ${id === SAVE.sel ? "on" : ""}" data-mc="${id}" style="background-image:url(${imgSrc("card_" + charArt(id, CHAR[id].forms ? "wolf" : null))})"><span class="tag"><b style="color:${GRADE_INFO[g].col}">${g}</b></span><span class="nm">${CHAR[id].name}<small>${CHAR[id].job}${(SAVE.enh || {})[id] ? " +" + SAVE.enh[id] : ""}</small></span></button>`).join(""); }).join("")}</div>`;
     const MODE = { story: "📖 스토리 협동", endless: "♾️ 무한의 방 협동", raid: "🐉 보스 레이드 협동", duel: "⚔️ 1대1 대전" };
     let body = "";
     if (NET.role === "host") {
@@ -1329,7 +1324,7 @@ const UI = {
     if (!G || G.over) return;
     if (UI.modalOpen() && !UI._paused) { if (NET.client) UI.closeModal(); return; }
     if (UI._paused) { UI._paused = false; G.paused = false; UI.closeModal(); return; }
-    if (NET.client) { UI.modal(`<h2>메뉴</h2><div class="center"><button class="btn gold" id="pr">계속하기</button><button class="btn" id="pq">방에서 나가기</button></div><div class="card" style="margin-top:12px"><h3>🔊 소리</h3><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p></div>`); UI.bindSound(); $("#pr").onclick = () => UI.closeModal(); $("#pq").onclick = () => { UI.closeModal(); NET.leave(); NET.client = false; G = null; UI.menu(); }; return; }
+    if (NET.client) { UI.modal(`<h2>메뉴</h2><div class="center"><button class="btn gold" id="pr">계속하기</button><button class="btn" id="pq">방에서 나가기</button></div><div class="card" style="margin-top:12px"><h3>🔊 소리</h3><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p>${pauseViewHtml()}</div>`); UI.bindSound(); pauseViewBind(); $("#pr").onclick = () => UI.closeModal(); $("#pq").onclick = () => { UI.closeModal(); NET.leave(); NET.client = false; G = null; UI.menu(); }; return; }
     UI._paused = true; G.paused = true; input.atkHeld = false; input.moveHeld = false;
     const canSave = G.mode === "story" && !G.opt.multi && !G.opt.daily;
     $("#modal").classList.add("pzmode"); UI.modal(pauseHtml(canSave));
@@ -1338,7 +1333,7 @@ const UI = {
     $("#pkeys").onclick = () => UI.keys(() => { UI._paused = false; UI.closeModal(); UI.buildHud(); UI.togglePause(); });
     $("#pr").onclick = () => UI.togglePause();
     if ($("#pzx")) $("#pzx").onclick = () => UI.togglePause();
-    if ($("#pvce")) { const st = SAVE.settings; $("#pvce").onchange = (e) => { st.voice = e.target.checked; saveGame(); }; $("#pguide").onchange = (e) => { st.guide = e.target.checked; saveGame(); }; $("#pauto").onchange = (e) => { st.autoAtk = e.target.checked; saveGame(); }; }
+    pauseViewBind(); if ($("#pvce")) { const st = SAVE.settings; $("#pvce").onchange = (e) => { st.voice = e.target.checked; saveGame(); }; $("#pguide").onchange = (e) => { st.guide = e.target.checked; saveGame(); }; $("#pauto").onchange = (e) => { st.autoAtk = e.target.checked; saveGame(); }; }
     $("#pq").onclick = () => { UI._paused = false; UI.closeModal(); endRun(false); };
     if ($("#psave")) $("#psave").onclick = () => { SAVE.resume = storySnap(); saveGame(); CLOUD.push(); UI._paused = false; UI.toast(`저장했어요 · ${G.floor}장 ${G.stage}스테이지`, 3000); UI.menu(); };
   },
@@ -1567,14 +1562,14 @@ function probTables() {
   const heroes = CHARS.filter((c) => c.unlock.type === "gacha"), GR = ["SS", "S", "A", "B", "C"];
   let sum = 0; const rows = [];
   for (const g of GR) {
-    const r = GACHA_GRADE_RATE[g] || 0, hs = heroes.filter((c) => CHAR_GRADE[c.id] === g); if (!hs.length) continue; sum += r;
+    const r = GACHA_GRADE_RATE[g] || 0, hs = heroes.filter((c) => CHAR_GRADE[c.id] === g && isReleased(c.id)); if (!hs.length) continue; sum += r;
     const [lo, hi] = SHARD.per[g];
-    rows.push([`${g}급 영웅 (${hs.length}명)`, pct(r), pct(r / hs.length), `조각 ${lo}~${hi}개 (해금 ${SHARD.need[g]}개) · 아직 없는 영웅이면 ${pct(SHARD.direct[g])} 확률로 바로 해금`]);
+    rows.push([`${gName(g)} 영웅 (${hs.length}명)`, pct(r), pct(r / hs.length), `조각 ${lo}~${hi}개 (해금 ${SHARD.need[g]}개) · 아직 없는 영웅이면 ${pct(SHARD.direct[g])} 확률로 바로 해금`]);
   }
   rows.push(["가진 영웅 조각 2~5개", pct(1 - sum), "-", "강화 재료"]);
   h += `<h3>🎰 영웅 뽑기 (1회 코인 ${pullCost("char", 1)} · 10회 ${pullCost("char", 10)})</h3>` + T(rows, ["결과", "1회 확률", "영웅 1명당", "내용"]);
-  h += `<p class="muted">보장: 영웅이 ${SHARD.pity}번 연속 안 나오면 ${SHARD.pity}번째에 반드시 영웅 (A급 ${pct(PITY_GRADE.A)} · S급 ${pct(PITY_GRADE.S)} · SS급 ${pct(PITY_GRADE.SS)}). 영웅이 나오면 보장 횟수는 0으로 돌아가요.</p>`;
-  { const pu = pickupHero(); if (pu) h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${CHAR_GRADE[pu]}급) — ${CHAR_GRADE[pu]}급이 나오면 ${Math.round(PICKUP_SHARE * 100)}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${pct((GACHA_GRADE_RATE[CHAR_GRADE[pu]] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === CHAR_GRADE[pu]).length))}</p>`; }
+  h += `<p class="muted">보장: 영웅이 ${SHARD.pity}번 연속 안 나오면 ${SHARD.pity}번째에 반드시 영웅 (${pityShares().map(([g, p]) => `${gName(g)} ${pct(p)}`).join(" · ")}). 영웅이 나오면 보장 횟수는 0으로 돌아가요.</p>`;
+  { const pu = pickupHero(); if (pu) h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${gName(CHAR_GRADE[pu])}) — ${gName(CHAR_GRADE[pu])}이 나오면 ${Math.round(PICKUP_SHARE * 100)}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${pct((GACHA_GRADE_RATE[CHAR_GRADE[pu]] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === CHAR_GRADE[pu]).length))}</p>`; }
   h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => `${g}: ` + heroes.filter((c) => CHAR_GRADE[c.id] === g).map((c) => c.name).join(", ")).join("<br>")}</p></details>`;
   // 스킬 뽑기
   const sg = ["S", "A", "B", "C", "D"];
@@ -1635,10 +1630,10 @@ UI.info = function (tab, back) {
   else if (tab === "terms") body = TERMS.split("${co}").join(esc(co)).split("${mail}").join(esc(mail)) + bizHtml();
   else if (tab === "privacy") body = PRIVACY.split("${mail}").join(esc(mail));
   else if (tab === "credits") body = CREDITS;
-  else if (tab === "bug") body = `<h3>버그 신고</h3><p class="muted">아래 내용을 복사해서 문의처로 보내 주세요. 아이디·비밀번호는 들어가지 않아요.</p><textarea id="buglog" readonly style="width:100%;height:220px;background:#0b0a10;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.78rem">${esc(["요괴록 v" + GAME_VERSION, navigator.userAgent, "화면 " + innerWidth + "x" + innerHeight + " · 고급 그래픽 " + (typeof GLR !== "undefined" && GLR.ok ? "켜짐" : "꺼짐"), "--- 최근 오류 ---", ...(ERRLOG.list.length ? ERRLOG.list : ["(없음)"])].join("\n"))}</textarea><div class="center"><button class="btn gold" id="bugcp">📋 복사</button></div><p class="muted">문의: ${esc(mail)}</p>`;
+  else if (tab === "bug") body = `<h3>버그 신고</h3><p class="muted">아래 내용을 복사해서 문의처로 보내 주세요. 아이디·비밀번호는 들어가지 않아요.</p><textarea id="buglog" readonly style="width:100%;height:220px;background:#0b0a10;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.78rem">${esc(["요괴록 v" + GAME_VERSION, navigator.userAgent, "화면 " + innerWidth + "x" + innerHeight + " · 고급 그래픽 " + (typeof GLR !== "undefined" && GLR.ok ? "켜짐" : "꺼짐"), "--- 최근 오류 ---", ...(ERRLOG.list.length ? ERRLOG.list : ["(없음)"])].join("\n"))}</textarea><div class="center"><button class="btn gold" id="bugcp">📋 복사</button></div><p class="muted">문의: ${esc(mail)}</p><p class="muted">새 소식: <a href="#" id="infoinsta" style="color:var(--gem)">인스타그램 ${SNS.instaId}</a></p>`;
   else if (tab === "account") body = `<h3>계정</h3><p>아이디: <b>${esc(ACCOUNT || "")}</b> · 닉네임: <b>${esc(nick())}</b></p><div class="card" style="border-color:#c0392b"><h3 style="color:#ff8a7a">계정 삭제</h3><p class="muted">이 계정의 서버 저장 데이터와 로그인 정보, 이 기기의 저장을 모두 지워요. <b>되돌릴 수 없어요.</b></p><p>확인을 위해 아이디를 그대로 적어 주세요</p><div style="display:flex;gap:8px"><input id="delid" style="flex:1;background:#0b0a10;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)"><button class="btn" id="delgo" style="border-color:#c0392b;color:#ff8a7a">계정 삭제</button></div></div>`;
   UI.frame("정보", `<div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div><div class="card infobody" style="max-width:900px;margin:0 auto">${body}</div>`, back || (() => UI.settings()));
-  document.querySelectorAll(".tab[data-t]").forEach((b) => (b.onclick = () => UI.info(b.dataset.t, back)));
+  document.querySelectorAll(".tab[data-t]").forEach((b) => (b.onclick = () => UI.info(b.dataset.t, back))); if ($("#infoinsta")) $("#infoinsta").onclick = (e) => { e.preventDefault(); openExt(SNS.insta); };
   if ($("#bugcp")) $("#bugcp").onclick = () => { const t = $("#buglog"); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => UI.toast("복사했어요"), () => { document.execCommand("copy"); UI.toast("복사했어요"); }); };
   if ($("#delgo")) $("#delgo").onclick = async () => {
     if ($("#delid").value.trim() !== ACCOUNT) { UI.toast("아이디가 달라요"); return; }
@@ -2233,13 +2228,30 @@ function isReleased(id) { // LAUNCH 가 없으면 모두 공개
   const days = (Date.now() - new Date(LAUNCH + "T00:00:00").getTime()) / 864e5; return days >= 0 && Math.floor(days / RELEASE_STEP_DAYS) * RELEASE_PER_STEP >= i + 1;
 }
 function releaseDay(id) { const i = LAUNCH_LATER.indexOf(id); if (!LAUNCH || i < 0) return null; const step = Math.ceil((i + 1) / RELEASE_PER_STEP); const d = new Date(new Date(LAUNCH + "T00:00:00").getTime() + step * RELEASE_STEP_DAYS * 864e5); return `${d.getMonth() + 1}월 ${d.getDate()}일`; }
+// 11-29 화질은 셋 중 하나: 예전 고급 그래픽(hq)·저사양(low)·절전(fps30) 켜기/끄기 3개를 묶음
+const GFX = { high: ["고화질", "실시간 조명·빛 번짐·색 보정까지 모두 — 최신 휴대폰"], mid: ["보통", "그림은 그대로, 무거운 빛 효과만 빼요 — 대부분의 휴대폰"], low: ["절전", "선명도·불빛·파편을 줄이고 덜 자주 그려요 — 끊기거나 휴대폰이 뜨거울 때"] };
+function gfxOf(st) { st = st || SAVE.settings; return GFX[st.gfx] ? st.gfx : st.low || st.fps30 ? "low" : st.hq === false ? "mid" : "high"; }
+function setGfx(v) { const st = SAVE.settings; if (!GFX[v]) return; st.gfx = v; st.hq = v === "high"; st.low = v === "low"; st.fps30 = v === "low"; saveGame();
+  if (v === "high" && typeof GLR !== "undefined" && GLR.auto && GLR.gl) { GLR.auto = false; GLR.ok = true; } if (typeof resize === "function") try { resize(); } catch (e) { } }
+function gfxHtml(id) { const c = gfxOf(); return `<div class="gfxsel" id="${id}">${Object.keys(GFX).map((k) => `<button type="button" class="btn sm ${k === c ? "gold" : ""}" data-gfx="${k}">${GFX[k][0]}</button>`).join("")}</div><p class="muted gfxd" id="${id}d">${GFX[c][1]}</p>`; }
+function gfxBind(id) { const w = document.getElementById(id); if (!w) return; w.querySelectorAll("[data-gfx]").forEach((b) => (b.onclick = () => { const v = b.dataset.gfx; setGfx(v); w.querySelectorAll("[data-gfx]").forEach((x) => x.classList.toggle("gold", x === b)); const d = document.getElementById(id + "d"); if (d) d.textContent = GFX[v][1]; UI.toast("화질: " + GFX[v][0], 1600); })); }
+function shakeLabel(st) { const a = st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1; return a <= 0 ? "끔" : a < 0.75 ? "약하게" : a <= 1.05 ? "보통" : "세게"; }
+function pauseViewHtml() { const st = SAVE.settings; return `<p>화질</p>${gfxHtml("pgfx")}<p>화면 확대 <input type="range" id="pzoom" min="1" max="2" step="0.1" value="${st.zoom != null ? st.zoom : 1.5}"></p><p>화면 흔들림 <input type="range" id="pshk" min="0" max="1.5" step="0.1" value="${st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1}"> <span class="muted" id="pshkv">${shakeLabel(st)}</span></p><p>효과 밝기 <input type="range" id="pfxa" min="0.4" max="1" step="0.05" value="${st.fxAmt != null ? st.fxAmt : 1}"></p><p><label><input type="checkbox" id="pdmg" ${st.dmgNum === false ? "" : "checked"}> 피해 숫자</label></p><p><label><input type="checkbox" id="phapt" ${st.haptic === false ? "" : "checked"}> 진동</label></p>`; }
+function pauseViewBind() { const st = SAVE.settings; gfxBind("pgfx"); const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e[ev] = (x) => { f(x.target); saveGame(); }; };
+  on("pzoom", "oninput", (t) => { st.zoom = +t.value; try { resize(); } catch (e) { } }); on("pshk", "oninput", (t) => { st.shakeAmt = +t.value; st.shake = st.shakeAmt > 0; const l = document.getElementById("pshkv"); if (l) l.textContent = shakeLabel(st); });
+  on("pfxa", "oninput", (t) => { st.fxAmt = +t.value; }); on("pdmg", "onchange", (t) => { st.dmgNum = t.checked; }); on("phapt", "onchange", (t) => { st.haptic = t.checked; }); }
+function gachaAvail() { const hs = CHARS.filter((c) => c.unlock.type === "gacha" && isReleased(c.id)); return ["SS", "S", "A", "B", "C"].filter((g) => hs.some((c) => CHAR_GRADE[c.id] === g)); } // 11-29 공개된 뽑기 영웅이 있는 등급만
+function pityShares() { const av = gachaAvail(); let ps = ["A", "S", "SS"].filter((g) => av.includes(g)).map((g) => [g, PITY_GRADE[g]]); if (!ps.length && av.length) ps = [[av[0], 1]]; const t = ps.reduce((s, x) => s + x[1], 0) || 1; return ps.map(([g, p]) => [g, p / t]); } // 보장 등급 비율(나올 수 있는 등급끼리)
+function openExt(u) { // 11-29 바깥 주소(인스타) — 앱에서는 인스타 앱·브라우저로, 웹에서는 새 탭
+  try { if (window.YogoApp) { if (typeof YogoApp.openUrl === "function") YogoApp.openUrl(u); else UI.toast("인스타그램에서 " + SNS.instaId + " 를 찾아 주세요", 3500); return; } } catch (e) { }
+  const w = window.open(u, "_blank", "noopener"); if (!w) location.href = u; }
 function pickupHero() { // 주마다 바뀌는 픽업 (공개된 뽑기 영웅 중, 주 번호로 돌림)
   const hs = CHARS.filter((c) => c.unlock.type === "gacha" && isReleased(c.id)); if (!hs.length) return null;
   const wk = Math.floor((Date.now() / 864e5 + 3) / 7); return hs[wk % hs.length].id;
 }
 function pickupHtml() {
   const id = pickupHero(); if (!id) return ""; const c = CHAR[id], g = CHAR_GRADE[id], d = new Date(), left = 7 - ((Math.floor(Date.now() / 864e5) + 3) % 7);
-  return `<div class="pickup"><div class="pimg" style="background-image:url(${imgSrc("card_" + charArt(id))})"></div><div><b>⭐ 이번 주 길한 영웅 · ${c.name} (${c.job})</b><span>${g}급 영웅이 나오면 <b>${Math.round(PICKUP_SHARE * 100)}%</b> 확률로 ${c.name} · ${left}일 뒤 바뀜</span></div></div>`;
+  return `<div class="pickup"><div class="pimg" style="background-image:url(${imgSrc("card_" + charArt(id))})"></div><div><b>⭐ 이번 주 길한 영웅 · ${c.name} (${c.job})</b><span>${gName(g)} 영웅이 나오면 <b>${Math.round(PICKUP_SHARE * 100)}%</b> 확률로 ${c.name} · ${left}일 뒤 바뀜</span></div></div>`;
 }
 
 // ===================== 11-19 2.0 주막 창고(쉬는 동안 쌓이는 혼불) · 주말 혼불 축제 =====================
@@ -2412,7 +2424,7 @@ UI.heroReveal = function (list, done) {
     const r = list[i++], c = CHAR[r.id], gi = GRADE_INFO[r.grade || CHAR_GRADE[r.id]] || GRADE_INFO.C, col = gi.col || "#ffd27a", gname = r.grade || CHAR_GRADE[r.id] || "";
     const d = document.createElement("div"); d.id = "hreveal"; d.style.setProperty("--gc", col);
     d.innerHTML = `<div class="hr-bg"></div><div class="hr-rays"></div><div class="hr-ink"></div><div class="hr-card"><img src="${imgSrc("card_" + charArt(r.id, c.forms ? "wolf" : null))}" alt=""><i class="hr-shine"></i></div>
-      <div class="hr-tx"><small>새 영웅 합류</small><b>${esc(c.name)}</b><span><em style="background:${col}">${gname}급</em> ${esc(c.job)}</span>${typeof HERO_LINES !== "undefined" && HERO_LINES[r.id] ? `<q>${esc(HERO_LINES[r.id][0])}</q>` : ""}</div><div class="hr-tap">눌러서 계속${list.length > 1 ? ` · ${i}/${list.length}` : ""}</div>`;
+      <div class="hr-tx"><small>새 영웅 합류</small><b>${esc(c.name)}</b><span><em style="background:${col}">${gName(gname)}</em> ${esc(c.job)}</span>${typeof HERO_LINES !== "undefined" && HERO_LINES[r.id] ? `<q>${esc(HERO_LINES[r.id][0])}</q>` : ""}</div><div class="hr-tap">눌러서 계속${list.length > 1 ? ` · ${i}/${list.length}` : ""}</div>`;
     document.body.appendChild(d); try { sfx("level"); } catch (e) { }
     if (navigator.vibrate && SAVE && SAVE.settings && SAVE.settings.haptic !== false) try { navigator.vibrate([30, 60, 60]); } catch (e) { }
     const t0 = performance.now();
@@ -2440,8 +2452,9 @@ UI.notice = function () {
     const n = NOTICES[cur], t = T(n);
     const list = NOTICES.map((x, i) => `<button class="nli ${i === cur ? "on" : ""}" data-i="${i}"><span class="nty t-${x.type}">${ty(x.type)}</span><b>${esc(T(x).title)}</b>${x.id > seen ? '<i class="ndot"></i>' : ""}<small>${x.date}</small></button>`).join("");
     $("#mbox").innerHTML = `<div class="ntc"><div class="nhead"><h2>${en ? "Notices" : "공지"}</h2></div><div class="nbody"><div class="nlist">${list}</div><div class="nview">${n.img && imgSrc(n.img) ? `<div class="nban" style="background-image:url(${imgSrc(n.img)})"><span class="nty t-${n.type}">${ty(n.type)}</span></div>` : ""}<h3>${esc(t.title)}</h3><small class="muted">${n.date}</small><ul>${t.body.map((b) => `<li>${b}</li>`).join("")}</ul></div></div>
-      <div class="nfoot"><label><input type="checkbox" id="nhide"> ${en ? "Don't show again today" : "오늘 하루 보지 않기"}</label><button class="btn gold" id="nclose">${en ? "Close" : "닫기"}</button></div></div>`;
+      <div class="nfoot"><label><input type="checkbox" id="nhide"> ${en ? "Don't show again today" : "오늘 하루 보지 않기"}</label><button class="btn" id="ninsta">${en ? "Instagram" : "새 소식 · 인스타그램"} ${SNS.instaId}</button><button class="btn gold" id="nclose">${en ? "Close" : "닫기"}</button></div></div>`;
     document.querySelectorAll(".nli").forEach((b) => (b.onclick = () => { cur = +b.dataset.i; draw(); }));
+    if ($("#ninsta")) $("#ninsta").onclick = () => openExt(SNS.insta);
     $("#nclose").onclick = () => { if ($("#nhide").checked) ls.set("ygr_notice_hide", todayKey()); ls.set("ygr_notice_seen", String(noticeMax())); ls.set("ygr_notice_day", todayKey()); UI.closeModal(); $("#modal").classList.remove("noticem"); const d = $("#noticeb .ndot"); if (d) d.remove(); };
   };
   UI.modal('<div class="ntc"></div>'); $("#modal").classList.add("noticem"); draw();
@@ -2496,7 +2509,7 @@ function pauseHtml(canSave) {
       <h3>액티브</h3>${act}
       <div class="pzbtns"><button class="btn gold" id="pr">계속하기</button>${canSave ? '<button class="btn blue" id="psave">저장 후 나가기</button>' : ""}<button class="btn" id="pq">원정 그만두기</button></div>
       <p class="muted pzhint">${canSave ? `저장하면 <b>${G.floor}장 ${G.stage}스테이지</b>부터 레벨·물건 그대로 이어서 해요` : "그만두면 성적만큼 코인을 받아요"}</p>
-      <details class="pzsnd" open><summary>설정 — 소리 · 길 안내 · ${IS_TOUCH ? "화면 버튼" : "키"}</summary><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p><p><label><input type="checkbox" id="pvce" ${SAVE.settings.voice === false ? "" : "checked"}> 음성 (보스·이야기)</label></p><p><label><input type="checkbox" id="pguide" ${SAVE.settings.guide ? "checked" : ""}> 길 안내 화살표</label></p><p><label><input type="checkbox" id="pauto" ${SAVE.settings.autoAtk === true ? "checked" : ""}> 자동 공격</label></p><button class="btn sm" id="pkeys">${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</button></details></div></div>`;
+      <details class="pzsnd" open><summary>설정 — 소리 · 화질 · 화면 · ${IS_TOUCH ? "화면 버튼" : "키"}</summary><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p><p><label><input type="checkbox" id="pvce" ${SAVE.settings.voice === false ? "" : "checked"}> 음성 (보스·이야기)</label></p>${pauseViewHtml()}<p><label><input type="checkbox" id="pguide" ${SAVE.settings.guide ? "checked" : ""}> 길 안내 화살표</label></p><p><label><input type="checkbox" id="pauto" ${SAVE.settings.autoAtk === true ? "checked" : ""}> 자동 공격</label></p><button class="btn sm" id="pkeys">${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</button></details></div></div>`;
 }
 // ===================== 11-20 그림 내려받기 방식 고르기 =====================
 // 사용자: "전체 다운, 필요 파일 우선 다운을 선택할 수 있게, 차후에 추가 다운". 처음 한 번 묻고(ygr_dl), 설정에서 언제든 바꿈.
@@ -2619,7 +2632,7 @@ function heroSex(id, form) { id = id || (G && G.p && G.p.id) || UI._runChar || (
   let last = performance.now(), acc = 0, n = 0, slow = 0;
   const f = (t) => { const d = t - last; last = t;
     if (G && G.p && !G.paused && !G.over && d < 500 && SAVE && !SAVE.settings.low && !SAVE.autoLowDone && !/autotest/.test(location.hash)) { acc += d; n++; if (acc > 4000) { if (n / (acc / 1000) < 40) slow++; else slow = Math.max(0, slow - 1); acc = 0; n = 0;
-        if (slow >= 5) { SAVE.autoLowDone = 1; SAVE.settings.low = true; saveGame(); if (typeof resize === "function") resize(); UI.toast("화면이 자주 끊겨서 저사양 모드를 켰어요 — 설정에서 끌 수 있어요", 5000); } } }
+        if (slow >= 5) { SAVE.autoLowDone = 1; setGfx("low"); UI.toast("화면이 자주 끊겨서 화질을 '절전'으로 바꿨어요 — 설정에서 바꿀 수 있어요", 5000); } } }
     requestAnimationFrame(f); };
   requestAnimationFrame(f);
 })();

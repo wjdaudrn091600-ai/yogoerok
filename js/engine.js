@@ -1993,7 +1993,7 @@ function drawDoors3D(g, r, dc, dop) {
     else if (t && !t.visited && (t.type === "event" || t.trial)) { // 11-18 괴이한 방·시련의 방도 문 너머 미리보기 (Hades 문 보상 표식 재해석)
       g.save(); g.translate(0, 58); g.rotate(-pos[2]); g.globalAlpha = locked ? 0.6 : 0.65 + k * 0.35; const bob = Math.sin(G.time * 2.4 + pos[2]) * 3, cc = t.trial ? "#ffd84a" : "#a99bff";
       const gr = g.createRadialGradient(0, bob, 2, 0, bob, 34); gr.addColorStop(0, cc + "cc"); gr.addColorStop(1, cc + "00"); g.fillStyle = gr; g.beginPath(); g.arc(0, bob, 34, 0, 7); g.fill();
-      g.font = "34px serif"; g.textAlign = "center"; g.fillText(t.trial ? "⏳" : "👻", 0, bob + 12); g.restore();
+      { const di = IMG[t.trial ? "sign_trial" : "emo_ghost"]; if (di && di.naturalWidth) g.drawImage(di, -22, bob - 22, 44, 44); else { g.font = "34px serif"; g.textAlign = "center"; g.fillText(t.trial ? "⏳" : "👻", 0, bob + 12); } } g.restore();
     }
     if (k > 0.5) { g.globalAlpha = (k - 0.5) * 2 * 0.9;
       const ic = si && si.naturalWidth ? "" : !t || t.visited ? "" : t.type === "boss" ? "☠" : { exit: "⇣", treasure: "✦", shop: "⚖", rest: "♨", elite: "⚔" }[t.type] || "";
@@ -2696,8 +2696,8 @@ function perfWatch(ms) {
   if (performance.now() - perfWin.t0 < 4000) return;
   const avg = perfWin.sum / perfWin.n; perfWin.n = perfWin.sum = perfWin.t0 = 0;
   const cur = view && view.dpr ? view.dpr : 1;
-  if (avg > 24 && cur <= 1 && GLR.ok && !GLR.auto) { GLR.auto = true; GLR.ok = false; GLR.cv.style.display = "none"; cv.style.opacity = ""; if (G.p) addText(G.p.x, G.p.y - 130, "⚙️ 부드럽게 하려고 고급 그래픽을 껐어요", "#9fe8ff", 18); return; } // 11-17 하이엔드가 버거운 기기
-  if (avg > 22 && cur > 1) { autoDpr = cur > 1.5 ? 1.5 : 1; resize(); if (G.p) addText(G.p.x, G.p.y - 130, "⚙️ 부드럽게 하려고 화질을 조금 낮췄어요", "#9fe8ff", 18); }
+  if (avg > 24 && cur <= 1 && GLR.ok && !GLR.auto) { GLR.auto = true; GLR.ok = false; GLR.cv.style.display = "none"; cv.style.opacity = ""; if (G.p) addText(G.p.x, G.p.y - 130, "부드럽게 하려고 화질을 낮췄어요", "#9fe8ff", 18); return; } // 11-17 하이엔드가 버거운 기기
+  if (avg > 22 && cur > 1) { autoDpr = cur > 1.5 ? 1.5 : 1; resize(); if (G.p) addText(G.p.x, G.p.y - 130, "부드럽게 하려고 화질을 조금 낮췄어요", "#9fe8ff", 18); }
 }
 document.addEventListener("visibilitychange", () => {
   const a = document.getElementById("bgm");

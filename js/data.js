@@ -846,7 +846,9 @@ const SHOP_ITEMS = {
 // ===== 등급·사거리·조각·강화 — 사용자 요청 11-11 =====
 // 등급이 높을수록 기본 체력·공격력이 높다 (C 기본·미션 < B 특수·층 < A 봉냥이 < S 가챠)
 const CHAR_GRADE = { musa: "C", archer: "C", spear: "C", monk: "C", gunner: "C", priest: "B", necro: "B", assassin: "B", dosa: "B", yinyang: "B", summoner: "B", berserker: "B", bong: "A", moon: "S", thunder: "S", fox: "S", reaper: "S", haerang: "A", danbi: "A", cheonrang: "SS", hwaryeon: "SS", dolsoe: "C", pojol: "C", yakcho: "C", namu: "C", geommu: "B", mudang: "B", hwarang: "B", eosa: "A", sorikun: "A", eulji: "S", haemosu: "SS", jipsin: "A" };
-const GRADE_INFO = { C: { mul: 1.0, col: "#9fb0c8" }, B: { mul: 1.12, col: "#6db6ff" }, A: { mul: 1.24, col: "#c38bff" }, S: { mul: 1.3, col: "#ffb547" }, SS: { mul: 1.45, col: "#ff5a8a" } };
+const GRADE_INFO = { C: { mul: 1.0, col: "#9fb0c8", name: "오품" }, B: { mul: 1.12, col: "#6db6ff", name: "사품" }, A: { mul: 1.24, col: "#c38bff", name: "삼품" }, S: { mul: 1.3, col: "#ffb547", name: "이품" }, SS: { mul: 1.45, col: "#ff5a8a", name: "일품" } };
+// 11-29 사용자: 영웅 등급 이름은 영어 대신 품계로 (일품이 가장 높음). 화면에는 늘 gName(g). 영어판은 예전 글("C급")을 돌려 영어 사전이 그대로 맞게
+const gName = (g) => (typeof I18N !== "undefined" && I18N.lang === "en" ? g + "급" : (GRADE_INFO[g] && GRADE_INFO[g].name) || g + "급");
 // 기본 공격 사거리 (근거리 = 휘두르는 거리, 원거리 = 날아가는 거리)
 const CHAR_RANGE = { dolsoe: 115, pojol: 110, yakcho: 560, namu: 420, geommu: 112, mudang: 600, hwarang: 140, eosa: 120, sorikun: 600, eulji: 165, haemosu: 820, jipsin: 115, musa: 110, archer: 760, spear: 170, monk: 88, gunner: 840, priest: 520, necro: 560, assassin: 92, dosa: 620, yinyang: 560, summoner: 600, berserker: 128, moon: 122, thunder: 150, fox: 540, reaper: 160, bong_wolf: 115, bong_fox: 500, haerang: 135, danbi: 720, cheonrang: 160, hwaryeon: 560 };
 const SHARD = { unlockGacha: 40, hitShards: 20, rate: 0.03, pity: 30, maxEnh: 10, enhCost: (lv) => 5 * (lv + 1),
@@ -871,10 +873,12 @@ const PET_RAR_MUL = { 1: 1.0, 2: 1.2, 3: 1.45, 4: 1.8 };
 // 11-19 출시 준비: 캐릭터 순차 공개 (출시일 LAUNCH 를 정하면 RELEASE_PLAN 순서대로 2주마다 2명씩 열림. null 이면 모두 공개 — 지금은 꺼 둠)
 const LAUNCH = null; // 예: "2027-01-15"
 const RELEASE_STEP_DAYS = 14, RELEASE_PER_STEP = 2;
-const RELEASE_PLAN = ["thunder", "fox", "haerang", "danbi", "geommu", "mudang", "hwarang", "eosa", "sorikun", "dolsoe", "pojol", "yakcho", "namu"]; // 일반 순차 공개 순서 (앞 4명 = 첫 배너)
+// 11-29 쓰지 않음(순서는 LAUNCH_LATER 가 정함)
 // 11-21 사용자: 정식 출시 첫날은 영웅 10명 정도만 → 첫날 공개 10명(기본 6 + 첫 배너 4), 나머지(임무·장 돌파로 얻는 영웅 포함)는 2주마다 2명씩
-const LAUNCH_FIRST = ["musa", "archer", "spear", "gunner", "dosa", "priest", "thunder", "fox", "haerang", "danbi"];
-const LAUNCH_LATER = ["geommu", "monk", "mudang", "yinyang", "hwarang", "necro", "eosa", "summoner", "sorikun", "assassin", "berserker", "jipsin", "bong", "dolsoe", "pojol", "yakcho", "namu"];
+// 11-29 사용자: 첫 공개 10명 = 오품 6 · 사품 3 · 삼품 1 (근거리 5 · 원거리 5)
+const LAUNCH_FIRST = ["musa", "archer", "spear", "gunner", "monk", "yakcho", "dosa", "priest", "hwarang", "haerang"];
+// 2주마다 2명: 이야기·임무로 얻는 사품을 앞에, 뽑기 높은 품은 사이사이에
+const LAUNCH_LATER = ["yinyang", "danbi", "summoner", "thunder", "berserker", "dolsoe", "necro", "eosa", "assassin", "fox", "geommu", "namu", "mudang", "sorikun", "pojol", "bong", "jipsin"];
 // 11-19 사용자: 출시 전엔 아무도 모르니 일부를 걸러 시즌 패스 영웅으로 — 시즌 n(출시 달부터 n번째 달)에 SEASON_CHARS[n-1] 이 시즌 패스로 먼저 나오고, 그다음 시즌부터 일반 뽑기에 섞임
 const SEASON_CHARS = ["haemosu", "hwaryeon", "cheonrang", "eulji", "moon", "reaper"];
 const PICKUP_SHARE = 0.5; // 픽업 영웅: 같은 등급이 나왔을 때 50% 확률로 그 영웅
