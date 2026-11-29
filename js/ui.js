@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.6";
+const GAME_VERSION = "3.5.7";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -2892,7 +2892,7 @@ function mergePaid(dst, src) {
   if (!dst || !src || dst === src || dst !== SAVE || typeof IAP === "undefined") return 0;
   const A = (dst.iapOrders = dst.iapOrders || {}), B = src.iapOrders || {}; let n = 0;
   for (const k in B) if (!A[k] && B[k] && B[k].sku) { const it = (IAP.items || []).find((x) => x.sku === B[k].sku);
-    try { if (it && !(it.season && new Date(B[k].t || 0).getMonth() !== new Date().getMonth())) iapGive(it, B[k].t); } catch (e) { }
+    try { if (it && !B[k].void && !(it.season && new Date(B[k].t || 0).getMonth() !== new Date().getMonth())) iapGive(it, B[k].t); } catch (e) { }
     A[k] = B[k]; n++; }
   if (src.noAds && !dst.noAds) { dst.noAds = 1; n++; }
   return n;
@@ -2956,7 +2956,40 @@ function iapBind() {
 // 앱을 켤 때 한 번: 결제는 됐는데 지급을 못 받은 것 되찾기
 var IAP_REST_T = 0;
 function iapRestore() { try { if (!iapOn() || !iapApp() || !SAVE || Date.now() - IAP_REST_T < 30000) return; IAP_REST_T = Date.now(); YogoApp.restore(); } catch (e) { } }
-(function iapBoot(n) { setTimeout(() => { if (typeof SAVE !== "undefined" && SAVE) { const w = IAP_WAIT.splice(0); w.forEach((a) => window.iapGot(...a)); iapRestore(); } else if (n < 120) iapBoot(n + 1); }, n ? 5000 : 6000); })(0);
+(function iapBoot(n) { setTimeout(() => { if (typeof SAVE !== "undefined" && SAVE) { const w = IAP_WAIT.splice(0); w.forEach((a) => window.iapGot(...a)); iapRestore(); iapVoidCheck(); } else if (n < 120) iapBoot(n + 1); }, n ? 5000 : 6000); })(0);
+// 11-29 환불·지불 거절·취소된 결제로 받은 것을 거둔다. 서버(server/iap_verify)가 6시간마다 Google '무효화된 구매'를 받아 계정별로 적어 둠
+// 재화는 0 아래로 내리지 않음. 영웅은 장비·편성이 꼬이지 않게 그대로 둠. 다른 유효한 결제가 같은 것을 주면(광고 없이 보상 등) 남김. 한 주문은 한 번만(o.void)
+function iapVoidTake(it, o) {
+  const g = it.give || {}, lost = [];
+  const keeps = (f) => Object.values(SAVE.iapOrders || {}).some((x) => x !== o && !x.void && x.sku && ((IAP.items || []).find((y) => y.sku === x.sku) || {}).give && IAP.items.find((y) => y.sku === x.sku).give[f] === g[f]);
+  const sub = (k, v, img, nm) => { if (!v) return; SAVE[k] = Math.max(0, (SAVE[k] || 0) - v); lost.push([img, nm, v]); };
+  sub("coins", g.coins, "cur_coin", "코인"); sub("gold", g.gold, "cur_yeop", "엽전"); sub("soul", g.soul, "ui_soul", "혼불");
+  if (g.noAds && !keeps("noAds")) { SAVE.noAds = 0; lost.push([it.img || "ui_soul", "광고 없이 보상", 1]); }
+  if (g.pass30 && SAVE.passUntil) { SAVE.passUntil = Math.max(0, SAVE.passUntil - 30 * 864e5); lost.push(["ui_store_jar", "주막 단골패 30일", 1]); }
+  if (g.seasonPlus && !keeps("seasonPlus")) { try { seasonState().plus = 0; } catch (e) { } lost.push(["ui_soul", "시즌 상급 보상", 1]); }
+  if (g.title && SAVE.titles && SAVE.titles[g.title] && !keeps("title")) { delete SAVE.titles[g.title]; lost.push(["ic_" + g.title, (TITLES[g.title] || {}).name || g.title, 1]); }
+  return lost;
+}
+var IAP_VOID_T = 0;
+function iapVoidCheck() {
+  try {
+    if (!iapOn() || !IAP.verify || !SAVE || !SAVE.iapOrders || Date.now() - IAP_VOID_T < 6 * 36e5) return;
+    const O = SAVE.iapOrders; if (!Object.values(O).some((x) => x && !x.void && !x.other)) return;
+    IAP_VOID_T = Date.now();
+    const uid = (typeof CLOUD !== "undefined" && CLOUD.uid) || (typeof ACCOUNT !== "undefined" ? ACCOUNT : "") || "";
+    if (!uid) return;
+    fetch(IAP.verify, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "voided", uid }) }).then((r) => r.json()).then((v) => {
+      if (!v || !v.ok || !Array.isArray(v.list) || !SAVE || SAVE.iapOrders !== O) return;
+      let n = 0; const lost = [];
+      for (const x of v.list) for (const k in O) { const o = O[k]; if (!o || o.void || o.other) continue;
+        if ((x.order && k === x.order) || (x.token && k === x.token)) { o.void = Date.now(); n++; const it = (IAP.items || []).find((y) => y.sku === o.sku); if (it) lost.push(...iapVoidTake(it, o)); } }
+      if (!n) return;
+      saveGame(); try { CLOUD.push(true); } catch (e) { } try { track("iap_void", { n }); } catch (e) { }
+      UI.toast("환불·취소된 결제가 있어 그 결제로 받은 것을 거두었어요", 6000);
+      try { if (lost.length) console.info("iap_void", lost.map((l) => l[1] + " " + l[2]).join(", ")); } catch (e) { }
+    }).catch(() => { IAP_VOID_T = Date.now() - 5 * 36e5; });
+  } catch (e) { }
+}
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (typeof G === "undefined" || !G)) setTimeout(iapRestore, 1500); });
 UI.cashShop = function () { UI.frame("등불 상점", iapHtml() || `<p class="muted">지금은 준비 중이에요</p>`); iapBind(); };
 
