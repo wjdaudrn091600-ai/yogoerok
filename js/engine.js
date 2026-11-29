@@ -82,7 +82,7 @@ function needPack(name, pick) {
 }
 const charPack = (id) => "c_" + (/^bong/.test(id) ? "bong" : id);
 // 11-20: 판 시작에 꼭 필요한 것(캐릭터·효과·몬스터·지금 층)만 기다리고, 보스 동작·다음 층은 판 안에서 이어 받음 (예전엔 약 240MB를 다 기다림 → 6초 뒤 멈춘 듯 보여 다시 누름)
-// 판 시작에 기다리는 것: 캐릭터 묶음 전부, 몬스터 동작, 지금 층의 방·벽·장식·이야기 그림(중간보스 m_·보스 b_ 동작은 5스테이지쯤 필요 → 뒤에서). 효과(fx)·보스 동작·다음 층은 판 안에서 받음
+// 판 시작에 기다리는 것: 캐릭터 묶음 전부, 몬스터 동작, 지금 층의 방·벽·장식·이야기 그림(중간보스 m_·보스 b_ 동작은 5관문쯤 필요 → 뒤에서). 효과(fx)·보스 동작·다음 층은 판 안에서 받음
 const floorNow = (k) => !/^(m_|b_)/.test(k) && !/_n$/.test(k), LATER = () => false; // _n: 고급 조명용 바닥 노멀맵(없으면 조명만 평평)
 // 11-20 화질 점검: 장착한 공용 스킬의 속성 효과(cvfx_el_*)·몬스터 맞는 효과·일반 효과는 첫 싸움부터 쓰이므로 판 시작 전에 받음 (늦게 받으면 첫 20~30초 단순한 효과로 보임)
 function fxPick(opt) {
@@ -255,10 +255,10 @@ function newRun(opt) {
 }
 function scaleMods(m, k) { const o = {}; for (const x in m) o[x] = x === "revive" ? m[x] : m[x] * k; return o; }
 
-// 난이도: 층·스테이지가 오를수록 강해짐 (이전판보다 가파르게)
+// 난이도: 층·관문이 오를수록 강해짐 (이전판보다 가파르게)
 function diffMul() {
   const m = diffBase(), D = (G.mode === "story" || G.mode === "endless") && DIFF[(G.opt && G.opt.diff) || "normal"];
-  if (D && !(D === DIFF.normal && (G.mode === "story" ? G.floor <= 1 : (G.endlessN || 0) < 10))) { m.hp *= D.hp; m.dmg *= D.dmg; } // 11-21 보통 1.1/1.12 — 1장(무한은 처음 10방)은 예전 그대로: 초보 원거리 봇이 1장 첫 스테이지에서 3번 다 쓰러짐(예전 값이면 1-5까지)
+  if (D && !(D === DIFF.normal && (G.mode === "story" ? G.floor <= 1 : (G.endlessN || 0) < 10))) { m.hp *= D.hp; m.dmg *= D.dmg; } // 11-21 보통 1.1/1.12 — 1장(무한은 처음 10방)은 예전 그대로: 초보 원거리 봇이 1장 첫 관문에서 3번 다 쓰러짐(예전 값이면 1-5까지)
   const dh = typeof dailyRule === "function" && dailyRule("hp"); if (dh) { m.hp *= dh; m.dmg *= dailyRule("dmg") || 1; }
   const n = partyN(); if (n > 1) { m.hp *= 1 + PARTY_HP * (n - 1); m.dmg *= 1 + PARTY_DMG * (n - 1); m.party = n; } // 사용자 요청 11-12: 인원수만큼 강해짐
   return m;
@@ -276,11 +276,11 @@ function diffBase() { // 11-25 사용자: 무한의 방 처음 10방은 체력·
 }
 const theme = () => FLOORS[(G.mode === "endless" ? (G.eFloor || 1) - 1 : G.floor - 1) % FLOORS.length];
 
-// ---------- 스테이지 지도 (스토리) ----------
+// ---------- 관문 지도 (스토리) ----------
 const DIRS = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }, OPP = { N: "S", S: "N", W: "E", E: "W" };
 const keyOf = (x, y) => x + "," + y;
 function newRoom(x, y, type) { return { x, y, type, links: {}, visited: false, cleared: false, spawned: false, obs: [], haz: [], decor: [], deco3: [], cache: null, bg: rint(1, 2), seed: Math.random() }; }
-// 저주 굴리기 (스토리·무한의 방 공통, 스테이지마다)
+// 저주 굴리기 (스토리·무한의 방 공통, 관문마다)
 function rollCurse(none) {
   const prev = G.curse; let c = null;
   if (!none && !prev) { const gp = G.curseGap || 0, p = gp >= CURSE_SURE_N ? 1 : gp >= CURSE_PITY_N ? CURSE_PITY_P : CURSE_P; if (Math.random() < p) c = pick(Object.keys(CURSES).filter((k) => k !== G.lastCurse)); }
@@ -289,7 +289,7 @@ function rollCurse(none) {
   return c;
 }
 const curseSub = () => `${CURSES[G.curse].name} — ${CURSES[G.curse].desc} · 대신 경험치·엽전 1.5배`;
-// 스토리 저장 (사용자 요청 11-13): 스테이지 시작마다 자동 저장 + 멈춤 메뉴 '저장하고 나가기'. 레벨·경험치·패시브·전직·엽전·액티브·상점 물건·성적까지
+// 스토리 저장 (사용자 요청 11-13): 관문 시작마다 자동 저장 + 멈춤 메뉴 '저장하고 나가기'. 레벨·경험치·패시브·전직·엽전·액티브·상점 물건·성적까지
 function storySnap() {
   const p = G.p;
   return { char: G.opt.char, floor: G.floor, stage: G.stage, diff: G.opt.diff || "normal", lvl: p.lvl, exp: p.exp, boons: p.boons.slice(), jobs: p.jobs || [], gold: p.gold || 0,
@@ -329,14 +329,14 @@ function startStage() {
   rollCurse((G.floor === 1 && G.stage === 1) || G.stage === STAGES_PER_FLOOR);
   enterRoom("0,0", null);
   UI.music(theme().bgm);
-  G.banner = G.curse ? { text: `${CURSES[G.curse].ic} 저주 받은 스테이지`, sub: curseSub(), t: 3.5, boss: true } : { text: `${G.floor}장 · ${theme().name}`, sub: `${G.stage} 스테이지${G.stage === STAGES_PER_FLOOR ? " · 장 보스" : ""} · 요괴 속성: ${YOKAI_EL[(G.floor - 1) % 5].n} (약점 ${YOKAI_EL[(G.floor - 1) % 5].strong.map((e) => EL_NAME[e]).join("·")})`, t: 3.4 };
+  G.banner = G.curse ? { text: `${CURSES[G.curse].ic} 저주 받은 관문`, sub: curseSub(), t: 3.5, boss: true } : { text: `${G.floor}장 · ${theme().name}`, sub: `${G.stage} 관문${G.stage === STAGES_PER_FLOOR ? " · 장 보스" : ""} · 요괴 속성: ${YOKAI_EL[(G.floor - 1) % 5].n} (약점 ${YOKAI_EL[(G.floor - 1) % 5].strong.map((e) => EL_NAME[e]).join("·")})`, t: 3.4 };
   if (!G.opt.multi && (G.floor > 1 || G.stage >= 3)) setTimeout(() => { if (G && !G.over) UI.tip("elem"); }, 3800);
   const sc = G.stage === 3 ? `f${G.floor}_s3` : G.stage === 5 ? `f${G.floor}_mid` : G.stage === 7 ? `f${G.floor}_s7` : G.stage === STAGES_PER_FLOOR ? `f${G.floor}_boss` : null; // 11-19 2.2 이야기가 주, 전투는 사이사이
   if (sc && STORY[sc] && !G.opt.multi && !(SAVE.story.seen || {})[sc]) { SAVE.story.seen = SAVE.story.seen || {}; SAVE.story.seen[sc] = 1; saveGame(); setTimeout(() => { if (G && !G.over) UI.story(sc, () => { if (G) G.paused = false; }); }, 600); }
 }
 
 // ---------- 무한의 방 ----------
-const E_ROOMS = 3; // 스테이지마다 일반 방 수 (그다음 보스 방)
+const E_ROOMS = 3; // 관문마다 일반 방 수 (그다음 보스 방)
 function startEndless() {
   G.rooms = new Map(); G.endlessN = 0; G.eFloor = 1; G.eStage = 1; G.eRoom = 0; G.eBossDone = false; G.eNext = null;
   G.eOrder = FLOOR_BOSSES.slice().sort(() => Math.random() - 0.5);
@@ -344,7 +344,7 @@ function startEndless() {
   makeEndlessExits(s, null);
   enterRoom("0,0", null);
   UI.music("endless");
-  G.banner = { text: "무한의 방 · 1층 1스테이지", sub: "층마다 10스테이지 · 스테이지 끝마다 중간보스 · 10스테이지에 층보스", t: 3.2 };
+  G.banner = { text: "무한의 방 · 1층 1관문", sub: "층마다 10관문 · 관문 끝마다 중간보스 · 10관문에 층보스", t: 3.2 };
 }
 function endlessType(n) {
   const r = Math.random();
@@ -474,7 +474,7 @@ function enterRoom(k, fromDir) {
   }
   if (!r.visited) {
     r.visited = true;
-    if ((G.mode === "story" || G.mode === "endless") && !G.rooms._explored && G.rooms.size > 3 && [...G.rooms.values()].every((x) => x.visited)) { // 11-21 탐험 보상: 스테이지의 방을 모두 가 보면 (안내 화살표를 끈 만큼 구석구석 돌 이유)
+    if ((G.mode === "story" || G.mode === "endless") && !G.rooms._explored && G.rooms.size > 3 && [...G.rooms.values()].every((x) => x.visited)) { // 11-21 탐험 보상: 관문의 방을 모두 가 보면 (안내 화살표를 끈 만큼 구석구석 돌 이유)
       G.rooms._explored = true; const gv = Math.round(40 * shopPm() / 5) * 5; G.p.gold = (G.p.gold || 0) + gv; if (SAVE && !(G.opt && G.opt.multi && G.client)) { SAVE.soul = (SAVE.soul || 0) + 5; SAVE.stats.explored = (SAVE.stats.explored || 0) + 1; }
       setTimeout(() => { try { sfx("level"); if (UI.loot) UI.loot("구석구석 탐험 완료", [["cur_yeop", "엽전", gv], ["ui_soul", "혼불", 5]]); } catch (e) { } }, 600);
     }
@@ -511,7 +511,7 @@ function populate(r) {
     else if (G.mode === "story") { mini = G.stage < STAGES_PER_FLOOR; key = mini ? pick(MID_BY_FLOOR[(G.floor - 1) % 5]) : th.boss; }
     else { const fi = ((G.eFloor || 1) - 1) % 5; mini = !!r.mid; key = mini ? pick(MID_BY_FLOOR[fi]) : FLOORS[fi].boss; }
     const b = makeBoss(key, mul, mini); G.units.push(b); G.bossUnit = b; UI.cutin && UI.cutin(b);
-    G.banner = { text: b.name, sub: mini ? (G.mode === "story" ? "중간보스 · 쓰러뜨리면 다음 스테이지 계단" : "중간보스") : "층 보스 · 쓰러뜨리면 보스 전용 액티브", t: 2.4, boss: true };
+    G.banner = { text: b.name, sub: mini ? (G.mode === "story" ? "중간보스 · 쓰러뜨리면 다음 관문 계단" : "중간보스") : "층 보스 · 쓰러뜨리면 보스 전용 액티브", t: 2.4, boss: true };
   } else if (r.type === "treasure" && !r.cleared) {
     r.cleared = true;
     G.drops.push({ type: "chest", x: RW / 2, y: RH / 2 + 10, open: false });
@@ -1227,7 +1227,7 @@ function update(dt) {
   // 방 밖으로 밀려난 몬스터는 정리 (문이 계속 잠기는 일 방지)
   for (const u of G.units) if (u.team === 1 && u.alive && (u.kind === "mob" || u.kind === "boss") && (u.x < BL - 30 || u.x > BR + 30 || u.y < BT - 40 || u.y > BB + 30 || isNaN(u.x) || isNaN(u.y))) { u.outT = (u.outT || 0) + dt; if (u.outT > 3) { u.x = RW / 2; u.y = RH / 2; collide(u); u.outT = 0; } }
   if (r.pending > 0 && G.units.filter((u) => u.team === 1 && u.alive).length <= 2) { const m = diffMul(); for (let i = 0; i < r.pending; i++) spawnMob(pick(r.pool), m, Math.random() < r.eliteP); r.pending = 0; }
-  if (!r.cleared && (r.type === "fight" || r.type === "elite" || r.type === "exit" || (r.type === "event" && r.evReward)) && G.roomT > 0.8 && !roomLocked()) { roomCleared(); if (r.type === "exit") { G.drops.push(portalDrop()); G.banner = { text: "출구를 찾았어요!", sub: "금빛 계단에 서면 다음 스테이지", t: 2.2 }; } }
+  if (!r.cleared && (r.type === "fight" || r.type === "elite" || r.type === "exit" || (r.type === "event" && r.evReward)) && G.roomT > 0.8 && !roomLocked()) { roomCleared(); if (r.type === "exit") { G.drops.push(portalDrop()); G.banner = { text: "출구를 찾았어요!", sub: "금빛 계단에 서면 다음 관문", t: 2.2 }; } }
   if (!r.cleared && r.type === "boss" && G.roomT > 1 && !roomLocked()) { r.cleared = true; G.roomsCleared++; SAVE.stats.rooms = (SAVE.stats.rooms || 0) + 1; }
   // 이스터 에그: 스토리 1-1 시작 방 왼쪽 위 모퉁이에 3초 서 있으면 숨은 상자
   const p = G.p;
@@ -1739,8 +1739,8 @@ function updateDuel(dt) {
   }
 }
 
-// ---------- 스테이지 끝 ----------
-// 홍살문 포탈 (사용자 요청 11-12): 보스를 잡아도 바로 넘어가지 않음 — 포탈 안에 1초 서 있어야 다음 스테이지. 그 전까지 다른 방도 다닐 수 있음
+// ---------- 관문 끝 ----------
+// 홍살문 포탈 (사용자 요청 11-12): 보스를 잡아도 바로 넘어가지 않음 — 포탈 안에 1초 서 있어야 다음 관문. 그 전까지 다른 방도 다닐 수 있음
 const hellNoHeal = () => !!(G && G.opt && G.opt.diff === "hell" && (G.mode === "story" || G.mode === "endless"));
 function portalDrop() { const p = G.p || { x: RW / 2, y: RH / 2 }; return { type: "stairs", portal: true, x: p.x < RW / 2 ? RW / 2 + 330 : RW / 2 - 330, y: RH / 2 - 30, hold: 0 }; }
 function endlessNextStage() {
@@ -1752,7 +1752,7 @@ function endlessNextStage() {
       G.eFloor++; G.eStage = 1; gainCoin(2, "무한의 방 층 돌파");
       rollCurse(false);
       G.banner = { text: G.eFloor > 5 ? `${Math.floor((G.eFloor - 1) / 5) + 1}회차 ${(G.eFloor - 1) % 5 + 1}층 도착!` : `${G.eFloor}층 도착!`, sub: G.curse ? `${CURSES[G.curse].ic} ${curseSub()}` : `요괴 속성: ${YOKAI_EL[(G.eFloor - 1) % 5].n} (약점 ${YOKAI_EL[(G.eFloor - 1) % 5].strong.map((e) => EL_NAME[e]).join("·")}) · 체력 25% 회복`, t: 3.4 };
-    } else { G.eStage++; rollCurse(G.eStage >= STAGES_PER_FLOOR); G.banner = G.curse ? { text: `${CURSES[G.curse].ic} 저주 받은 스테이지`, sub: `${G.eFloor}층 ${G.eStage}스테이지 · ${curseSub()}`, t: 3.5, boss: true } : { text: `${G.eFloor}층 ${G.eStage}스테이지`, sub: G.eStage >= STAGES_PER_FLOOR ? "이번 스테이지 끝에는 층보스!" : "체력 25% 회복", t: 2.4 }; }
+    } else { G.eStage++; rollCurse(G.eStage >= STAGES_PER_FLOOR); G.banner = G.curse ? { text: `${CURSES[G.curse].ic} 저주 받은 관문`, sub: `${G.eFloor}층 ${G.eStage}관문 · ${curseSub()}`, t: 3.5, boss: true } : { text: `${G.eFloor}층 ${G.eStage}관문`, sub: G.eStage >= STAGES_PER_FLOOR ? "이번 관문 끝에는 층보스!" : "체력 25% 회복", t: 2.4 }; }
     const nf = ((G.eFloor || 1) - 1) % 5 + 1; needPack("f" + nf, floorNow); needPack("f" + (nf % 5 + 1), LATER); setTimeout(warmRun, 50);
     G.rooms = new Map(); const s = newRoom(0, 0, "start"); G.rooms.set("0,0", s); makeEndlessExits(s, null); enterRoom("0,0", null); UI.music("endless");
   } };
@@ -1762,7 +1762,7 @@ function stageClear() {
   G.trans = { t: 0.4, max: 0.4, mode: "out", then: () => {
     const p = G.p;
     for (const h of heroesOf(0)) if (!h.alive) { h.alive = true; h.hp = h.maxHp * 0.3; }
-    if (G.stage < STAGES_PER_FLOOR) { G.stage++; if (!hellNoHeal()) for (const h of heroesOf(0)) healUnit(h, h.maxHp * 0.25); startStage(); UI.toast(`${G.floor}장 ${G.stage}스테이지${hellNoHeal() ? "" : " · 체력 25% 회복"}`); return; }
+    if (G.stage < STAGES_PER_FLOOR) { G.stage++; if (!hellNoHeal()) for (const h of heroesOf(0)) healUnit(h, h.maxHp * 0.25); startStage(); UI.toast(`${G.floor}장 ${G.stage}관문${hellNoHeal() ? "" : " · 체력 25% 회복"}`); return; }
     // 층 끝
     if (G.opt.daily) { G.paused = true; endRun(true); return; } // 오늘의 괴담은 1층 돌파로 끝
     const clr = `f${G.floor}_clear`, afterClr = (fn) => (STORY[clr] && !G.opt.multi ? UI.story(clr, fn) : fn());
@@ -2182,7 +2182,7 @@ function drawItemInfo(g) {
   else if (d.type === "forge") { title = "떠돌이 대장간"; lines = ["떠돌이 대장장이는 기운도 쇠처럼 다시 두드린다지", `엽전 ${d.price} — 가진 강화 하나를 녹여 새 강화로 (한 번)`]; }
   else if (d.type === "spring") { if (d.used) { title = "소원 엽전"; lines = ["마른 우물에 엽전을 던지면 소원 하나는 들어준다지", `엽전 ${d.price} — 떨어졌다 다시 다가가면 강화 하나 고르기 (한 번)`]; } else { title = "약수 우물"; col = "#9fe8ff"; lines = ["다가가면 체력을 최대치까지 회복 (보호막 없음, 한 번)"]; } }
   else if (d.type === "stairs" && d.raid) { title = "다음 보스 홍살문"; lines = [`문 안에 1초 서 있으면 ${G.raidN + 1}번째 보스가 나와요`, "그 전에 보부상에게 물건을 사 두세요"]; }
-  else if (d.type === "stairs") { title = "홍살문"; lines = [hellNoHeal() ? "문 안에 1초 서 있으면 다음 스테이지로 (매우 어려움: 회복 없음)" : "문 안에 1초 서 있으면 다음 스테이지로 · 체력 25% 회복", "그 전에 다른 방을 둘러봐도 돼요"]; }
+  else if (d.type === "stairs") { title = "홍살문"; lines = [hellNoHeal() ? "문 안에 1초 서 있으면 다음 관문으로 (매우 어려움: 회복 없음)" : "문 안에 1초 서 있으면 다음 관문으로 · 체력 25% 회복", "그 전에 다른 방을 둘러봐도 돼요"]; }
   if (d.type === "shop") lines.push(`가격 엽전 ${d.price} · 내 엽전 ${p.gold || 0}${(p.gold || 0) >= d.price ? " · 밟으면 사요" : " · 모자라요"}`);
   g.save(); g.font = '700 19px "Do Hyeon", sans-serif';
   const body = '15px "Gowun Dodum", sans-serif';

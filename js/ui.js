@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.9";
+const GAME_VERSION = "3.6.0";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -362,7 +362,21 @@ function checkUnlocks() {
   for (const c of CHARS) { if (SAVE.chars[c.id] || c.unlock.type === "gacha" || !isReleased(c.id)) continue; if (unlockProgress(c).ok) { SAVE.chars[c.id] = 1; UI.toast(`🔓 새 영웅 해금: ${c.name} (${c.job})`, 4000); } }
   for (const [T, store, label] of [[TITLES, "titles", "🏷️ 칭호"], [ARTIFACTS, "arts", "🔮 보물"], [PETS, "pets", "🐾 펫"]]) for (const k in T) { const it = T[k]; if (!it.c || SAVE[store][k]) continue; if (statVal(it.c.stat) >= it.c.n) { SAVE[store][k] = 1; UI.toast(`${label} 획득: ${it.name} (${HOW_NAME[it.how]} · ${it.c.text})`, 4200); } }
 }
-const missionDone = (m) => statVal(m.stat) >= m.n;
+// 11-29 업적은 단계식: 같은 종류(stat)는 아래 단계를 받아야 다음 단계가 열리고, 쌓이는 기록(처치·방·보스…)은 앞 단계를 받은 뒤부터 센다 → 여러 단계가 한꺼번에 깨지지 않음
+// (최고 기록류 — 레벨·연격·무한의 방 깊이·도감·영웅 수 — 는 '그 뒤부터'를 셀 수 없어 단계만 차례로 보여 줌)
+const M_CUM = new Set(["kills", "bosses", "rooms", "duelWins", "pulls", "events", "trials", "dailyRuns", "soulTotal", "perfectDodge", "floorBossKills", "dummyKills", "bossHighHp", "bossLowHp", "fastClear", "noHitFloor"]);
+let M_CHAIN = null;
+function mChain(m) { if (!M_CHAIN) { M_CHAIN = {}; for (const x of MISSIONS) (M_CHAIN[x.stat] = M_CHAIN[x.stat] || []).push(x); for (const k in M_CHAIN) M_CHAIN[k].sort((a, b) => a.n - b.n); } return M_CHAIN[m.stat]; }
+function mPrev(m) { const c = mChain(m), i = c.indexOf(m); return i > 0 ? c[i - 1] : null; }
+function mActive(m) { const p = mPrev(m); return !p || !!SAVE.missions[p.id]; }
+function mVal(m) {
+  const v = statVal(m.stat), p = mPrev(m); if (!p || !M_CUM.has(m.stat)) return v;
+  if (!SAVE.missions[p.id]) return Math.min(v, p.n);
+  SAVE.mbase = SAVE.mbase || {}; if (SAVE.mbase[m.id] == null) SAVE.mbase[m.id] = v; // 예전 저장: 지금부터 셈
+  return p.n + Math.max(0, v - SAVE.mbase[m.id]);
+}
+function mClaim(m) { SAVE.missions[m.id] = 1; const c = mChain(m), nx = c[c.indexOf(m) + 1]; if (nx && M_CUM.has(m.stat)) { SAVE.mbase = SAVE.mbase || {}; SAVE.mbase[nx.id] = statVal(m.stat); } }
+const missionDone = (m) => mActive(m) && mVal(m) >= m.n;
 // 기간 미션: 날짜·주·달이 바뀌면 그때의 기록을 기준으로 다시 셈
 function periodKey(t) { const d = new Date(NOW()); if (t === "d") return d.toDateString(); if (t === "m") return d.getFullYear() + "-" + (d.getMonth() + 1); const j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
 function periodState(t) { SAVE.period = SAVE.period || {}; const k = periodKey(t); let P = SAVE.period[t]; if (!P || P.key !== k) { P = SAVE.period[t] = { key: k, base: Object.assign({}, SAVE.stats), claimed: {} }; saveGame(); } return P; }
@@ -595,8 +609,8 @@ const UI = {
   // ① 새 시스템 첫 안내 (11-12): 계정마다 한 번씩, 짧게
   tip(key) {
     const T = {
-      elem: ["⚔️ 요괴 속성 상성", "장마다 요괴의 속성이 달라요. 약점 속성(스테이지 시작 때 표시)으로 때리면 피해 <b>+10%</b>, 같은 계열이면 <b>-5%</b>예요.<br>영웅 상세 화면에서 내 영웅의 속성을 볼 수 있어요."],
-      portal: ["⛩️ 홍살문", "보스를 잡으면 홍살문이 열려요. 다른 방을 더 둘러봐도 되고, 준비가 되면 <b>문 안에 1초</b> 서 있으면 다음 스테이지로 가요."],
+      elem: ["⚔️ 요괴 속성 상성", "장마다 요괴의 속성이 달라요. 약점 속성(관문 시작 때 표시)으로 때리면 피해 <b>+10%</b>, 같은 계열이면 <b>-5%</b>예요.<br>영웅 상세 화면에서 내 영웅의 속성을 볼 수 있어요."],
+      portal: ["⛩️ 홍살문", "보스를 잡으면 홍살문이 열려요. 다른 방을 더 둘러봐도 되고, 준비가 되면 <b>문 안에 1초</b> 서 있으면 다음 관문으로 가요."],
       dex: ["📖 요괴록 도감", "토벌한 요괴는 도감에 기록돼요. 같은 요괴를 <b>10번</b> 토벌하면 그 요괴에게 피해 <b>+5%</b>, 장 도감을 다 채우면 칭호와 코인을 받아요."],
       place: ["📍 위치 지정 스킬", IS_TOUCH ? "설치·낙하·순간이동 스킬은 자리를 고를 수 있어요.<br><b>스킬 버튼을 끌어서</b> 자리를 고르고 떼면 시전 (그냥 누르면 가까운 적에게)" : "설치·낙하·순간이동 스킬은 자리를 고를 수 있어요.<br><b>키를 누른 채</b> 마우스로 자리를 고르고 떼면 시전 (Esc·오른쪽 클릭 취소)"],
       bounty: ["📜 오늘의 토벌령", "날마다 지정 요괴 3마리가 바뀌어요. 하나 토벌할 때마다 코인 3개, 셋 다 하면 코인 5개와 강화 조각 5개를 더 받아요."],
@@ -605,7 +619,7 @@ const UI = {
       trial: ["⏳ 시련의 방", "위쪽 시계가 0이 되기 전에 요괴를 모두 정리하면 <b>보물 상자 + 강화 하나</b>. 늦어도 벌은 없어요."],
       pdodge: ["💨 완벽 회피", "공격이 닿기 직전에 구르면(<b>" + (IS_TOUCH ? "구르기 버튼" : "Space") + "</b>) <b>완벽 회피</b>! 잠깐 시간이 느려지고 3초 동안 공격력이 30% 올라요."],
       combo: ["⚔️ 연격", "공격을 끊기지 않게 이어 가면 연격이 쌓여요. <b>15 이상</b>에서 끊기면 엽전을 받고, 연격이 높을수록 많이 받아요."],
-      map: ["🗺️ 큰 지도", (IS_TOUCH ? "오른쪽 위 <b>작은 지도</b>를 누르면" : "<b>M 키</b>로") + " 이번 스테이지 지도를 크게 볼 수 있어요. 안 가 본 방과 홍살문 위치가 보여요."],
+      map: ["🗺️ 큰 지도", (IS_TOUCH ? "오른쪽 위 <b>작은 지도</b>를 누르면" : "<b>M 키</b>로") + " 이번 관문 지도를 크게 볼 수 있어요. 안 가 본 방과 홍살문 위치가 보여요."],
     }[key];
     if (!T || !SAVE || /autotest/.test(location.hash)) return;
     SAVE.tips = SAVE.tips || {}; if (SAVE.tips[key]) return; SAVE.tips[key] = 1; saveGame();
@@ -712,7 +726,7 @@ const UI = {
       <div class="body hubbody">
         <div class="hubcol hubl">
           <div class="hubhero"><img src="${imgSrc("card_" + charArt(cur))}" alt=""><div><small>지금 영웅</small><b>${CHAR[cur].name}</b><span>${CHAR[cur].job}</span></div></div>
-          ${SAVE.resume && CHAR[SAVE.resume.char] ? `<button class="btn gold hubgo" id="resume"><small>이어서 내려가기</small>${CHAR[SAVE.resume.char].name} · ${SAVE.resume.floor}장 ${SAVE.resume.stage}스테이지 · Lv.${SAVE.resume.lvl}${SAVE.resume.diff !== "normal" ? " · " + DIFF[SAVE.resume.diff].name : ""}</button>` : ""}
+          ${SAVE.resume && CHAR[SAVE.resume.char] ? `<button class="btn gold hubgo" id="resume"><small>이어서 내려가기</small>${CHAR[SAVE.resume.char].name} · ${SAVE.resume.floor}장 ${SAVE.resume.stage}관문 · Lv.${SAVE.resume.lvl}${SAVE.resume.diff !== "normal" ? " · " + DIFF[SAVE.resume.diff].name : ""}</button>` : ""}
           ${typeof todayCard === "function" ? todayCard() : ""}${typeof festivalBanner === "function" ? festivalBanner() : ""}${typeof dailyCard === "function" ? dailyCard() : ""}${typeof storeCard === "function" ? storeCard() : ""}
         </div>
         <div class="hubcol hubr">
@@ -840,7 +854,7 @@ const UI = {
     UI._runChar = opt.char;
     if (opt.mode === "story" && !opt.resume && !opt.multi && !opt._newOk && !opt.daily && SAVE.resume && CHAR[SAVE.resume.char]) {
       const R = SAVE.resume;
-      UI.modal(`<h2>💾 저장된 스토리가 있어요</h2><p style="text-align:center">${CHAR[R.char].name} · ${R.floor}장 ${R.stage}스테이지 · Lv.${R.lvl}</p>
+      UI.modal(`<h2>💾 저장된 스토리가 있어요</h2><p style="text-align:center">${CHAR[R.char].name} · ${R.floor}장 ${R.stage}관문 · Lv.${R.lvl}</p>
         <div class="center"><button class="btn gold" id="svcont">▶ 이어하기</button><button class="btn" id="svnew">새로 시작 (저장 지움)</button></div>`);
       $("#svcont").onclick = () => { UI.closeModal(); UI.startRun({ mode: "story", char: R.char, floor: R.floor, diff: R.diff, resume: R }); };
       $("#svnew").onclick = () => { UI.closeModal(); delete SAVE.resume; saveGame(); UI.startRun(Object.assign({}, opt, { _newOk: true })); };
@@ -947,10 +961,16 @@ const UI = {
     const E = SAVE.equip;
     const slotHtml = (k, def, lab) => `<div class="slot" style="${k ? "border-style:solid;border-color:var(--gold)" : ""}">${k ? (def.img ? `<img src="${imgSrc(def.img)}" alt="">` : "🏷️") + `<span>${def.name}</span>` : lab}</div>`;
     const slots = `<div class="slots">${slotHtml(E.arts[0], ARTIFACTS[E.arts[0]], "보물 1")}${slotHtml(E.arts[1], ARTIFACTS[E.arts[1]], "보물 2")}${slotHtml(E.pet, PETS[E.pet], "펫")}${slotHtml(E.title, TITLES[E.title], "칭호")}</div>`;
-    const groups = ["gacha", "mission", "special", "drop", "story", "secret", "shop"].map((h) => { const ks = T[1].filter((k) => T[0][k].how === h && (h !== "secret" || SAVE[T[2]][k])); if (!ks.length) return "";
-      return `<h3 style="margin-top:14px">${HOW_NAME[h]}${h === "story" ? " (스토리를 진행해야만 얻어요)" : ""} <span class="muted">${ks.filter((k) => SAVE[T[2]][k]).length}/${ks.length}</span></h3><div class="grid">${ks.map((k) => itemCard(tab, k, T[0][k], SAVE[T[2]][k], true)).join("")}</div>`; }).join("");
-    UI.frame("보물 · 펫 · 칭호", `${slots}<p class="muted">눌러서 끼우고 빼요 · 대전에서는 적용 안 돼요</p><div class="tabs">${tabs}</div>${groups}`);
+    // 11-29 사용자 "펫도 등급별로 정리해서 보기 쉽게" → 등급별(높은 등급부터, 가진 것 먼저) / 얻는 방법별 바꿔 보기. 펫은 등급별이 기본
+    const by = opt.by || (tab === "pet" ? "rar" : "how"), own = (k) => !!SAVE[T[2]][k], vis = (k) => T[0][k].how !== "secret" || own(k);
+    const grp = (title, ks, col) => `<h3 style="margin-top:14px${col ? ";color:" + col : ""}">${title} <span class="muted">${ks.filter(own).length}/${ks.length}</span></h3><div class="grid">${ks.map((k) => itemCard(tab, k, T[0][k], SAVE[T[2]][k], true)).join("")}</div>`;
+    const groups = by === "rar"
+      ? [5, 4, 3, 2, 1].map((r) => { const ks = T[1].filter((k) => T[0][k].rar === r && vis(k)).sort((a, b) => own(b) - own(a)); return ks.length ? grp(RARITY[r].name, ks, RARITY[r].col) : ""; }).join("")
+      : ["gacha", "mission", "special", "drop", "story", "secret", "shop"].map((h) => { const ks = T[1].filter((k) => T[0][k].how === h && vis(k)); return ks.length ? grp(HOW_NAME[h] + (h === "story" ? " (스토리를 진행해야만 얻어요)" : ""), ks) : ""; }).join("");
+    const byBtns = `<div class="center bagby"><button class="btn sm ${by === "rar" ? "gold" : ""}" data-by="rar">등급별</button><button class="btn sm ${by === "how" ? "gold" : ""}" data-by="how">얻는 방법별</button></div>`;
+    UI.frame("보물 · 펫 · 칭호", `${slots}<p class="muted">눌러서 끼우고 빼요 · 대전에서는 적용 안 돼요</p><div class="tabs">${tabs}</div>${byBtns}${groups}`);
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.bag({ tab: b.dataset.t })));
+    document.querySelectorAll("[data-by]").forEach((b) => (b.onclick = () => UI.bag({ tab, by: b.dataset.by })));
     document.querySelectorAll("[data-enh]").forEach((b) => (b.onclick = (e) => {
       e.stopPropagation(); const [kind, k] = b.dataset.enh.split(":"), store = SAVE[kind === "art" ? "arts" : "pets"], lv = store[k] || 1, el = lv - 1, c = ITEM_SHARD.cost(el), sk = kind + ":" + k;
       SAVE.ishards = SAVE.ishards || {}; if (!store[k] || el >= ITEM_SHARD.max || (SAVE.ishards[sk] || 0) < c) return;
@@ -976,17 +996,19 @@ const UI = {
       <button class="btn ${v >= n && !got ? "gold" : ""} sm" ${data} ${v >= n && !got ? "" : "disabled"}>${got ? "받음" : `${curIc("coin")} ${coin}`}</button></div>`;
     let body = "";
     if (PERIOD_MISSIONS[tab]) { const P = periodState(tab); body = `<p class="muted">${PERIOD_NAME[tab]} 임무는 ${tab === "d" ? "매일" : tab === "w" ? "매주" : "매달"} 새로 시작해요.</p>` + PERIOD_MISSIONS[tab].map((m) => row(m.name, periodVal(tab, m.stat), m.n, m.coin, P.claimed[m.id], `data-pm="${tab}:${m.id}"`)).join(""); }
-    else if (tab === "a") body = MISSIONS.filter((m) => !m.secret || missionDone(m)).map((m) => row(m.name, statVal(m.stat), m.n, m.coin, SAVE.missions[m.id], `data-m="${m.id}"`)).join("");
+    else if (tab === "a") { const seen = new Set(); body = MISSIONS.filter((m) => !seen.has(m.stat) && seen.add(m.stat))
+        .map((m0) => { const c = mChain(m0), m = c.find((x) => !SAVE.missions[x.id]) || c[c.length - 1], i = c.indexOf(m); if (m.secret && !missionDone(m) && !SAVE.missions[m.id]) return "";
+          return row(m.name + (c.length > 1 ? ` <span class="muted">${i + 1}/${c.length}단계</span>` : ""), mVal(m), m.n, m.coin, SAVE.missions[m.id], `data-m="${m.id}"`); }).join(""); }
     else body = CHARS.filter((c) => c.unlock.type !== "start" && c.unlock.type !== "gacha" && (!c.unlock.secret || SAVE.chars[c.id])).map((c) => { const u = unlockProgress(c);
       return `<div class="card" style="display:flex;gap:10px;align-items:center"><img src="${imgSrc("spr_" + charArt(c.id, "wolf"))}" style="width:48px;height:48px;object-fit:contain;${SAVE.chars[c.id] ? "" : "filter:brightness(.35)"}" alt=""><div style="flex:1"><b>${c.name} · ${c.job}</b> <span class="muted">${gName(CHAR_GRADE[c.id])} · ${UNLOCK_TYPE[c.unlock.type]}</span><div class="muted">${c.unlock.text}</div><div class="prog"><i style="width:${(u.cur / u.n) * 100}%"></i></div><div class="muted" style="font-size:.75rem">${(u.parts || []).join(" · ")}</div></div>${SAVE.chars[c.id] ? "✅" : "🔒"}</div>`; }).join("");
     const total = unclaimed();
     UI.frame("임무", `<div class="tabs">${tabs}<button class="btn gold sm" id="claimAll" style="margin-left:auto" ${total ? "" : "disabled"}>🎁 모두 받기 (${total})</button></div>${tab === "d" ? UI.bountyCard() : ""}<div style="display:flex;flex-direction:column;gap:8px">${body}</div>`);
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.missions({ tab: b.dataset.t })));
-    const give = (n) => { SAVE.coins += n; };
-    document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const m = MISSIONS.find((x) => x.id === b.dataset.m); SAVE.missions[m.id] = 1; give(m.coin); saveGame(); UI.toast(`🪙 코인 +${m.coin}`); UI.missions({ tab }); }));
+    const give = (n) => { if (typeof guardAllow === "function") guardAllow(n, 0, 0); SAVE.coins += n; }; // 11-29 공식 보상은 꼼수 방지 '코인 급증'에서 뺌
+    document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const m = MISSIONS.find((x) => x.id === b.dataset.m); if (!missionDone(m) || SAVE.missions[m.id]) return; mClaim(m); give(m.coin); saveGame(); UI.toast(`🪙 코인 +${m.coin}`); UI.missions({ tab }); }));
     document.querySelectorAll("[data-pm]").forEach((b) => (b.onclick = () => { const [t, id] = b.dataset.pm.split(":"), m = PERIOD_MISSIONS[t].find((x) => x.id === id); periodState(t).claimed[id] = 1; give(m.coin); saveGame(); UI.toast(`🪙 코인 +${m.coin}`); UI.missions({ tab }); }));
     $("#claimAll").onclick = () => { let sum = 0, n = 0;
-      for (const m of MISSIONS) if (missionDone(m) && !SAVE.missions[m.id]) { SAVE.missions[m.id] = 1; sum += m.coin; n++; }
+      for (const m of MISSIONS) if (missionDone(m) && !SAVE.missions[m.id]) { mClaim(m); sum += m.coin; n++; }
       for (const t of ["d", "w", "m"]) { const P = periodState(t); for (const m of PERIOD_MISSIONS[t]) if (periodVal(t, m.stat) >= m.n && !P.claimed[m.id]) { P.claimed[m.id] = 1; sum += m.coin; n++; } }
       give(sum); saveGame(); UI.toast(`🎁 임무 ${n}개 보상 · 코인 +${sum}`, 3500); UI.missions({ tab }); };
   },
@@ -1101,9 +1123,9 @@ const UI = {
         <li><b style="color:#ff6a5a">붉은 영역</b>은 곧 공격이 떨어지는 자리 — 밖으로 피하거나 구르세요.</li>
         <li>방마다 보물 상자·약수 우물(체력 가득)·보부상(상점)·괴이한 방(설화 속 선택)·시련의 방이 섞여 나와요.</li></ul></section>
       <section class="ht"><h3>이야기(스토리)</h3><ul>
-        <li>다섯 장, 장마다 10스테이지 — 5번째에 중간보스, 10번째에 장 보스. 보스를 쓰러뜨리면 홍살문 안에 1초 서서 다음으로.</li>
+        <li>다섯 장, 장마다 10관문 — 5번째에 중간보스, 10번째에 장 보스. 보스를 쓰러뜨리면 홍살문 안에 1초 서서 다음으로.</li>
         <li>장 사이사이 이야기 장면이 나오고, 앞 장 보스를 쓰러뜨리면 이야기 지도에서 다음 장이 열려요.</li>
-        <li>스테이지를 넘어갈 때 체력 25% 회복 (매우 어려움은 회복 없음).</li></ul></section>
+        <li>관문을 넘어갈 때 체력 25% 회복 (매우 어려움은 회복 없음).</li></ul></section>
       <section class="ht"><h3>무한의 방 · 보스 레이드</h3><ul>
         <li>무한의 방: 문을 골라 끝없이 내려가요. 10번째 방마다 보스.</li>
         <li>보스 레이드: 장 보스 ${RAID_ORDER.length}마리를 차례로. 보스를 쓰러뜨릴 때마다 강화 하나, 보부상에게 엽전으로 정비하고 홍살문에 서면 다음 보스가 나와요.</li></ul></section>
@@ -1161,7 +1183,7 @@ const UI = {
         <div class="card" style="margin-top:12px"><h3>안내</h3><ul class="muted">
           <li>인터넷이 필요해요. 둘 다 같은 버전(오른쪽 아래 숫자)이어야 해요.</li>
           <li>아무나와: 같은 모드를 고른 다른 토벌꾼과 바로 이어 줘요. 기다리는 사람이 없으면 내가 방을 열고 기다려요. 함께한 뒤 대기방에서 '친구 맺기'를 누를 수 있어요.</li>
-          <li>협동: 두 사람이 같은 방에서 함께 싸워요. 둘이면 요괴가 조금 더 많고 튼튼해져요. 한 명이 쓰러지면 다음 스테이지에서 체력 30%로 일어나요.</li>
+          <li>협동: 두 사람이 같은 방에서 함께 싸워요. 둘이면 요괴가 조금 더 많고 튼튼해져요. 한 명이 쓰러지면 다음 관문에서 체력 30%로 일어나요.</li>
           <li>경험치는 둘 다 받고, 엽전·코인은 주운 사람이 가져요. 상인은 방장만 이용해요.</li>
           <li>1대1 대전: 친구와 레벨 10으로 맞춰 3판 2선승 (보물·펫·칭호 빠짐).</li></ul></div>`;
     }
@@ -1291,7 +1313,7 @@ const UI = {
     const cu = G.curse ? ` · ${CURSES[G.curse].ic} ${CURSES[G.curse].name}` : "";
     const dTag = (G.mode === "story" || G.mode === "endless") && G.opt && G.opt.diff && G.opt.diff !== "normal" ? ` · ${DIFF[G.opt.diff].name}` : "";
     const Yc = G.mode === "story" ? YOKAI_EL[(G.floor - 1) % 5] : G.mode === "endless" ? YOKAI_EL[((G.eFloor || 1) - 1) % 5] : null; const yTag = Yc ? ` · ${Yc.n} 속성` : "";
-    const st = (G.mode === "practice" ? "🎯 연습장" : G.mode === "dev" ? "🛠 개발자 맵" : G.mode === "raid" ? `🐉 보스 레이드 · ${Math.min((G.raidN || 0) + 1, RAID_ORDER.length)} / ${RAID_ORDER.length}` : G.mode === "story" ? `${G.floor}장 · ${theme().name} · ${G.stage}/${STAGES_PER_FLOOR} 스테이지` : G.mode === "endless" ? `♾️ 무한의 방 · ${((G.eFloor || 1) - 1) % 5 + 1}층${(G.eFloor || 1) > 5 ? ` (${Math.floor(((G.eFloor || 1) - 1) / 5) + 1}회차)` : ""} ${G.eStage || 1}/${STAGES_PER_FLOOR} 스테이지 · ${(G.endlessN || 0) + 1}번째 방` : `⚔️ ${G.duel.round}라운드 · ${G.duel.wins[0]} : ${G.duel.wins[1]}`) + dTag + yTag + cu;
+    const st = (G.mode === "practice" ? "🎯 연습장" : G.mode === "dev" ? "🛠 개발자 맵" : G.mode === "raid" ? `🐉 보스 레이드 · ${Math.min((G.raidN || 0) + 1, RAID_ORDER.length)} / ${RAID_ORDER.length}` : G.mode === "story" ? `${G.floor}장 · ${theme().name} · ${G.stage}/${STAGES_PER_FLOOR} 관문` : G.mode === "endless" ? `♾️ 무한의 방 · ${((G.eFloor || 1) - 1) % 5 + 1}층${(G.eFloor || 1) > 5 ? ` (${Math.floor(((G.eFloor || 1) - 1) / 5) + 1}회차)` : ""} ${G.eStage || 1}/${STAGES_PER_FLOOR} 관문 · ${(G.endlessN || 0) + 1}번째 방` : `⚔️ ${G.duel.round}라운드 · ${G.duel.wins[0]} : ${G.duel.wins[1]}`) + dTag + yTag + cu;
     { const hs = $("#hstage"); if (hs.dataset.k !== st) { hs.dataset.k = st; hs.textContent = st; } } // 바뀔 때만 (깜빡임 방지, 11-12)
     const b = G.mode === "duel" ? G.bot : G.bossUnit && G.bossUnit.alive ? G.bossUnit : null;
     $("#hboss").hidden = !b; if (b) $("#hboss").classList.toggle("rage", !!b.ph2); if (b) { $("#hbn").textContent = b.kind === "hero" ? `${b.guestName ? b.guestName + " — " : ""}${(b.def.name || b.name || "").replace(/\(.*\)/, "")}${b.def.job ? " · " + b.def.job : ""}${b.formName ? "(" + b.formName + ")" : ""}` : b.name; $("#hbhp").style.width = (Math.max(0, b.hp) / b.maxHp) * 100 + "%"; hpLag("b" + (b.id || b.name), Math.max(0, b.hp) / b.maxHp, $("#hbhpl")); }
@@ -1344,7 +1366,7 @@ const UI = {
     if ($("#pzx")) $("#pzx").onclick = () => UI.togglePause();
     pauseViewBind(); if ($("#pvce")) { const st = SAVE.settings; $("#pvce").onchange = (e) => { st.voice = e.target.checked; saveGame(); }; $("#pguide").onchange = (e) => { st.guide = e.target.checked; saveGame(); }; $("#pauto").onchange = (e) => { st.autoAtk = e.target.checked; saveGame(); }; }
     $("#pq").onclick = () => { UI._paused = false; UI.closeModal(); endRun(false); };
-    if ($("#psave")) $("#psave").onclick = () => { SAVE.resume = storySnap(); saveGame(); CLOUD.push(); UI._paused = false; UI.toast(`저장했어요 · ${G.floor}장 ${G.stage}스테이지`, 3000); UI.menu(); };
+    if ($("#psave")) $("#psave").onclick = () => { SAVE.resume = storySnap(); saveGame(); CLOUD.push(); UI._paused = false; UI.toast(`저장했어요 · ${G.floor}장 ${G.stage}관문`, 3000); UI.menu(); };
   },
   capturing: false,
   keys(after) {
@@ -1357,7 +1379,7 @@ const UI = {
         <p>이동 패드 크기 <input type="range" id="jsz" min="0.7" max="1.5" step="0.05" value="${SAVE.settings.joyScale || 1}"> <b id="jszv">${Math.round((SAVE.settings.joyScale || 1) * 100)}%</b></p>
         <p>버튼 투명도 <input type="range" id="bal" min="0.3" max="1" step="0.05" value="${SAVE.settings.btnAlpha != null ? SAVE.settings.btnAlpha : 1}"> <b id="balv">${Math.round((SAVE.settings.btnAlpha != null ? SAVE.settings.btnAlpha : 1) * 100)}%</b> <span class="muted">(낮을수록 투명)</span></p>
         <div class="center"><button class="btn sm" id="bsreset">버튼 기본값</button></div></div>
-      ${IS_TOUCH ? `<details class="kbdet" style="max-width:520px;margin:0 auto"><summary>키보드를 연결했다면: 키 설정</summary>` : ""}<div style="max-width:520px;margin:0 auto">${rows}</div>${IS_TOUCH ? "</details>" : ""}<div class="center">${IS_TOUCH ? "" : `<button class="btn" id="kreset">기본값으로</button>`}<button class="btn gold" id="kdone">완료</button></div>`);
+      ${IS_TOUCH ? '<div hidden>' : ""}<div style="max-width:520px;margin:0 auto">${rows}</div>${IS_TOUCH ? "</div>" : ""}<div class="center">${IS_TOUCH ? "" : `<button class="btn" id="kreset">기본값으로</button>`}<button class="btn gold" id="kdone">완료</button></div>`);
     const bset = (id, key, out) => { $("#" + id).oninput = (e) => { SAVE.settings[key] = +e.target.value; $("#" + out).textContent = Math.round(+e.target.value * 100) + "%"; applyBtnStyle(); saveGame(); }; };
     bset("bsz", "btnScale", "bszv"); bset("jsz", "joyScale", "jszv"); bset("bal", "btnAlpha", "balv");
     $("#bsreset").onclick = () => { delete SAVE.settings.btnScale; delete SAVE.settings.joyScale; delete SAVE.settings.btnAlpha; applyBtnStyle(); saveGame(); UI.keys(after); };
@@ -1461,7 +1483,7 @@ const UI = {
     const newChars = Object.keys(SAVE.chars).length - (G.unlocksAtStart || 0);
     const talk = typeof talkPick === "function" && !isClient && !(G.opt && G.opt.multi) ? talkPick(r) : null;
     UI.modal(`<h2>${title}</h2>${r.rank && typeof rankResHtml === "function" ? rankResHtml(r.rank) : ""}${typeof talkHtml === "function" ? talkHtml(talk) : ""}${typeof dailyHtml === "function" ? dailyHtml(r.daily) : ""}${typeof mastHtml === "function" ? mastHtml(r.mast) : ""}${typeof seasonHtml === "function" ? seasonHtml(r.season) : ""}${typeof meterHtml === "function" ? meterHtml(!r.win && !r.storyDone) : ""}<div class="res">
-      ${r.mode === "raid" ? `<div><b>${G.raidN || 0} / ${RAID_ORDER.length}</b>보스 처치</div>` : r.mode === "story" ? `<div><b>${r.floor}장 ${r.stage}스테이지</b>도달</div>` : r.mode === "endless" ? `<div><b>${r.endless}</b>번째 방</div>` : r.duel ? `<div><b>${r.duel.wins[0]} : ${r.duel.wins[1]}</b>점수</div>` : `<div><b>${r.mode === "dev" ? "🛠" : "🎯"}</b>${r.mode === "dev" ? "개발자 맵" : "연습장"} 종료</div>`}
+      ${r.mode === "raid" ? `<div><b>${G.raidN || 0} / ${RAID_ORDER.length}</b>보스 처치</div>` : r.mode === "story" ? `<div><b>${r.floor}장 ${r.stage}관문</b>도달</div>` : r.mode === "endless" ? `<div><b>${r.endless}</b>번째 방</div>` : r.duel ? `<div><b>${r.duel.wins[0]} : ${r.duel.wins[1]}</b>점수</div>` : `<div><b>${r.mode === "dev" ? "🛠" : "🎯"}</b>${r.mode === "dev" ? "개발자 맵" : "연습장"} 종료</div>`}
       <div><b>${r.kills}</b>처치</div>${r.comboMax >= 10 ? `<div><b>${r.comboMax}</b>최대 연격</div>` : ""}<div><b>Lv.${r.lvl}</b>레벨</div><div><b>${curIc("coin")} +${r.coinRw || 0}</b>코인 보상</div>${r.coin > 0 ? `<div><b>${r.coin}</b>판에서 주운 코인</div>` : ""}${newChars > 0 ? `<div><b>${newChars}</b>새 영웅</div>` : ""}</div>
       ${(G.newMobs && G.newMobs.length) || (G.p && G.p.boons && G.p.boons.some((k) => BOONS[k] && BOONS[k].duo)) ? `<p style="text-align:center" class="muted">이번 판: ${G.newMobs && G.newMobs.length ? "📖 새 요괴: " + G.newMobs.map((k) => ENEMIES[k].name).join("·") : ""}${G.p && G.p.boons.some((k) => BOONS[k] && BOONS[k].duo) ? " ⚔️ 조합 " + [...new Set(G.p.boons.filter((k) => BOONS[k] && BOONS[k].duo))].map((k) => BOONS[k].name).join("·") : ""}</p>` : ""}
       ${typeof goalsHtml === "function" ? goalsHtml(r) : ""}
@@ -1708,7 +1730,7 @@ function goalsHtml(r) {
   const nx = altarNext(); if (nx) goals.push({ ic: nx.a.ic, t: `혼불 제단 · ${nx.a.name} ${nx.l + 1}단계`, cur: SAVE.soul || 0, n: nx.c, go: "altar" });
   const cs = CHARS.filter((c) => !SAVE.chars[c.id] && c.unlock.type !== "gacha" && !c.unlock.secret).map((c) => ({ c, p: unlockProgress(c) })).sort((a, b) => b.p.cur / b.p.n - a.p.cur / a.p.n)[0];
   if (cs) goals.push({ ic: "🔓", t: `새 영웅 ${cs.c.name} (${cs.c.job}) — ${(cs.p.parts || []).join(", ")}`, cur: cs.p.cur, n: cs.p.n, go: "chars" });
-  const ms = MISSIONS.filter((m) => !SAVE.missions[m.id] && !m.secret).map((m) => ({ m, f: Math.min(1, statVal(m.stat) / m.n) })).filter((x) => x.f < 1).sort((a, b) => b.f - a.f)[0];
+  const ms = MISSIONS.filter((m) => !SAVE.missions[m.id] && !m.secret && mActive(m)).map((m) => ({ m, f: Math.min(1, mVal(m) / m.n) })).filter((x) => x.f < 1).sort((a, b) => b.f - a.f)[0];
   if (ms) goals.push({ ic: "🎯", t: `임무 · ${ms.m.name}`, cur: Math.min(statVal(ms.m.stat), ms.m.n), n: ms.m.n, go: "missions" });
   if (goals.length) h += `<div class="goals"><h3>다음 목표</h3>${goals.map((g) => `<div class="goal" data-go="${g.go}"><span class="gi">${g.ic}</span><div class="gt">${esc(g.t)}<div class="prog"><i style="width:${Math.min(100, (g.cur / g.n) * 100)}%"></i></div></div><span class="gn">${Math.min(g.cur, g.n)}/${g.n}</span></div>`).join("")}</div>`;
   return h;
@@ -2171,7 +2193,7 @@ function shareCard(r) {
   g.strokeStyle = "#b8864b"; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
   g.textAlign = "left"; g.fillStyle = "#ffd27a"; g.font = '700 46px "Do Hyeon"'; const c0 = CHAR[G.p.id];
   g.fillText(`${c0.name} · ${c0.job}`, 520, 210);
-  const res = r.mode === "story" ? `스토리 ${r.floor}장 ${r.stage}스테이지 ${r.storyDone ? "완주!" : r.win ? "돌파" : "도달"}` : r.mode === "endless" ? `무한의 방 ${r.endless}번째 방` : `보스 레이드 ${G.raidN || 0}마리`;
+  const res = r.mode === "story" ? `스토리 ${r.floor}장 ${r.stage}관문 ${r.storyDone ? "완주!" : r.win ? "돌파" : "도달"}` : r.mode === "endless" ? `무한의 방 ${r.endless}번째 방` : `보스 레이드 ${G.raidN || 0}마리`;
   g.fillStyle = "#fff"; g.font = '700 34px "Do Hyeon"'; g.fillText(res, 520, 262);
   const rows = [["처치", r.kills], ["레벨", "Lv." + r.lvl], ["최대 연격", r.comboMax || 0], ["혼불", "+" + ((r.soulInfo && r.soulInfo.total) || 0)]];
   rows.forEach(([k, v], i) => { const x = 520 + (i % 2) * 300, y = 330 + Math.floor(i / 2) * 90; g.fillStyle = "rgba(255,200,120,0.08)"; g.fillRect(x, y - 44, 280, 70); g.fillStyle = "#c9b9a0"; g.font = '24px "Gowun Dodum"'; g.fillText(k, x + 16, y - 12); g.fillStyle = "#ffe08a"; g.font = '700 34px "Do Hyeon"'; g.fillText(String(v), x + 16, y + 20); });
@@ -2209,7 +2231,7 @@ UI.season = function () {
   UI.frame("🏮 토벌 시즌", `<div class="shead"><div><h2>${d.getMonth() + 1}월 토벌 시즌</h2><p class="muted">판을 할 때마다 경험이 쌓여요 (방·처치·완주·오늘의 괴담). 시즌은 ${left}일 뒤 새로 시작해요.</p></div>
     <div class="slv"><b>${lv}</b>/${SEASON_TIER}단계<div class="prog"><i style="width:${lv >= SEASON_TIER ? 100 : (cur / SEASON_XP) * 100}%"></i></div><span class="muted">${lv >= SEASON_TIER ? "완주!" : `다음 단계까지 ${SEASON_XP - cur}`}</span></div></div>
     <div class="strack">${cells}</div><p class="muted" style="text-align:center">${seasonUnclaimed() ? `<button class="btn gold" id="sall">모두 받기 (${seasonUnclaimed()})</button>` : ""}</p>`, () => UI.menu());
-  const claim = (n) => { const R = seasonRw(n); S.claimed[n] = 1; if (S.plus) { S.pclaimed = S.pclaimed || {}; if (!S.pclaimed[n]) { const P = seasonPlusRw(n); S.pclaimed[n] = 1; SAVE.coins += P.coin; SAVE.soul = (SAVE.soul || 0) + P.soul; } } if (R.coin) SAVE.coins += R.coin; if (R.soul) { SAVE.soul = (SAVE.soul || 0) + R.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + R.soul; }
+  const claim = (n) => { const R = seasonRw(n); S.claimed[n] = 1; if (typeof guardAllow === "function") { const P0 = S.plus && !(S.pclaimed || {})[n] ? seasonPlusRw(n) : { coin: 0, soul: 0 }; guardAllow((R.coin || 0) + (P0.coin || 0), (R.soul || 0) + (P0.soul || 0), 0); } if (S.plus) { S.pclaimed = S.pclaimed || {}; if (!S.pclaimed[n]) { const P = seasonPlusRw(n); S.pclaimed[n] = 1; SAVE.coins += P.coin; SAVE.soul = (SAVE.soul || 0) + P.soul; } } if (R.coin) SAVE.coins += R.coin; if (R.soul) { SAVE.soul = (SAVE.soul || 0) + R.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + R.soul; }
     if (R.hero && CHAR[R.hero]) { if (SAVE.chars[R.hero]) { SAVE.shards = SAVE.shards || {}; SAVE.shards[R.hero] = (SAVE.shards[R.hero] || 0) + 20; } else SAVE.chars[R.hero] = 1; }
     if (R.shard) { const own = Object.keys(SAVE.chars), id = pick(own); SAVE.shards = SAVE.shards || {}; SAVE.shards[id] = (SAVE.shards[id] || 0) + R.shard; } };
   document.querySelectorAll(".stier[data-n]").forEach((c) => (c.onclick = () => { claim(+c.dataset.n); saveGame(); sfx("coin"); UI.toast(`🏮 ${c.dataset.n}단계 보상 · ${seasonRw(+c.dataset.n).t}`); UI.season(); }));
@@ -2324,7 +2346,7 @@ UI.shop = function (r) {
   const rePrice = () => Math.round((40 + (r.reN || 0) * 35) * (1 + (G.mode === "endless" ? (G.endlessN || 0) / 12 : (G.floor || 1) - 1) * 0.45)); // 11-20 장이 깊을수록 다시 진열도 비싸게(엽전이 수천 개 남던 것)
   let sel = -1;
   const more = (d) => {
-    if (d.what === "act") { const A = ACTIVES[d.k]; return [`재사용 대기 ${A.cd}초`, "사면 발밑에 놓여요 · 주우면 지금 액티브(F)와 바뀌어요"]; }
+    if (d.what === "act") { const A = ACTIVES[d.k]; return [`재사용 대기 ${A.cd}초`, "사면 발밑에 놓여요 · 주우면 지금 들고 있는 액티브와 바뀌어요"]; }
     if (d.what === "boon") { const n = (p.boons || []).filter((x) => x === d.k).length; return [n ? `지금 Lv.${n} → Lv.${n + 1}` : "새로 얻는 강화", "이번 원정 동안 계속 적용"]; }
     if (d.what === "herb") return ["사면 바로 먹어요"];
     if (d.k === "coin") return ["뽑기·영웅에 쓰는 코인 1개 (판이 끝나도 남아요)"];
@@ -2535,7 +2557,7 @@ UI.loading = function (opt) {
 function pauseHtml(canSave) {
   const p = G.p, cnt = {}; for (const k of p.boons) cnt[k] = (cnt[k] || 0) + 1;
   const art = typeof charArt === "function" ? charArt(p.id, p.form || null) : p.id, C = CHAR[p.id] || { name: "", job: "" };
-  const where = G.mode === "story" ? `${G.floor}장 ${G.stage}스테이지` : G.mode === "endless" ? `무한의 방 ${G.eFloor || 1}층` : G.mode === "raid" ? `보스 레이드 ${Math.min((G.raidN || 0) + 1, RAID_ORDER.length)} / ${RAID_ORDER.length}` : "";
+  const where = G.mode === "story" ? `${G.floor}장 ${G.stage}관문` : G.mode === "endless" ? `무한의 방 ${G.eFloor || 1}층` : G.mode === "raid" ? `보스 레이드 ${Math.min((G.raidN || 0) + 1, RAID_ORDER.length)} / ${RAID_ORDER.length}` : "";
   const pct = (v) => Math.round((v || 0) * 100) + "%";
   const ls = (p.ls || 0) + (typeof buffSum === "function" ? buffSum(p, "ls") : 0);
   const stats = [["공격력", Math.round(atkOf(p))], ["체력", `${Math.round(p.hp)} / ${Math.round(p.maxHp)}`], ["치명타", pct(p.crit)], ["흡혈", pct(ls)], ["받는 피해", (!p.drBase ? "" : p.drBase > 0 ? "-" : "+") + pct(Math.abs(p.drBase || 0))], ["스킬 대기", (p.cdr ? "-" : "") + pct(p.cdr || 0)], ["이동", Math.round(spdOf(p))], ...(p.revive ? [["부활", p.revive]] : [])];
@@ -2548,7 +2570,7 @@ function pauseHtml(canSave) {
     <div class="pzr"><h3>이번 판 강화 <small>${p.boons.length}개</small></h3><div class="pzgrid">${tiles || '<p class="muted" style="grid-column:1/-1;white-space:nowrap">아직 고른 강화가 없어요</p>'}</div><div class="pzdet" id="pzdet"><span class="muted">강화를 누르면 설명이 나와요</span></div>
       <h3>액티브</h3>${act}
       <div class="pzbtns"><button class="btn gold" id="pr">계속하기</button>${canSave ? '<button class="btn blue" id="psave">저장 후 나가기</button>' : ""}<button class="btn" id="pq">원정 그만두기</button></div>
-      <p class="muted pzhint">${canSave ? `저장하면 <b>${G.floor}장 ${G.stage}스테이지</b>부터 레벨·물건 그대로 이어서 해요` : "그만두면 성적만큼 코인을 받아요"}</p>
+      <p class="muted pzhint">${canSave ? `저장하면 <b>${G.floor}장 ${G.stage}관문</b>부터 레벨·물건 그대로 이어서 해요` : "그만두면 성적만큼 코인을 받아요"}</p>
       <details class="pzsnd" open><summary>설정 — 소리 · 화질 · 화면 · ${IS_TOUCH ? "화면 버튼" : "키"}</summary><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p><p><label><input type="checkbox" id="pvce" ${SAVE.settings.voice === false ? "" : "checked"}> 음성 (보스·이야기)</label></p>${pauseViewHtml()}<p><label><input type="checkbox" id="pguide" ${SAVE.settings.guide ? "checked" : ""}> 길 안내 화살표</label></p><p><label><input type="checkbox" id="pauto" ${SAVE.settings.autoAtk === true ? "checked" : ""}> 자동 공격</label></p><button class="btn sm" id="pkeys">${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</button></details></div></div>`;
 }
 // ===================== 11-20 그림 내려받기 방식 고르기 =====================
@@ -2609,7 +2631,7 @@ function coachStart() {
     if (G.paused) return;
     c.moved += Math.hypot(G.p.x - c.lx, G.p.y - c.ly); c.lx = G.p.x; c.ly = G.p.y; if (G.cur !== c.lastRoom) { c.lastRoom = G.cur; c.rooms++; }
     const s = steps[c.i]; if (!s) { el.classList.add("done"); el.innerHTML = "<b>좋아요!</b> 이제 혼자서도 충분해요"; setTimeout(() => el.remove(), 2600); clearInterval(UI._coachT); SAVE.tutorial = true; if (typeof track === "function") track("tutorial_done"); saveGame(); return; }
-    if (G.banner && !c.shownT) return; // 스테이지 제목이 사라진 뒤에 (겹침 방지)
+    if (G.banner && !c.shownT) return; // 관문 제목이 사라진 뒤에 (겹침 방지)
     if (G.bossUnit && G.bossUnit.alive) { el.classList.remove("on"); if (c.shownT) c.shownT = performance.now(); return; } // 보스 이름·체력 막대와 겹치지 않게 보스 중엔 숨김
     if (s.wait && !s.wait() && !c.shownT) { el.classList.remove("on"); return; }
     if (c.shownT && !el.classList.contains("on")) el.classList.add("on");
@@ -2799,7 +2821,7 @@ else if (/autotest/.test(location.hash)) {
     if (/fight/.test(location.hash)) { for (const [k, r] of G.rooms) if (r.type === "fight") { enterRoom(k, "N"); break; } }
     if (/pull/.test(location.hash)) { G = null; UI.menu(); doPull("char", 10); }
     if (/flow/.test(location.hash)) {
-      // 흐름 시험: 적 처치 → 보스방 → 계단 → 다음 스테이지 … 5층 엔딩까지
+      // 흐름 시험: 적 처치 → 보스방 → 계단 → 다음 관문 … 5층 엔딩까지
       window._log = [];
       setInterval(() => {
         try {
