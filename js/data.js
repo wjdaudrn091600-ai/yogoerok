@@ -631,6 +631,9 @@ function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}
 // 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 스킬
 const SK_GRADE = { D: { p: 0.5, col: "#9b93a8" }, C: { p: 0.33, col: "#7fd18b" }, B: { p: 0.11, col: "#6db6ff" }, A: { p: 0.055, col: "#c38bff" }, S: { p: 0.005, col: "#ffb547" } };
 const SK_GRADES = ["D", "C", "B", "A", "S"];
+// 11-29 사용자: 스킬 등급도 영어 글자 대신 — 하급 < 중급 < 상급 < 비전(秘傳) < 절세(絶世). 영어판은 예전 글자(D·"D급") 그대로라 영어 사전이 맞음
+const SK_NAME = { D: "하급", C: "중급", B: "상급", A: "비전", S: "절세" };
+const skName = (g, withGeup) => (typeof I18N !== "undefined" && I18N.lang === "en" ? (withGeup ? g + "급" : g) : SK_NAME[g] || g);
 const SKILL_GACHA = { cost: { Q: 2, W: 2, E: 2, R: 3 }, cost10: { Q: 18, W: 18, E: 18, R: 27 }, maxLv: 5 };
 const S_ = (slot, grade, name, ic, cd, desc, fx, owner) => ({ slot, grade, name, ic, cd, desc, fx, owner: owner || null, ult: slot === "R" });
 const SKILLS = {

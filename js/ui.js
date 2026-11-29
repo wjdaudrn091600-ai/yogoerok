@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.4";
+const GAME_VERSION = "3.5.5";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -523,7 +523,7 @@ const UI = {
   modalOpen() { return !$("#modal").hidden; },
   typing() { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"); },
   music,
-  toast(msg, ms = 2600) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; const tb = $("#toasts"); while (tb.children.length >= 3) tb.firstChild.remove(); tb.appendChild(t); setTimeout(() => t.remove(), ms); },
+  toast(msg, ms = 2600) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; const tb = $("#toasts"); const k = String(msg).split(/[:：]/)[0].slice(0, 24); t.dataset.k = k; for (const o of [...tb.children]) if (o.dataset.k === k) o.remove(); while (tb.children.length >= 3) tb.firstChild.remove(); tb.appendChild(t); setTimeout(() => t.remove(), ms); }, // 11-29 같은 종류 알림은 바꿔 끼움(쌓이지 않게)
   error(err) { reportError(err); const b = $("#errbox"); b.hidden = false; const at = err && err.stack ? String(err.stack).split(String.fromCharCode(10)).slice(1, 3).map((l) => l.trim().replace(/^at /, "").replace(/\(?(https?|file):\/\/[^)]*\/([^/)]+)\)?/, "$2")).join(" ← ") : ""; b.textContent = "오류: " + (err && err.message) + (at ? "  [" + at + "]" : "") + "  · v" + GAME_VERSION; },
   modal(html) { // 11-20: 특별 모양(레벨업·상점·멈춤·괴이한 방·받기 방식)은 그 창 내용일 때만 남김 — 다른 창이 그 모양으로 열리던 것 방지
     const M = { lvmode: "lvhead", shopmode: "shopw", pzmode: "pzw", evmode: "evbox", dlmode: "dlw" }, el = $("#modal");
@@ -779,7 +779,7 @@ const UI = {
       const f0 = forms[Math.floor(Date.now() / 3000) % forms.length];
       const def = charDef(id, f0), art = charArt(id, f0), eq = SAVE.skillEquip[id] || {};
       const skills = ["Q", "W", "E", "R"].map((s, i) => { const k = eq[s], sd = k && SKILLS[k] ? SKILLS[k] : c.sk[i];
-        return `<div class="skl"><span class="k">${abIc(k ? "gs_" + k : "sk_" + id + "_" + i, sd.ic, 30)}<small>${{ Q: "1", W: "2", E: "3", R: "4" }[s]}</small></span><div><b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${sd.grade}</span>` : '<span class="muted">기본</span>'} <span class="muted">· ${sd.cd}초</span>${sd.lore ? `<div class="lore">${esc(sd.lore)}</div>` : ""}<div class="muted">${sd.desc}</div></div></div>`; }).join("");
+        return `<div class="skl"><span class="k">${abIc(k ? "gs_" + k : "sk_" + id + "_" + i, sd.ic, 30)}<small>${{ Q: "1", W: "2", E: "3", R: "4" }[s]}</small></span><div><b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>` : '<span class="muted">기본</span>'} <span class="muted">· ${sd.cd}초</span>${sd.lore ? `<div class="lore">${esc(sd.lore)}</div>` : ""}<div class="muted">${sd.desc}</div></div></div>`; }).join("");
       const lockInfo = own ? "" : c.unlock.type === "gacha" ? `<p>🎰 <b>뽑기 전용 ${gName(CHAR_GRADE[id])} 영웅</b> — 영웅 뽑기로 조각 ${shardNeed(id)}개를 모으면 해금 (지금 ${(SAVE.shards || {})[id] || 0}개) · 아주 낮은 확률로 바로 획득</p><div class="prog"><i style="width:${Math.min(100, ((SAVE.shards || {})[id] || 0) / shardNeed(id) * 100)}%"></i></div>`
         : `<p>🔒 <b>${UNLOCK_TYPE[c.unlock.type]}</b>: ${c.unlock.text}</p><div class="prog"><i style="width:${(up.cur / up.n) * 100}%"></i></div><p class="muted">${(up.parts || [up.cur + " / " + up.n]).join(" · ")}</p>`;
       let start = "";
@@ -855,7 +855,7 @@ const UI = {
       const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SAVE.skills[k] && (!SKILLS[k].owner || SKILLS[k].owner === cid));
       list.sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
       const base = c.sk[i];
-      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${sd.grade}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">Lv.${lv}</span>` : '<span class="muted">기본</span>'}</div><div class="muted">${sd.desc} · ${sd.cd}초</div></button>`;
+      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">Lv.${lv}</span>` : '<span class="muted">기본</span>'}</div><div class="muted">${sd.desc} · ${sd.cd}초</div></button>`;
       return `<div class="card"><h3>${{ Q: "1번", W: "2번", E: "3번", R: "4번" }[s]} 칸 ${s === "R" ? "· 궁극기" : ""}</h3><div style="display:flex;flex-direction:column;gap:6px">${row("", base, !eq[s])}${list.map((k) => row(k, SKILLS[k], eq[s] === k, SAVE.skills[k])).join("")}</div>
         ${list.length ? "" : '<p class="muted">뽑기에서 이 칸 스킬을 뽑으면 여기에 나와요</p>'}</div>`;
     }).join("");
@@ -888,8 +888,8 @@ const UI = {
       const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot).sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
       body = `<div class="banner"><h3>📜 스킬 뽑기 — ${{ Q: "1", W: "2", E: "3", R: "4" }[slot]}번 칸</h3>${cntPill("skill")}
         <div class="tabs">${st}</div>
-        <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${list.map((k) => { const s = SKILLS[k]; return gCard(`<div class="kb" style="background-image:url(${imgSrc("gs_" + k)})"></div><i class="shine"></i>`, `<b style="color:${SK_GRADE[s.grade].col}">${s.grade}급</b>`, s.name, (s.owner ? CHAR[s.owner].name + " 고유" : "공용") + (SAVE.skills[k] ? " · Lv." + SAVE.skills[k] : ""), !!SAVE.skills[k], s.desc); }).join("")}</div>
-        <div class="rates">${SK_GRADES.slice().reverse().map((g) => `<span class="pill" style="border-color:${SK_GRADE[g].col}"><b style="color:${SK_GRADE[g].col}">${g}급</b> ${(SK_GRADE[g].p * 100).toFixed(1)}%</span>`).join("")}</div>
+        <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${list.map((k) => { const s = SKILLS[k]; return gCard(`<div class="kb" style="background-image:url(${imgSrc("gs_" + k)})"></div><i class="shine"></i>`, `<b style="color:${SK_GRADE[s.grade].col}">${skName(s.grade, 1)}</b>`, s.name, (s.owner ? CHAR[s.owner].name + " 고유" : "공용") + (SAVE.skills[k] ? " · Lv." + SAVE.skills[k] : ""), !!SAVE.skills[k], s.desc); }).join("")}</div>
+        <div class="rates">${SK_GRADES.slice().reverse().map((g) => `<span class="pill" style="border-color:${SK_GRADE[g].col}"><b style="color:${SK_GRADE[g].col}">${skName(g, 1)}</b> ${(SK_GRADE[g].p * 100).toFixed(1)}%</span>`).join("")}</div>
         <div class="row"><button class="btn gold" data-p="1">1회 · ${curIc("coin")}${SKILL_GACHA.cost[slot]}</button><button class="btn gold" data-p="10">10회 · ${curIc("coin")}${SKILL_GACHA.cost10[slot]}</button></div></div>`;
     } else {
       const g = GACHA[tab], T = { art: [ARTIFACTS, ART_KEYS, "arts"], pet: [PETS, PET_KEYS, "pets"], title: [TITLES, TITLE_KEYS, "titles"] }[tab];
@@ -916,7 +916,7 @@ const UI = {
     const cards = res.map((r, i) => {
       let col, inner, bg = "";
       if (r.kind === "char") { col = r.grade ? GRADE_INFO[r.grade].col : RARITY[4].col; inner = animCard(charArt(r.id, CHAR[r.id].forms ? "wolf" : null)) + `<span class="t" style="margin-top:auto">${r.direct ? `<b style="font-size:1.15em">${CHAR[r.id].name}</b>` : r.label}</span>`; return `<div class="rv anim-card legend" style="border-color:${col};animation-delay:${i * 0.12}s">${r.isNew ? '<span class="new">NEW</span>' : ""}${inner}</div>`; }
-      else if (r.kind === "skill") { const s = SKILLS[r.id]; col = SK_GRADE[r.grade].col; inner = `<span class="ico">${abIc("gs_" + r.id, s.ic, 64)}</span><span class="grade" style="background:${col}">${r.grade}</span><span class="t">${r.label}</span><span class="muted" style="font-size:0.7rem">${{ Q: "1", W: "2", E: "3", R: "4" }[s.slot]}번 칸${s.owner ? " · " + CHAR[s.owner].name : ""}</span>`; }
+      else if (r.kind === "skill") { const s = SKILLS[r.id]; col = SK_GRADE[r.grade].col; inner = `<span class="ico">${abIc("gs_" + r.id, s.ic, 64)}</span><span class="grade" style="background:${col}">${skName(r.grade)}</span><span class="t">${r.label}</span><span class="muted" style="font-size:0.7rem">${{ Q: "1", W: "2", E: "3", R: "4" }[s.slot]}번 칸${s.owner ? " · " + CHAR[s.owner].name : ""}</span>`; }
       else if (r.kind === "shard") { col = "#ffd27a"; inner = animCard(charArt(r.id, CHAR[r.id].forms ? "wolf" : null)) + `<span class="t" style="margin-top:auto">${r.label}</span>`; return `<div class="rv anim-card shardfx" style="border-color:${col};box-shadow:0 0 22px ${col}88;animation-delay:${i * 0.12}s;--d:${(i * 0.12 + 0.35).toFixed(2)}s"><i class="sfx-ink"></i><i class="sfx-sp"></i><span class="sfx-tag">조각</span>${inner}</div>`; }
       else if (r.kind === "pet" && ASSETS.img["pcard_" + PETS[r.id].img.slice(3)]) { col = RARITY[r.rar].col; const pk = PETS[r.id].img.slice(3); inner = `<div class="kb" style="background-image:url(${imgSrc("pcard_" + pk)})"></div><i class="shine"></i><span class="t" style="margin-top:auto;color:${col};position:relative;z-index:2">${r.label}</span>`; return `<div class="rv anim-card" style="border-color:${col};box-shadow:0 0 18px ${col}66;animation-delay:${i * 0.12}s">${r.isNew ? '<span class="new">NEW</span>' : ""}${inner}</div>`; }
       else if (r.kind === "art" && ASSETS.img["acard_" + ARTIFACTS[r.id].img.slice(3)]) { col = RARITY[r.rar].col; inner = `<div class="kb" style="background-image:url(${imgSrc("acard_" + ARTIFACTS[r.id].img.slice(3))})"></div><i class="shine"></i><span class="t" style="margin-top:auto;color:${col};position:relative;z-index:2">${r.label}</span>`; return `<div class="rv anim-card" style="border-color:${col};box-shadow:0 0 18px ${col}66;animation-delay:${i * 0.12}s">${r.isNew ? '<span class="new">NEW</span>' : ""}${inner}</div>`; }
@@ -1299,7 +1299,7 @@ const UI = {
       if (s === "D") { ic = "💨"; max = DODGE_CD; }
       else if (s === "A") { if (p.active) { const A = ACTIVES[p.active.k]; ic = A.ic; key = A.img || "ic_" + p.active.k; max = (p.cdMax && p.cdMax.A) || A.cd; lv = ACT_TIER[A.rar].name + " " + p.active.lv; el.style.borderColor = ACT_TIER[A.rar].col; } else { ic = ""; el.style.borderColor = ""; } el.classList.toggle("empty", !p.active);
         el.classList.toggle("locked", !!p.actLock); const lb = el.querySelector(".alock"); if (lb) { const st = p.actLock ? "on" : "off"; if (lb.dataset.st !== st) { lb.dataset.st = st; const k = p.actLock ? "emo_lock" : "emo_unlock"; lb.innerHTML = ASSETS.img[k] ? `<img src="${imgSrc(k)}" alt="" style="width:18px;height:18px;vertical-align:middle">` : (p.actLock ? "🔒" : "🔓"); } } } // 상태가 바뀔 때만 (11-14 자물쇠 깜빡임: 이모지→그림 바꾸기와 매번 다시 쓰기가 반복됐음)
-      else { const sk = p.sk[s]; ic = sk.ic; key = sk.icon; max = (p.cdMax && p.cdMax[s]) || sk.cd; if (sk.id) lv = sk.grade;
+      else { const sk = p.sk[s]; ic = sk.ic; key = sk.icon; max = (p.cdMax && p.cdMax[s]) || sk.cd; if (sk.id) lv = skName(sk.grade);
         const jt = el.querySelector(".jtag"), tag = sk.jobTag || ""; if (jt && jt.textContent !== tag) jt.textContent = tag; el.classList.toggle("jobsk", !!tag); }
       const icEl = el.querySelector(".ic"), want = key && ASSETS.img[key] ? key : "e:" + ic;
       if (icEl.dataset.k !== want) { icEl.dataset.k = want; icEl.innerHTML = key && ASSETS.img[key] ? abIc(key, ic, 58) : ic; } el.querySelector(".lv").textContent = lv;
@@ -1314,7 +1314,7 @@ const UI = {
       else if (s === "A") h = p.active ? `<b style="color:${ACT_TIER[ACTIVES[p.active.k].rar].col}">[${ACT_TIER[ACTIVES[p.active.k].rar].name}] ${ACTIVES[p.active.k].name}</b> Lv.${p.active.lv}${ACTIVES[p.active.k].lore ? `<br><i class="lore">${esc(ACTIVES[p.active.k].lore)}</i>` : ""}<br>${ACTIVES[p.active.k].desc}<br><span class="muted">대기 ${ACTIVES[p.active.k].cd}초 · ${keyLabel(keyMap().act)} 키</span><br>${p.actLock ? `<span style="color:#ffd27a">🔒 잠금 중 — 다른 액티브를 밟아도 바뀌지 않아요 (${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 풀기)</span>` : `<span class="muted">🔓 ${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 잠그면 다른 액티브를 밟아도 바뀌지 않아요</span>`}` : "<b>액티브 없음</b><br>보물 방·보스·상인에게서 얻어요";
       else { const sk = p.sk[s], real = (p.cdMax && p.cdMax[s]) || sk.cd * (1 - (p.cdr || 0)), base = sk.cd0 || sk.cd;
         const jobLine = sk.jobTag ? `<br><span style="color:#ffd98a">✨ 전직 변화 '${sk.jobTag}' · 위력 ×${(sk.pow || 1).toFixed(2)}${sk.cd0 && sk.cd0 !== sk.cd ? ` · 기본 대기 ${base}초 → ${+sk.cd.toFixed(1)}초` : ""}</span>` : "";
-        h = `<b>${sk.name}</b>${sk.grade ? ` <span class="grade" style="background:${SK_GRADE[sk.grade].col}">${sk.grade}</span>` : ""}${sk.lore ? `<br><i class="lore">${esc(sk.lore)}</i>` : ""}<br>${sk.desc}${jobLine}<br><span class="muted">대기 ${+real.toFixed(1)}초${real < sk.cd - 0.05 ? ` (기본 ${+sk.cd.toFixed(1)}초)` : ""} · ${keyLabel(keyMap()["s" + ({ Q: 1, W: 2, E: 3, R: 4 }[s])])} 키</span>`; }
+        h = `<b>${sk.name}</b>${sk.grade ? ` <span class="grade" style="background:${SK_GRADE[sk.grade].col}">${skName(sk.grade)}</span>` : ""}${sk.lore ? `<br><i class="lore">${esc(sk.lore)}</i>` : ""}<br>${sk.desc}${jobLine}<br><span class="muted">대기 ${+real.toFixed(1)}초${real < sk.cd - 0.05 ? ` (기본 ${+sk.cd.toFixed(1)}초)` : ""} · ${keyLabel(keyMap()["s" + ({ Q: 1, W: 2, E: 3, R: 4 }[s])])} 키</span>`; }
       if (s !== "B" && isPlaceFx(slotFx(p, s))) h += `<br><span style="color:#ffd27a">📍 위치 지정 — ${IS_TOUCH ? "스킬 버튼을 끌어 자리를 고르고 떼면 시전" : "키를 누른 채 마우스로 자리를 고르고 떼면 시전 (Esc·오른쪽 클릭 취소)"}</span>`;
       tip.innerHTML = h; tip.hidden = false;
     }
@@ -1569,11 +1569,13 @@ function probTables() {
   rows.push(["가진 영웅 조각 2~5개", pct(1 - sum), "-", "강화 재료"]);
   h += `<h3>🎰 영웅 뽑기 (1회 코인 ${pullCost("char", 1)} · 10회 ${pullCost("char", 10)})</h3>` + T(rows, ["결과", "1회 확률", "영웅 1명당", "내용"]);
   h += `<p class="muted">보장: 영웅이 ${SHARD.pity}번 연속 안 나오면 ${SHARD.pity}번째에 반드시 영웅 (${pityShares().map(([g, p]) => `${gName(g)} ${pct(p)}`).join(" · ")}). 영웅이 나오면 보장 횟수는 0으로 돌아가요.</p>`;
-  { const pu = pickupHero(); if (pu) h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${gName(CHAR_GRADE[pu])}) — ${gName(CHAR_GRADE[pu])}이 나오면 ${Math.round(PICKUP_SHARE * 100)}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${pct((GACHA_GRADE_RATE[CHAR_GRADE[pu]] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === CHAR_GRADE[pu]).length))}</p>`; }
+  { const pu = pickupHero(); if (pu) { const g = CHAR_GRADE[pu], same = CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === g && isReleased(c.id)).length || 1, p1 = pct((GACHA_GRADE_RATE[g] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / same)), sh = Math.round(PICKUP_SHARE * 100);
+    if (I18N.lang === "en") { const nm = I18N.tr(CHAR[pu].name); h += `<p class="muted">This week's lucky hero: ${nm} (${g}-grade) — when a ${g}-grade hero is drawn, ${sh}% of the time it is ${nm}; otherwise another ${g}-grade hero at even odds. Chance of ${nm} per pull: ${p1}</p>`; } // 11-29 이름이 매주 바뀌어 사전으로 못 옮김
+    else h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${gName(g)}) — ${gName(g)}이 나오면 ${sh}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${p1}</p>`; } }
   h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => `${g}: ` + heroes.filter((c) => CHAR_GRADE[c.id] === g).map((c) => c.name).join(", ")).join("<br>")}</p></details>`;
   // 스킬 뽑기
   const sg = ["S", "A", "B", "C", "D"];
-  h += `<h3>📜 스킬 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (궁극기)" : s, ...sg.map((g) => { const n = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SKILLS[k].grade === g).length; return n ? `${pct(SK_GRADE[g].p)}<br><span class="muted">${n}종 · 1종당 ${pct(SK_GRADE[g].p / n)}</span>` : `${pct(SK_GRADE[g].p)}<br><span class="muted">없음 → D급으로</span>`; })]), ["칸", ...sg.map((g) => g + "급")]);
+  h += `<h3>📜 스킬 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (궁극기)" : s, ...sg.map((g) => { const n = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SKILLS[k].grade === g).length; return n ? `${pct(SK_GRADE[g].p)}<br><span class="muted">${n}종 · 1종당 ${pct(SK_GRADE[g].p / n)}</span>` : `${pct(SK_GRADE[g].p)}<br><span class="muted">없음 → ${skName("D", 1)}으로</span>`; })]), ["칸", ...sg.map((g) => skName(g, 1))]);
   // 아티팩트·펫·칭호
   for (const [k, T0, nm] of [["art", ARTIFACTS, "🏺 보물 뽑기"], ["pet", PETS, "🐾 펫 뽑기"], ["title", TITLES, "🏷 칭호 뽑기"]]) {
     const pool = gachaPool(T0), R = GACHA[k].rates;
