@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.7";
+const GAME_VERSION = "3.5.8";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -55,7 +55,7 @@ function checkUpdate() {
 let SAVE = null, ACCOUNT = null;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (typeof guardSealStr === "function" && typeof k === "string" && k.startsWith("dbm2_save_")) v = guardSealStr(k.slice(10), v); localStorage.setItem(k, v); } catch (e) { } } }; // 11-29 저장할 때 봉인(guard.js)
 // 11-26 기기 시계 조작 막기: 날짜로 주는 보상(출석·무료 뽑기·광고 횟수·주막 창고·단골패)은 NOW()로 잰다.
 // 시계를 앞으로 돌렸다 되돌리면 앞으로 갔던 시각에 멈춰 있고(최대 사흘), 서버에 저장할 때 받은 서버 시각과 10분 넘게 다르면 서버 시각을 따른다.
 let _skew = 0, _clk = +(ls.get("ygr_clk") || 0) || 0, _clkW = 0;
@@ -195,6 +195,7 @@ function devSave(s) {
 const SAVE_EPOCH = 2;
 function loadAccount(id) {
   let s; try { s = JSON.parse(ls.get("dbm2_save_" + id) || "null"); } catch (e) { s = null; }
+  try { if (typeof guardCheck === "function") guardCheck(id, s, "load"); } catch (e) { } // 11-29 저장 파일을 직접 고쳤는지
   if (s && id !== DEV_ID && (s.epoch || 1) < SAVE_EPOCH) { const keep = { nick: s.nick, settings: s.settings, keys: s.keys }; s = Object.assign(freshSave(), JSON.parse(JSON.stringify(keep))); s.epoch = SAVE_EPOCH; s.resetNotice = 1; }
   const base = freshSave();
   if (!s) s = base; else { for (const k in base) if (s[k] === undefined) s[k] = base[k]; for (const k in base.stats) if (s.stats[k] === undefined) s.stats[k] = 0; s.settings = Object.assign(base.settings, s.settings || {}); }
@@ -221,6 +222,7 @@ function login(id, pw, create, nk) {
 
 // 로그인 뒤 처음 화면으로 (손으로 로그인·자동 로그인 같이 씀)
 function afterLogin() {
+  try { if (typeof guardHello === "function") setTimeout(guardHello, 2500); } catch (e) { } // 11-29 꼼수 방지: 제재 단계 받기
   try { startAudio(); } catch (e) { } checkUnlocks(); if (window._logoEgg && !SAVE.eggs.logo) { SAVE.eggs.logo = 1; SAVE.coins += 3; saveGame(); setTimeout(() => UI.toast("🏮 비밀 쪽지 보상 · 코인 +3", 3500), 400); } UI.menu(); if (!SAVE.nick) UI.askNick(); else UI.daily(); if (ACCOUNT === DEV_ID) UI.toast("개발자 계정 · 모든 것이 해금되어 있어요", 3500); if (SAVE.resetNotice) { delete SAVE.resetNotice; saveGame(); setTimeout(() => UI.modal(`<h2>📖 요괴록 정식판 시작</h2><p style="text-align:center">그동안의 진행은 시험판 기록이라 모든 계정이 처음 상태로 돌아갔어요.<br>닉네임과 소리·키 설정은 그대로예요. 새로 시작하는 토벌, 잘 부탁해요!</p><div class="center"><button class="btn gold" id="rsok">확인</button></div>`) || ($("#rsok").onclick = () => UI.closeModal()), 300); }
 }
 // 자동 로그인 (사용자 요청 11-13): 이 기기에 '로그인 상태'를 남겨 다음에 켜면 바로 시작. 비밀번호는 저장하지 않고 서버 로그인 토큰(새로 고침용)과 확인 값만 남긴다.
@@ -703,7 +705,7 @@ const UI = {
     const dock = (k, ic, t, badge) => `<button class="sub" data-s="${k}"><span class="ic">${uiIc(ic, "")}</span><span class="dl">${t}</span>${badge || ""}</button>`;
     const altarDot = (() => { const n = altarNext(); return n && (SAVE.soul || 0) >= n.c ? '<i class="dot"></i>' : ""; })();
     $("#screens").innerHTML = `<div class="screen hub" id="menu"><div class="hero-bg kb" style="background-image:url(${imgSrc("ui_menu_bg")})"></div><div class="hubshade"></div><canvas id="tparts" class="mparts"></canvas>
-      <div class="top"><div class="hublogo"><b>요괴록</b><small>조선 요괴 토벌기</small></div><div class="money"><span class="pill" title="아이디: ${esc(ACCOUNT)}"><b>${esc(nick())}</b></span><span class="pill coin">${curIc("coin")} <b>${SAVE.coins}</b></span><span class="pill soul">${uiIc("soul", "")} <b>${SAVE.soul || 0}</b></span><button class="pill dlp" id="dlp" hidden></button></div>${location.protocol.startsWith("http") && /Android/i.test(navigator.userAgent) && !/; wv\)/.test(navigator.userAgent) ? (PLAY_URL ? `<a class="back" href="${PLAY_URL}" target="_blank" rel="noopener">앱 받기</a>` : '<a class="back" href="요괴록.apk" download>앱 받기</a>') : ""}${isWebPlay() && !IS_TOUCH && !window.YogoApp ? '<button class="back" id="pcinst">PC 앱 설치</button>' : ""}<button class="back" id="noticeb">공지${noticeNew() ? '<i class="ndot"></i>' : ""}</button><button class="back" id="logout">로그아웃</button></div>
+      <div class="top"><div class="hublogo"><b>요괴록</b><small>조선 요괴 토벌기</small></div><div class="money"><span class="pill" title="아이디: ${esc(ACCOUNT)}"><b>${esc(nick())}</b></span><span class="pill coin">${curIc("coin")} <b>${SAVE.coins}</b></span><span class="pill soul">${uiIc("soul", "")} <b>${SAVE.soul || 0}</b></span><button class="pill dlp" id="dlp" hidden></button></div>${location.protocol.startsWith("http") && /Android/i.test(navigator.userAgent) && !/; wv\)/.test(navigator.userAgent) ? (PLAY_URL ? `<a class="back" href="${PLAY_URL}" target="_blank" rel="noopener">앱 받기</a>` : '<a class="back" href="요괴록.apk" download>앱 받기</a>') : ""}${isWebPlay() && !IS_TOUCH && !window.YogoApp ? '<button class="back" id="pcinst">PC 앱 설치</button>' : ""}<button class="back" id="mailb">우편함${typeof mailNew === "function" && mailNew() ? '<i class="ndot"></i>' : ""}</button><button class="back" id="noticeb">공지${noticeNew() ? '<i class="ndot"></i>' : ""}</button><button class="back" id="logout">로그아웃</button></div>
       <div class="body hubbody">
         <div class="hubcol hubl">
           <div class="hubhero"><img src="${imgSrc("card_" + charArt(cur))}" alt=""><div><small>지금 영웅</small><b>${CHAR[cur].name}</b><span>${CHAR[cur].job}</span></div></div>
@@ -752,6 +754,7 @@ const UI = {
     document.querySelectorAll(".sub").forEach((b) => (b.onclick = () => GATE[b.dataset.s] ? UI.toast("🔒 " + GATE[b.dataset.s], 2500) : UI.open(b.dataset.s)));
     if ($("#pcinst")) $("#pcinst").onclick = installPc;
     $("#noticeb").onclick = () => UI.notice();
+    if ($("#mailb")) $("#mailb").onclick = () => uiMailbox();
     if (typeof ADS !== "undefined" && (ADS.can("bless") || ADS.active())) { const hb = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const el = document.createElement("button"); el.className = "adbless"; el.innerHTML = ADS.active() ? `<b>등불 축복</b> 혼불 ×${ADS.soulMul} · ${ADS.leftMin()}분 남음` : `<b>등불 축복 받기</b> ${SAVE.noAds ? "" : "광고 보고 "}${ADS.buffMin}분 혼불 ×${ADS.soulMul} <small>· 오늘 ${ADS.left("bless")}번</small>`; el.disabled = ADS.active(); el.onclick = () => ADS.show("bless", (ok) => { if (ok) { ADS.grant(); UI.toast(`등불 축복 — ${ADS.buffMin}분 동안 혼불 ×${ADS.soulMul}`, 2600); UI.menu(); } }); if (hb) hb.prepend(el); }
     if (iapOn()) { const hb2 = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const sb = document.createElement("button"); sb.className = "adbless iapb"; sb.innerHTML = "<b>등불 상점</b> 코인·꾸밈·편의 상품"; sb.onclick = () => UI.cashShop(); if (hb2) hb2.prepend(sb); } // 11-22 유료 상품(정식 출시 때만)
     if (!UI._noticeAuto && noticeAutoOk()) { UI._noticeAuto = 1; let n = 0; const tryN = () => { if (G) return; if (UI.modalOpen() || document.querySelector("#tutor, #langpick")) { if (++n < 60) setTimeout(tryN, 700); return; } UI.notice(true); }; setTimeout(tryN, 700); } // 출석 등 다른 창을 닫으면 이어서
@@ -829,6 +832,8 @@ const UI = {
   },
   startRun(opt) {
     if (typeof opsGate === "function" && opsGate()) return; // 11-22 점검·일괄 업데이트 중에는 새 판을 막음
+    if (typeof guardGate === "function" && guardGate()) return; // 11-29 기간·영구 정지
+    try { if (typeof guardRunStart === "function") guardRunStart(opt); } catch (e) { }
     UI._runChar = opt.char;
     if (opt.mode === "story" && !opt.resume && !opt.multi && !opt._newOk && !opt.daily && SAVE.resume && CHAR[SAVE.resume.char]) {
       const R = SAVE.resume;
@@ -1591,7 +1596,7 @@ const TERMS = `<h3>이용약관 (요약)</h3><ol class="muted" style="line-heigh
 <li>요괴록(이하 '게임')은 ${"${co}"}가 제공하며, 게임을 이용하면 이 약관에 동의한 것으로 봐요.</li>
 <li>계정은 본인만 써야 하며 남에게 팔거나 빌려주면 안 돼요. 비밀번호 관리 책임은 이용자에게 있어요.</li>
 <li>코인·엽전·조각·물건 등 게임 안 재화는 게임 안에서만 쓰는 것으로, 현금으로 바꾸거나 다른 사람에게 팔 수 없어요.</li>
-<li>버그·해킹 도구·자동 프로그램으로 얻은 재화나 기록은 회수하거나 계정 이용을 제한할 수 있어요.</li>
+<li><b>부정 이용</b>: 저장 파일 고치기, 속도·메모리 조작 프로그램, 버그 악용, 자동 프로그램은 금지예요. 게임은 이런 흔적(재화가 비정상으로 늘어남, 게임 시간이 실제보다 빨리 흐름 등)을 자동으로 살피고, 정도에 따라 ① 주의 안내 ② 순위표 제외 ③ 부정하게 얻은 재화 회수 ④ 기간 정지 ⑤ 영구 정지를 할 수 있어요. ③부터는 운영자가 기록을 직접 확인한 뒤 정하며, 잘못된 조치라면 문의로 다시 확인을 요청할 수 있어요.</li>
 <li>멀티플레이에서 욕설·괴롭힘·부적절한 닉네임은 금지이며, 닉네임은 바꾸도록 요청하거나 제한할 수 있어요.</li>
 <li>게임은 업데이트로 내용·밸런스·확률이 바뀔 수 있고, 확률이 바뀌면 이 화면의 확률표가 함께 바뀌어요.</li>
 <li>서비스를 끝낼 때는 최소 30일 전에 게임 안에서 알려요. 그때 남아 있는 유료 코인은 관련 법에 따라 환불해요.</li>
@@ -1608,6 +1613,7 @@ const PRIVACY = `<h3>개인정보 처리방침</h3><ol class="muted" style="line
 <li><b>맡기는 곳</b>: Google Firebase(로그인·저장, 미국 등 Google 서버). 멀티플레이는 PeerJS 연결 서버를 거쳐 기기끼리 직접 연결돼 상대에게 IP 주소가 보일 수 있어요. 글꼴은 Google Fonts 에서 받아요.</li>
 <li><b>통계·오류 보고</b>: 켜져 있어요. 오류 보고(Sentry)는 오류가 난 때의 오류 내용·게임 버전·기기와 브라우저 종류·지금 모드를, 사용 통계(PostHog)는 판 시작·끝 같은 게임 안 행동을 <b>무작위 기기 번호로만</b> 모아요. 아이디·닉네임·IP 주소는 저장하지 않아요. 설정 → 「익명 통계·오류 보내기」에서 끌 수 있어요. 보관: 오류 보고 약 30일, 사용 통계 약 1년.</li>
 <li><b>나라 밖으로 옮겨지는 정보</b>: 게임을 하는 동안 인터넷으로 수시로 보내져요. Google LLC(미국, Firebase — 로그인·저장, 계정 삭제 때까지) · Functional Software, Inc.(미국, Sentry — 오류 보고, 약 30일) · PostHog, Inc.(미국, 사용 통계, 약 1년). 원하지 않으면 통계·오류 보고를 끄거나 계정을 지우면 돼요.</li>
+<li><b>부정 이용 확인</b>: 로그인한 계정 번호(무작위 번호)와 함께, 의심되는 기록(재화 변화량·판 진행 시간·게임 버전)만 Cloudflare, Inc.(미국) 서버로 보내 제재 여부를 정해요. 닉네임·IP 주소는 저장하지 않아요. 기록은 최대 400일 보관하고 계정을 지우면 함께 지울 수 있어요.</li>
 <li><b>의견 보내기</b>: 직접 적어 보낸 글과 게임 버전·기기 종류·모드만 오류 보고와 같은 곳(Sentry, 미국)으로 가요. 아이디·닉네임은 보내지 않아요. 약 30일 보관.</li>
 <li><b>순위표</b>: 순위표가 열리면 무한의 방 기록과 닉네임·영웅이 다른 이용자에게 보여요.</li>
 <li><b>보관 기간</b>: 계정을 지울 때까지. 설정 → 정보 → 계정 삭제에서 언제든 바로 지울 수 있고, 지우면 서버의 저장 데이터와 로그인 정보가 함께 지워져요.</li>
@@ -2095,13 +2101,14 @@ const BOARD = {
   url(wk) { return `https://firestore.googleapis.com/v1/projects/${CLOUD.proj}/databases/(default)/documents/weekly/${wk}`; },
   async put(score, ch) {
     if (!CLOUD.on || !CLOUD.uid || !ACCOUNT || ACCOUNT === DEV_ID) return;
+    if (typeof guardLv === "function" && guardLv() >= 2) return; // 11-29 순위표 제외 단계
     const wk = weekKey(); SAVE.wkBest = SAVE.wkBest || {}; if ((SAVE.wkBest[wk] || 0) >= score) return; SAVE.wkBest[wk] = score; for (const k in SAVE.wkBest) if (k !== wk) delete SAVE.wkBest[k];
     try { await fetch(this.url(wk) + "/rows/" + CLOUD.uid, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await CLOUD.token()) }, body: JSON.stringify({ fields: { nick: { stringValue: nick().slice(0, 12) }, score: { integerValue: String(score) }, ch: { stringValue: ch || "" }, t: { integerValue: String(Date.now()) } } }) }); } catch (e) { }
   },
   async top(n = 50) {
     const wk = weekKey(), r = await fetch(this.url(wk) + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await CLOUD.token()) }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "rows" }], orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }], limit: n } }) });
     if (!r.ok) throw new Error(r.status); const j = await r.json();
-    return j.filter((x) => x.document).map((x) => { const f = x.document.fields; return { me: x.document.name.endsWith("/" + CLOUD.uid), nick: f.nick.stringValue, score: +f.score.integerValue, ch: f.ch && f.ch.stringValue }; });
+    return j.filter((x) => x.document && !(typeof guardHidden === "function" && guardHidden(x.document.name.split("/").pop()))).map((x) => { const f = x.document.fields; return { me: x.document.name.endsWith("/" + CLOUD.uid), nick: f.nick.stringValue, score: +f.score.integerValue, ch: f.ch && f.ch.stringValue }; });
   },
 };
 UI.board = async function () {
@@ -2114,6 +2121,7 @@ UI.board = async function () {
   } catch (e) { if (UI._frameTitle === "주간 순위표") show('<p>순위표를 준비하고 있어요. 곧 열려요.</p>'); }
 };
 function histAdd(r) {
+  try { if (typeof guardRunEnd === "function") guardRunEnd(r); } catch (e) { } // 11-29 속도 조작·순위 기록 확인
   if (r && r.mode === "endless" && typeof BOARD !== "undefined" && !(G && G.opt && (G.opt.multi || G.opt.daily)) && (r.endless || 0) > 0) BOARD.put(r.endless, G && G.p && G.p.id);
   if (!SAVE || !G || !G.p || !["story", "endless", "raid", "duel"].includes(r.mode)) return;
   SAVE.hist = SAVE.hist || []; const d = new Date();
@@ -3027,6 +3035,7 @@ function opsPoll(manual) {
   fetch(UPDATE_URL + "ops.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j) return; const was = OPS_ST.maint && OPS_ST.maint.on;
     OPS_ST.maint = j.maint || null; opsMaintScreen();
+    OPS_ST.mail = Array.isArray(j.mail) ? j.mail : []; OPS_ST.coupons = Array.isArray(j.coupons) ? j.coupons : []; try { mailBadge(); } catch (e) { }
     if (was && !(j.maint && j.maint.on)) { UI.toast("점검이 끝났어요 — 다시 즐겨 주세요", 4000); checkUpdate(); }
     if (manual && !(j.maint && j.maint.on)) UI.toast("지금은 점검 중이 아니에요");
     opsAppCheck(j.minApp);
