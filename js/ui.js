@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.5.8";
+const GAME_VERSION = "3.5.9";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -339,6 +339,7 @@ function bountyKill(k) {
 }
 function statVal(k) {
   if (k === "charsOwned") return Object.keys(SAVE.chars).length;
+  if (k === "playDays") return Math.max(SAVE.stats.playDays || 0, SAVE.stats.cbtDays || 0); // 11-29 접속한 날 수(시험판 출석도 셈)
   if (k === "allModes") return Object.keys(SAVE.stats.modes || {}).length;
   if (k === "petsOwned") return Object.keys(SAVE.pets || {}).length;
   if (/^dex_f\d$/.test(k)) { const f = +k.slice(5); return [FLOORS[f - 1].boss, ...MID_BY_FLOOR[f - 1]].filter((x) => (SAVE.kb || {})[x]).length; }
@@ -505,11 +506,13 @@ function titleParts() { // 11-17 타이틀: 밤하늘로 떠오르는 풍등·�
   const spawn = (init) => { const lan = Math.random() < 0.38; P.push({ x: Math.random() * W, y: init ? Math.random() * H : H + 30, z: 0.35 + Math.random() * 0.65, lan, vx: (Math.random() - 0.5) * 8, ph: Math.random() * 6.28, life: 0 }); };
   const fit = () => { const d = Math.min(2, devicePixelRatio || 1); W = c.clientWidth * d; H = c.clientHeight * d; c.width = W; c.height = H; };
   fit(); for (let i = 0; i < N; i++) spawn(true);
-  const step = (t) => { if (!document.body.contains(c)) return; if (c.width !== Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1))) fit();
+  // 11-29 발열: 풍등 불빛을 한 번만 그려 두고 다시 씀(예전엔 장마다 풍등 수만큼 새로 만듦) · 1초에 30장이면 충분(천천히 떠오름)
+  const glow = document.createElement("canvas"); glow.width = glow.height = 128; { const gg = glow.getContext("2d"), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,190,110,1)"); gr.addColorStop(1, "rgba(255,120,40,0)"); gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128); }
+  const step = (t) => { if (!document.body.contains(c)) return; if (t - last < 30) { requestAnimationFrame(step); return; } if (c.width !== Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1))) fit();
     const dt = Math.min(0.05, (t - last) / 1000); last = t; g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
     for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.life += dt; p.y -= (p.lan ? 22 : 40) * p.z * dt * (H / 700); p.x += (p.vx + Math.sin(p.life * 0.8 + p.ph) * 10) * dt; if (p.y < -40) { P.splice(i, 1); spawn(false); continue; }
       const fl = 0.75 + Math.sin(p.life * 7 + p.ph) * 0.15 + Math.sin(p.life * 13 + p.ph) * 0.08, k = H / 900;
-      if (p.lan) { const s = 9 * p.z * k; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, s * 5); gr.addColorStop(0, `rgba(255,190,110,${0.5 * fl * p.z})`); gr.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = gr; g.fillRect(p.x - s * 5, p.y - s * 5, s * 10, s * 10);
+      if (p.lan) { const s = 9 * p.z * k; g.globalAlpha = Math.max(0, Math.min(1, 0.5 * fl * p.z)); g.drawImage(glow, p.x - s * 5, p.y - s * 5, s * 10, s * 10); g.globalAlpha = 1;
         g.fillStyle = `rgba(255,${200 + 30 * fl | 0},140,${0.85 * p.z})`; g.beginPath(); g.ellipse(p.x, p.y, s * 0.75, s, 0, 0, 7); g.fill(); }
       else { const s = 2.2 * p.z * k; g.fillStyle = `rgba(255,${150 + 60 * fl | 0},70,${0.8 * fl * p.z})`; g.beginPath(); g.arc(p.x, p.y, s, 0, 7); g.fill(); } }
     g.globalCompositeOperation = "source-over"; requestAnimationFrame(step); };
@@ -1206,7 +1209,8 @@ const UI = {
     if (typeof comebackGift === "function") comebackGift();
     const today = new Date(NOW()).toDateString(), yest = new Date(NOW() - 864e5).toDateString(), D = SAVE.daily || (SAVE.daily = { day: "", streak: 0 });
     if (D.day === today) return;
-    if (typeof CBT !== "undefined" && CBT.on) { UI.cbtDaily(D, today); return; } // 11-22 시험판 14일 출석
+    SAVE.stats.playDays = (SAVE.stats.playDays || 0) + 1; // 11-29 영웅 해금 사다리용 — 하루 한 번
+    if (typeof CBT !== "undefined" && CBT.on) { UI.cbtDaily(D, today); try { checkUnlocks(); } catch (e) { } return; } // 11-22 시험판 14일 출석
     D.streak = D.day === yest ? D.streak + 1 : 1; D.day = today;
     const big = D.streak % 7 === 0, coin = big ? 6 : 2;
     SAVE.coins += coin; saveGame();
@@ -2245,6 +2249,32 @@ function setGfx(v) { const st = SAVE.settings; if (!GFX[v]) return; st.gfx = v; 
   if (v === "high" && typeof GLR !== "undefined" && GLR.auto && GLR.gl) { GLR.auto = false; GLR.ok = true; } if (typeof resize === "function") try { resize(); } catch (e) { } }
 function gfxHtml(id) { const c = gfxOf(); return `<div class="gfxsel" id="${id}">${Object.keys(GFX).map((k) => `<button type="button" class="btn sm ${k === c ? "gold" : ""}" data-gfx="${k}">${GFX[k][0]}</button>`).join("")}</div><p class="muted gfxd" id="${id}d">${GFX[c][1]}</p>`; }
 function gfxBind(id) { const w = document.getElementById(id); if (!w) return; w.querySelectorAll("[data-gfx]").forEach((b) => (b.onclick = () => { const v = b.dataset.gfx; setGfx(v); w.querySelectorAll("[data-gfx]").forEach((x) => x.classList.toggle("gold", x === b)); const d = document.getElementById(id + "d"); if (d) d.textContent = GFX[v][1]; UI.toast("화질: " + GFX[v][0], 1600); })); }
+// 11-29 발열: 휴대폰이 뜨거워지면 잠시 화질을 낮추고, 식으면 되돌린다 (안드로이드 10+ 발열 상태, 앱에서만)
+// 상업 모바일 게임 방식(Android 성능 조절): 식어 있을 땐 고른 화질 그대로 — 화질 우선. 0 정상·1 약간·2 보통(→ '보통')·3 이상 심함(→ '절전')
+const HEAT = { lv: 0, cool: 0, base: null, target: null };
+const GFX_RANK = { high: 2, mid: 1, low: 0 };
+function heatApply() {
+  const base = HEAT.base || gfxOf(); let t = base;
+  if (HEAT.lv >= 2) t = "low"; else if (HEAT.lv === 1 && GFX_RANK[base] > 1) t = "mid";
+  if (HEAT.lv === 0 || t === base) { if (SAVE.settings.gfxHeat) { setGfx(SAVE.settings.gfxHeat); delete SAVE.settings.gfxHeat; saveGame(); UI.toast("휴대폰이 식어서 화질을 되돌렸어요", 3000); } HEAT.base = null; HEAT.target = null; return; }
+  if (gfxOf() === t) return;
+  SAVE.settings.gfxHeat = base; HEAT.base = base; HEAT.target = t; setGfx(t);
+  UI.toast(t === "low" ? "휴대폰이 많이 뜨거워져서 잠시 화질을 절전으로 낮췄어요 — 식으면 되돌려요" : "휴대폰이 뜨거워져서 잠시 화질을 보통으로 낮췄어요 — 식으면 되돌려요", 4500); try { track("heat_down", { to: t }); } catch (e) { }
+}
+function heatTick() {
+  try {
+    if (!SAVE || !window.YogoApp || !YogoApp.thermal) return;
+    if (HEAT.target && gfxOf() !== HEAT.target) { HEAT.lv = 0; HEAT.base = null; HEAT.target = null; delete SAVE.settings.gfxHeat; return; } // 그 사이 직접 화질을 바꿨으면 그 뜻대로
+    const st = +YogoApp.thermal(); if (!(st >= 0)) return;
+    const want = st >= 3 ? 2 : st >= 2 ? 1 : 0;
+    if (want > HEAT.lv) { HEAT.lv = want; HEAT.cool = 0; heatApply(); }
+    else if (want < HEAT.lv) { HEAT.cool += 15; if (HEAT.cool >= 120) { HEAT.lv = want; HEAT.cool = 0; heatApply(); } } // 2분 동안 식어 있어야 올림
+    else HEAT.cool = 0;
+  } catch (e) { }
+}
+setInterval(heatTick, 15000);
+// 뜨거워서 낮춘 채로 앱이 꺼졌으면 다음에 켤 때 원래 화질로
+setTimeout(function heatBoot() { try { if (!SAVE) { setTimeout(heatBoot, 3000); return; } if (SAVE.settings.gfxHeat && GFX[SAVE.settings.gfxHeat]) { setGfx(SAVE.settings.gfxHeat); delete SAVE.settings.gfxHeat; saveGame(); } } catch (e) { } }, 3000);
 function shakeLabel(st) { const a = st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1; return a <= 0 ? "끔" : a < 0.75 ? "약하게" : a <= 1.05 ? "보통" : "세게"; }
 function pauseViewHtml() { const st = SAVE.settings; return `<p>화질</p>${gfxHtml("pgfx")}<p>화면 확대 <input type="range" id="pzoom" min="1" max="2" step="0.1" value="${st.zoom != null ? st.zoom : 1.5}"></p><p>화면 흔들림 <input type="range" id="pshk" min="0" max="1.5" step="0.1" value="${st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1}"> <span class="muted" id="pshkv">${shakeLabel(st)}</span></p><p>효과 밝기 <input type="range" id="pfxa" min="0.4" max="1" step="0.05" value="${st.fxAmt != null ? st.fxAmt : 1}"></p><p><label><input type="checkbox" id="pdmg" ${st.dmgNum === false ? "" : "checked"}> 피해 숫자</label></p><p><label><input type="checkbox" id="phapt" ${st.haptic === false ? "" : "checked"}> 진동</label></p>`; }
 function pauseViewBind() { const st = SAVE.settings; gfxBind("pgfx"); const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e[ev] = (x) => { f(x.target); saveGame(); }; };

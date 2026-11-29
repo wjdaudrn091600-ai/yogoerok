@@ -2708,8 +2708,12 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => { const a = document.getElementById("bgm"); if (a) { a.pause(); a._bgPaused = true; } });
 document.addEventListener("visibilitychange", () => { try { if (document.hidden && G && !G.over && !(G.opt && G.opt.multi) && !G.client && !UI.modalOpen() && !/autotest/.test(location.hash)) UI.togglePause(); } catch (e) { } }); // 11-19 앱을 내리면 멈춤 창 (돌아왔을 때 바로 맞지 않게)
+// 11-29 발열: 120Hz 폰에서도 1초에 60장까지만(절전 30장). 멈춤·메뉴(판 밖)는 움직이는 것이 없어 10장. 함께하기는 늘 60장(상대와 맞추려고)
+let frameDue = 0;
+function frameGap() { if (SAVE && SAVE.settings && SAVE.settings.fps30) return 1000 / 30; if (G && G.opt && G.opt.multi) return 1000 / 60; if (!G || !G.p || G.paused || G.over) return 100; return 1000 / 60; }
 function loop(t) {
-  if (SAVE && SAVE.settings && SAVE.settings.fps30 && t - lastT < 30) { requestAnimationFrame(loop); return; } // 11-19 절전 모드
+  if (t < frameDue - 2) { requestAnimationFrame(loop); return; }
+  { const gap = frameGap(); frameDue = t - frameDue > gap ? t + gap : Math.min(frameDue + gap, t + gap); }
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); perfWatch(t - lastT); lastT = t;
   try { pollPad(); } catch (e) { }
   const ff = window._ff || 1; // 11-19 시험 봇 빨리 감기 (주소 #autotest...&ff=3 일 때만)

@@ -23,7 +23,7 @@ const CHARS = [
       { name: "화살비", ic: "🌧️", cd: 11, desc: "커서 위치에 3초 동안 화살비 (초당 120% 피해, 느려짐)", fx: [{ t: "zone", r: 150, dur: 3, dps: 1.2, slow: 0.4, col: "#9fd1ff", at: "cursor" }] },
       { name: "천궁 일시", ic: "☄️", cd: 38, ult: true, desc: "모든 적을 꿰뚫는 거대한 화살 (650% 피해)", fx: [{ t: "beam", len: 1400, w: 70, d: 6.5, col: "#bfe3ff", delay: 0.35 }] },
     ] },
-  { id: "spear", name: "도윤", job: "창병", unlock: { type: "mission", reqs: [{ stat: "bosses", n: 5, text: "보스 5마리" }], text: "보스 5마리 처치 (누적)" }, col: "#7aa2c8", hp: 250, atk: 21, spd: 245, range: "근접(긴)",
+  { id: "spear", name: "도윤", job: "창병", unlock: { type: "mission", reqs: [{ stat: "bosses", n: 5, text: "보스 5마리" }, { stat: "playDays", n: 2, text: "2일 접속" }], text: "보스 5마리 처치 + 2일째 접속" }, col: "#7aa2c8", hp: 250, atk: 21, spd: 245, range: "근접(긴)",
     basic: { name: "창 찌르기", cd: 0.55, fx: [{ t: "arc", d: 1.1, r: 160, ang: 0.6, col: "#d5e6ff" }] },
     sk: [
       { name: "돌격 찌르기", ic: "🔱", cd: 6, desc: "길게 돌진하며 180% 피해", fx: [{ t: "dash", dist: 320, d: 1.8, col: "#d5e6ff" }] },
@@ -31,7 +31,7 @@ const CHARS = [
       { name: "투창", ic: "🎯", cd: 9, desc: "모든 적을 꿰뚫는 창을 던져 260% 피해, 느려짐", fx: [{ t: "proj", d: 2.6, spd: 1000, life: 1, r: 14, col: "#e4efff", shape: "spear", pierce: 99, slow: 0.5 }] },
       { name: "백창진", ic: "⚡", cd: 42, ult: true, desc: "커서 주변에 창 14자루를 떨어뜨려 각 200% 피해", fx: [{ t: "strike", n: 14, scatter: 220, r: 80, d: 2.0, delay: 0.6, stagger: 0.08, col: "#d5e6ff" }] },
     ] },
-  { id: "monk", name: "무진", job: "권법가", unlock: { type: "mission", reqs: [{ stat: "rooms", n: 80, text: "방 80개" }], text: "방 80개 정리 (누적)" }, col: "#ff9a4d", hp: 240, atk: 19, spd: 275, range: "근접",
+  { id: "monk", name: "무진", job: "권법가", unlock: { type: "mission", reqs: [{ stat: "rooms", n: 200, text: "방 200개" }, { stat: "playDays", n: 5, text: "5일 접속" }], text: "방 200개 정리 + 5일째 접속" }, col: "#ff9a4d", hp: 240, atk: 19, spd: 275, range: "근접",
     basic: { name: "연타", cd: 0.3, fx: [{ t: "arc", d: 0.8, r: 85, ang: 1.4, col: "#ffd08a" }] },
     sk: [
       { name: "비룡각", ic: "🦶", cd: 6, desc: "날아차기로 돌진 후 착지 폭발 150%+150%", fx: [{ t: "dash", dist: 240, d: 1.5, col: "#ffd08a" }, { t: "nova", r: 130, d: 1.5, col: "#ffd08a" }] },
@@ -39,7 +39,7 @@ const CHARS = [
       { name: "금강불괴", ic: "🧘", cd: 15, desc: "5초 동안 받는 피해 -60%, 체력 12% 회복", fx: [{ t: "buff", dur: 5, dr: 0.6, col: "#ffcf5a" }, { t: "heal", pct: 0.12 }] },
       { name: "백렬권", ic: "👊", cd: 36, ult: true, desc: "1.6초 동안 앞쪽을 16번 때려 각 90% 피해", fx: [{ t: "repeat", n: 16, gap: 0.1, fx: { t: "arc", d: 0.9, r: 130, ang: 1.2, col: "#ffcf5a", aim: true } }] },
     ] },
-  { id: "gunner", name: "철매", job: "포수", unlock: { type: "mission", reqs: [{ stat: "maxLevel", n: 18, text: "한 판 레벨 18" }], text: "한 판에서 레벨 18 달성" }, col: "#ff6a4d", hp: 190, atk: 30, spd: 250, range: "원거리",
+  { id: "gunner", name: "철매", job: "포수", unlock: { type: "mission", reqs: [{ stat: "maxLevel", n: 18, text: "한 판 레벨 18" }, { stat: "playDays", n: 3, text: "3일 접속" }], text: "한 판에서 레벨 18 달성 + 3일째 접속" }, col: "#ff6a4d", hp: 190, atk: 30, spd: 250, range: "원거리",
     basic: { name: "화승총", cd: 0.8, fx: [{ t: "proj", d: 1, spd: 1300, life: 0.6, r: 7, col: "#ffe2a0" }] },
     sk: [
       { name: "산탄 사격", ic: "💥", cd: 5, desc: "가까이 산탄 7발, 각 70% 피해 + 밀쳐냄", fx: [{ t: "proj", n: 7, spread: 0.7, d: 0.7, spd: 1100, life: 0.32, r: 7, col: "#ffd27a", knock: 60 }] },
@@ -47,7 +47,7 @@ const CHARS = [
       { name: "화약 단지", ic: "💣", cd: 10, desc: "커서에 단지를 던져 1초 뒤 큰 폭발 320% + 기절", fx: [{ t: "strike", n: 1, r: 150, d: 3.2, delay: 1, stun: 1, col: "#ff7a3d" }] },
       { name: "홍이포 포격", ic: "🎆", cd: 40, ult: true, desc: "커서 주변에 포탄 8발, 각 280% 피해", fx: [{ t: "strike", n: 8, scatter: 230, r: 120, d: 2.8, delay: 0.8, stagger: 0.18, col: "#ff6a3d" }] },
     ] },
-  { id: "priest", name: "연화", job: "무녀", unlock: { type: "special", reqs: [{ stat: "bossHighHp", n: 3, text: "체력 60% 이상으로 보스 3번" }, { stat: "rooms", n: 60, text: "방 60개" }], text: "체력 60% 이상 남기고 보스 3번 + 방 60개" }, col: "#ff8fc8", hp: 200, atk: 18, spd: 260, range: "원거리",
+  { id: "priest", name: "연화", job: "무녀", unlock: { type: "special", reqs: [{ stat: "bossHighHp", n: 3, text: "체력 60% 이상으로 보스 3번" }, { stat: "rooms", n: 400, text: "방 400개" }, { stat: "playDays", n: 14, text: "14일 접속" }], text: "체력 60% 이상 남기고 보스 3번 + 방 400개 + 14일째 접속" }, col: "#ff8fc8", hp: 200, atk: 18, spd: 260, range: "원거리",
     basic: { name: "방울 파동", cd: 0.5, fx: [{ t: "proj", d: 1.15, spd: 700, life: 0.8, r: 12, col: "#ffd6ef", pierce: 2 }] }, // 11-15 혼자서도 싸울 수 있게
     sk: [
       { name: "방울 울림", ic: "🔔", cd: 7, desc: "주변 적 1.2초 기절 + 180% 피해", fx: [{ t: "nova", r: 220, d: 1.8, stun: 1.2, col: "#ffd6ef" }] },
@@ -71,7 +71,7 @@ const CHARS = [
       { name: "은신", ic: "🕶️", cd: 14, desc: "3초 동안 적이 놓침, 이동 +40%, 다음 공격 치명타", fx: [{ t: "buff", dur: 3, stealth: true, spd: 0.4, crit: 1, col: "#ff8fa3" }] },
       { name: "그림자 난도", ic: "🗡️", cd: 38, ult: true, desc: "가까운 적 8명에게 차례로 날아가 각 260% 피해", fx: [{ t: "flurry", n: 8, d: 2.6, gap: 0.12 }] },
     ] },
-  { id: "dosa", name: "청운", job: "도사", unlock: { type: "floor", n: 2, reqs: [{ stat: "curses", n: 3, text: "저주 스테이지 3번" }], text: "스토리 2장 도달 + 저주 스테이지 3번" }, col: "#5fd4c4", hp: 185, atk: 23, spd: 255, range: "원거리",
+  { id: "dosa", name: "청운", job: "도사", unlock: { type: "floor", n: 2, reqs: [{ stat: "curses", n: 3, text: "저주 스테이지 3번" }, { stat: "playDays", n: 7, text: "7일 접속" }], text: "스토리 2장 도달 + 저주 스테이지 3번 + 7일째 접속" }, col: "#5fd4c4", hp: 185, atk: 23, spd: 255, range: "원거리",
     basic: { name: "부적 던지기", cd: 0.5, fx: [{ t: "proj", d: 1, spd: 760, life: 0.9, r: 10, col: "#ffe08a", shape: "talisman", home: 3 }] },
     sk: [
       { name: "화염 부적", ic: "🔥", cd: 6, desc: "부딪히면 폭발 200% 피해 + 불태움", fx: [{ t: "proj", d: 2.0, spd: 750, life: 1, r: 14, col: "#ff8a3d", shape: "talisman", explode: 120, burn: 3 }] },
