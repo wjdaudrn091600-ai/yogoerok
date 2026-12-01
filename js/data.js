@@ -3,7 +3,7 @@
 // strike 지연 낙하 / buff 강화 / heal 회복·보호막 / summon 소환 / chain 연쇄 번개 / beam 직선 광선 / orbit 회전체 / repeat 반복
 // 피해 수치 d 는 공격력 배수
 
-const RARITY = { 1: { name: "일반", col: "#b8b2c6" }, 2: { name: "희귀", col: "#6db6ff" }, 3: { name: "영웅", col: "#c38bff" }, 4: { name: "전설", col: "#ffb547" }, 5: { name: "보스 전용", col: "#ff5a4d" } };
+const RARITY = { 1: { name: "일반", col: "#b3a894" }, 2: { name: "희귀", col: "#7fa6bf" }, 3: { name: "영웅", col: "#c0809f" }, 4: { name: "전설", col: "#e6b560" }, 5: { name: "보스 전용", col: "#d9573b" } }; // 12-01 서양 RPG 색(하늘·보라) → 오방색 안료 톤(한지회·쪽빛·자주·금·주홍)
 
 // 해금 방식: start 기본 / mission 미션 / special 특수 미션 / floor 층 도달 / gacha 가챠
 const CHARS = [
@@ -296,7 +296,7 @@ const UNLOCK_TYPE = { start: "기본", mission: "임무 해금", special: "특�
 // ===== 액티브 (Space) — 원정 중 랜덤으로 얻어 1개만 들기 =====
 // 사용자 요청 11-10: 기본 50 · 저급 25 · 중급 15 · 상급 7 · 특급 3 (총 100) + 보스 전용 6 (따로 특수 제작)
 // 속성 10 × 형태 10 조합으로 만들고, 등급이 오를수록 위력·범위·추가 효과가 커진다.
-const ACT_TIER = { 1: { name: "기본", col: "#b8b2c6" }, 2: { name: "저급", col: "#7fd18b" }, 3: { name: "중급", col: "#6db6ff" }, 4: { name: "상급", col: "#c38bff" }, 5: { name: "특급", col: "#ffb547" }, 6: { name: "보스 전용", col: "#ff5a4d" } };
+const ACT_TIER = { 1: { name: "기본", col: "#b3a894" }, 2: { name: "저급", col: "#93b17f" }, 3: { name: "중급", col: "#7fa6bf" }, 4: { name: "상급", col: "#c0809f" }, 5: { name: "특급", col: "#e6b560" }, 6: { name: "보스 전용", col: "#d9573b" } };
 const ACT_EL = [
   { k: "fire", n: "화염", ic: "🔥", col: "#ff7a3d", o: { burn: 3 } },
   { k: "frost", n: "서리", ic: "❄️", col: "#9fe8ff", o: { slow: 0.5, slowDur: 2 } },
@@ -629,7 +629,7 @@ function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}
 
 // ===== 스킬 가챠 (Q·W·E·R 칸마다 따로) =====
 // 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 스킬
-const SK_GRADE = { D: { p: 0.5, col: "#9b93a8" }, C: { p: 0.33, col: "#7fd18b" }, B: { p: 0.11, col: "#6db6ff" }, A: { p: 0.055, col: "#c38bff" }, S: { p: 0.005, col: "#ffb547" } };
+const SK_GRADE = { D: { p: 0.5, col: "#a0968a" }, C: { p: 0.33, col: "#93b17f" }, B: { p: 0.11, col: "#7fa6bf" }, A: { p: 0.055, col: "#c0809f" }, S: { p: 0.005, col: "#e6b560" } };
 const SK_GRADES = ["D", "C", "B", "A", "S"];
 // 11-29 사용자: 스킬 등급도 영어 글자 대신 — 하급 < 중급 < 상급 < 비전(秘傳) < 절세(絶世). 영어판은 예전 글자(D·"D급") 그대로라 영어 사전이 맞음
 const SK_NAME = { D: "하급", C: "중급", B: "상급", A: "비전", S: "절세" };
@@ -849,7 +849,7 @@ const SHOP_ITEMS = {
 // ===== 등급·사거리·조각·강화 — 사용자 요청 11-11 =====
 // 등급이 높을수록 기본 체력·공격력이 높다 (C 기본·미션 < B 특수·층 < A 봉냥이 < S 가챠)
 const CHAR_GRADE = { musa: "C", archer: "C", spear: "C", monk: "C", gunner: "C", priest: "B", necro: "B", assassin: "B", dosa: "B", yinyang: "B", summoner: "B", berserker: "B", bong: "A", moon: "S", thunder: "S", fox: "S", reaper: "S", haerang: "A", danbi: "A", cheonrang: "SS", hwaryeon: "SS", dolsoe: "C", pojol: "C", yakcho: "C", namu: "C", geommu: "B", mudang: "B", hwarang: "B", eosa: "A", sorikun: "A", eulji: "S", haemosu: "SS", jipsin: "A" };
-const GRADE_INFO = { C: { mul: 1.0, col: "#9fb0c8", name: "오품" }, B: { mul: 1.12, col: "#6db6ff", name: "사품" }, A: { mul: 1.24, col: "#c38bff", name: "삼품" }, S: { mul: 1.3, col: "#ffb547", name: "이품" }, SS: { mul: 1.45, col: "#ff5a8a", name: "일품" } };
+const GRADE_INFO = { C: { mul: 1.0, col: "#b3a894", name: "오품" }, B: { mul: 1.12, col: "#7fa6bf", name: "사품" }, A: { mul: 1.24, col: "#c0809f", name: "삼품" }, S: { mul: 1.3, col: "#e6b560", name: "이품" }, SS: { mul: 1.45, col: "#e0603e", name: "일품" } };
 // 11-29 사용자: 영웅 등급 이름은 영어 대신 품계로 (일품이 가장 높음). 화면에는 늘 gName(g). 영어판은 예전 글("C급")을 돌려 영어 사전이 그대로 맞게
 const gName = (g) => (typeof I18N !== "undefined" && I18N.lang === "en" ? g + "급" : (GRADE_INFO[g] && GRADE_INFO[g].name) || g + "급");
 // 기본 공격 사거리 (근거리 = 휘두르는 거리, 원거리 = 날아가는 거리)
