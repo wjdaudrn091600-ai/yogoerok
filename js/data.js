@@ -3,7 +3,7 @@
 // strike 지연 낙하 / buff 강화 / heal 회복·보호막 / summon 소환 / chain 연쇄 번개 / beam 직선 광선 / orbit 회전체 / repeat 반복
 // 피해 수치 d 는 공격력 배수
 
-const RARITY = { 1: { name: "일반", col: "#b3a894" }, 2: { name: "희귀", col: "#7fa6bf" }, 3: { name: "영웅", col: "#c0809f" }, 4: { name: "전설", col: "#e6b560" }, 5: { name: "보스 전용", col: "#d9573b" } }; // 12-01 서양 RPG 색(하늘·보라) → 오방색 안료 톤(한지회·쪽빛·자주·금·주홍)
+const RARITY = { 1: { name: "일반", col: "#b3a894" }, 2: { name: "희귀", col: "#86a89a" }, 3: { name: "영웅", col: "#a86a80" }, 4: { name: "전설", col: "#e6b560" }, 5: { name: "보스 전용", col: "#d9573b" } }; // 12-01 서양 RPG 색(하늘·보라) → 오방색 안료 톤(한지회·쪽빛·자주·금·주홍)
 
 // 해금 방식: start 기본 / mission 미션 / special 특수 미션 / floor 층 도달 / gacha 가챠
 const CHARS = [
@@ -296,7 +296,7 @@ const UNLOCK_TYPE = { start: "기본", mission: "임무 해금", special: "특�
 // ===== 액티브 (Space) — 원정 중 랜덤으로 얻어 1개만 들기 =====
 // 사용자 요청 11-10: 기본 50 · 저급 25 · 중급 15 · 상급 7 · 특급 3 (총 100) + 보스 전용 6 (따로 특수 제작)
 // 속성 10 × 형태 10 조합으로 만들고, 등급이 오를수록 위력·범위·추가 효과가 커진다.
-const ACT_TIER = { 1: { name: "기본", col: "#b3a894" }, 2: { name: "저급", col: "#93b17f" }, 3: { name: "중급", col: "#7fa6bf" }, 4: { name: "상급", col: "#c0809f" }, 5: { name: "특급", col: "#e6b560" }, 6: { name: "보스 전용", col: "#d9573b" } };
+const ACT_TIER = { 1: { name: "기본", col: "#b3a894" }, 2: { name: "저급", col: "#93b17f" }, 3: { name: "중급", col: "#86a89a" }, 4: { name: "상급", col: "#a86a80" }, 5: { name: "특급", col: "#e6b560" }, 6: { name: "보스 전용", col: "#d9573b" } };
 const ACT_EL = [
   { k: "fire", n: "화염", ic: "🔥", col: "#ff7a3d", o: { burn: 3 } },
   { k: "frost", n: "서리", ic: "❄️", col: "#9fe8ff", o: { slow: 0.5, slowDur: 2 } },
@@ -388,6 +388,13 @@ const BOONS = {
   duo_blood: { name: "피바람", ic: "🌪️", rar: 3, duo: 1, req: ["ls", "as"], desc: "[조합] 피의 맹세+가벼운 손 → 흡혈 +3%, 공격 속도 +20%", m: { ls: 0.03, as: 0.2 } },
   duo_flame: { name: "불꽃 회오리", ic: "🔥", rar: 3, duo: 1, req: ["burn", "wide"], desc: "[조합] 화염 무기+넓은 베기 → 공격력 +15%, 범위 +15%", m: { atk: 0.15, area: 0.15 } },
   duo_sage: { name: "도사의 경지", ic: "☯️", rar: 3, duo: 1, req: ["cdr", "echo"], desc: "[조합] 부적 다발+메아리 → 스킬 대기 -10%, 메아리 +10%", m: { cdr: 0.1, echo: 0.1 } },
+  // 12-02 각성 강화 (Gemini 8~10차 제안, Vampire Survivors '진화' 재해석): 같은 강화를 Lv.3 까지 모으면 레벨업 때 각성판이 꼭 나옴. 하나씩만
+  evo_atk: { name: "청룡언월 각성", ic: "🐉", rar: 4, evo: "atk", desc: "[각성] 공격력 +25%, 치명타 피해 +25%", m: { atk: 0.25, critdmg: 0.25 } },
+  evo_hp: { name: "해태 가죽 각성", ic: "🦁", rar: 4, evo: "hp", desc: "[각성] 최대 체력 +25%, 받는 피해 -8%", m: { hp: 0.25, dr: 0.08 } },
+  evo_crit: { name: "삼족오의 눈 각성", ic: "🐦", rar: 4, evo: "crit", desc: "[각성] 치명타 확률 +10%, 치명타 피해 +30%", m: { crit: 0.1, critdmg: 0.3 } },
+  evo_cdr: { name: "도사의 부적함 각성", ic: "📜", rar: 4, evo: "cdr", desc: "[각성] 스킬 대기 -12%, 메아리 +15%", m: { cdr: 0.12, echo: 0.15 } },
+  evo_as: { name: "비호의 발톱 각성", ic: "🐯", rar: 4, evo: "as", desc: "[각성] 공격 속도 +30%, 이동 속도 +8%", m: { as: 0.3, spd: 0.08 } },
+  evo_regen: { name: "천년 산삼 각성", ic: "🌱", rar: 4, evo: "regen", desc: "[각성] 초당 체력 0.8% 회복, 최대 체력 +10%", m: { regen: 0.008, hp: 0.1 } },
   phoenixPerk: { name: "불사조 깃털", ic: "🪶", rar: 4, desc: "한 번 쓰러져도 체력 40%로 일어남", m: { revive: 1 } },
 };
 const BOON_KEYS = Object.keys(BOONS);
@@ -453,14 +460,14 @@ const MISSIONS = [
   { id: "dy15", stat: "dailyRuns", n: 15, coin: 10, name: "오늘의 괴담 15번 도전" },
   { id: "cb30", stat: "maxCombo", n: 30, coin: 2, name: "연격 30 이어 가기" },
   { id: "cb80", stat: "maxCombo", n: 80, coin: 5, name: "연격 80 이어 가기" },
-  { id: "cb150", stat: "maxCombo", n: 150, coin: 10, name: "연격 150 — 천하무쌍" },
+  { id: "cb150", stat: "maxCombo", n: 150, coin: 10, name: "연격 150: 천하무쌍" },
   { id: "so300", stat: "soulTotal", n: 300, coin: 3, name: "혼불 300 모으기 (누적)" },
   { id: "so2000", stat: "soulTotal", n: 2000, coin: 10, name: "혼불 2000 모으기 (누적)" },
   { id: "ms5", stat: "mastMax", n: 5, coin: 4, name: "한 영웅 숙련 Lv.5" },
   { id: "pd10", stat: "perfectDodge", n: 10, coin: 3, name: "완벽 회피 10번" },
-  { id: "pd100", stat: "perfectDodge", n: 100, coin: 10, name: "완벽 회피 100번 — 바람의 몸놀림" },
+  { id: "pd100", stat: "perfectDodge", n: 100, coin: 10, name: "완벽 회피 100번: 바람의 몸놀림" },
   { id: "ms10", stat: "mastMax", n: 10, coin: 15, name: "한 영웅 숙련 Lv.10 (옥 표식)" },
-  { id: "sec_boss100", stat: "floorBossKills", n: 100, coin: 20, secret: true, name: "[숨은 업적] 장 보스 100번 처치 — 보스펫 '아기 도깨비 왕' 획득" },
+  { id: "sec_boss100", stat: "floorBossKills", n: 100, coin: 20, secret: true, name: "[숨은 업적] 장 보스 100번 처치: 보스펫 '아기 도깨비 왕' 획득" },
   { id: "sec_dummy200", stat: "dummyKills", n: 200, coin: 8, secret: true, name: "[숨은 업적] 허수아비 200번 쓰러뜨리기 (+ 스토리 클리어 시 숨은 영웅 '짚신' 해금)" },
 ];
 
@@ -478,23 +485,23 @@ const RAID_ORDER = ["b_boss", "b_boss3", "b_boss2", "b_boss4", "b_boss5"]; // 11
 const expNeed = (lv) => Math.round(10 + lv * 7 + lv * lv * 0.35);
 const STORY = {
   open: { img: "sc_open", title: "찢어진 요괴록", text: "조선 팔도의 요괴를 붓으로 묶어 둔 책, 『요괴록』.\n어느 그믐밤, 그림자 도깨비 왕이 책을 다섯 갈래로 찢어 버렸다. 풀려난 요괴들은 땅 밑 다섯 층의 미궁으로 숨어들었다.\n달래 할멈이 찢긴 표지를 건넸다. \"찢긴 장을 모두 되찾아 다시 묶어라. 그러지 못하면 요괴가 이 땅을 덮는다.\"\n책의 정령 반디가 반딧불처럼 빛나며 앞장섰다." },
-  1: { img: "st_halmi", title: "1층 · 잊힌 석굴 — 첫째 장", text: "오래된 무덤 석굴. 돌 틈마다 도깨비불이 깜빡인다.\n달래 할멈: \"첫째 장은 그림자 도깨비 왕이 직접 쥐고 있다. 녀석의 졸개들이 석굴 곳곳을 지키고 있을 게다.\"" },
+  1: { img: "st_halmi", title: "1층 · 잊힌 석굴 (첫째 장)", text: "오래된 무덤 석굴. 돌 틈마다 도깨비불이 깜빡인다.\n달래 할멈: \"첫째 장은 그림자 도깨비 왕이 직접 쥐고 있다. 녀석의 졸개들이 석굴 곳곳을 지키고 있을 게다.\"" },
   f1_mid: { img: "sc_f1_mid", title: "석굴 한복판", text: "어둠 속에서 머리를 부수는 두억시니와 외다리 도깨비가 길을 막는다.\n반디: \"이 녀석들, 찢어진 첫째 장의 기운을 먹고 덩치가 커졌어. 하나씩 묶어 두자!\"" },
   f1_boss: { img: "sc_f1_boss", title: "그림자 도깨비 왕", text: "석굴 맨 안쪽, 검은 도포에 깨진 갓을 쓴 도깨비 왕이 방망이를 어깨에 걸쳤다.\n\"책 따위로 우리를 다시 묶겠다고? 금 나와라 뚝딱— 아니, 네 목이나 나와라!\"" },
   f1_clear: { img: "sc_f1_clear", title: "첫째 장을 되찾다", text: "방망이가 부러지자 찢긴 첫째 장이 반딧불처럼 날아와 책에 붙었다.\n반디: \"아직 네 장이 남았어. 아래층에서 찬 바람이 불어와.\"" },
-  2: { img: "st_bandi", title: "2층 · 얼어붙은 동굴 — 둘째 장", text: "숨을 쉬면 입김이 얼어붙는 동굴.\n반디: \"둘째 장은 얼음 동굴의 장군이 갑옷 속에 품었대. 동장군과 눈 귀신이 장군을 따른다나 봐.\"" },
+  2: { img: "st_bandi", title: "2층 · 얼어붙은 동굴 (둘째 장)", text: "숨을 쉬면 입김이 얼어붙는 동굴.\n반디: \"둘째 장은 얼음 동굴의 장군이 갑옷 속에 품었대. 동장군과 눈 귀신이 장군을 따른다나 봐.\"" },
   f2_mid: { img: "sc_f2_mid", title: "얼음 골짜기", text: "흰 털을 늘어뜨린 장산범이 누군가의 목소리를 흉내 내며 부른다. \"이리 와…\"\n무영: \"대답하지 마라. 저 소리는 사람이 아니다.\"" },
   f2_boss: { img: "sc_f2_boss", title: "서리 장군", text: "얼어붙은 두정갑, 고드름이 맺힌 월도. 원한을 품고 죽은 장군이 일어선다.\n\"이 땅을 지키다 얼어 죽은 나를… 너희가 기억이나 하느냐!\"" },
   f2_clear: { img: "sc_f2_clear", title: "둘째 장", text: "얼음이 녹으며 장군의 원한도 풀려 사라졌다. 둘째 장이 책에 묶였다.\n무영: \"다음은 불이다. 쇠가 녹는 냄새가 올라오는군.\"" },
-  3: { img: "st_muyeong", title: "3층 · 불타는 대장간 — 셋째 장", text: "요괴들이 무기를 벼리는 지하 대장간.\n무영이 갓을 꾹 누르며 말했다. \"셋째 장은 불 도깨비 왕의 화로 속에 있다. 여기부터는 진짜다. 쉬지 말고 움직여.\"" },
+  3: { img: "st_muyeong", title: "3층 · 불타는 대장간 (셋째 장)", text: "요괴들이 무기를 벼리는 지하 대장간.\n무영이 갓을 꾹 누르며 말했다. \"셋째 장은 불 도깨비 왕의 화로 속에 있다. 여기부터는 진짜다. 쉬지 말고 움직여.\"" },
   f3_mid: { img: "sc_f3_mid", title: "쇠 먹는 짐승", text: "쇠를 먹고 자라는 불가사리가 모루를 통째로 삼키고 있다.\n반디: \"저 녀석이 다 먹기 전에 막아야 해. 대장간 무쇠를 다 먹으면 칼도 안 들어가!\"" },
   f3_boss: { img: "sc_f3_boss", title: "불 도깨비 왕", text: "용암 같은 갈기, 불타는 붉은 옷. 불 도깨비 왕이 쇠못 박힌 방망이를 화로에서 꺼낸다.\n\"셋째 장? 이 불 속에 던져 넣었지. 꺼내 가 보시게!\"" },
   f3_clear: { img: "sc_f3_clear", title: "셋째 장", text: "화로가 식자 잿더미 속에서 타지 않은 셋째 장이 나왔다. 요괴록은 불에 타지 않는다.\n달래 할멈의 목소리가 바람에 실려 왔다. \"이제 늪이다. 숨을 아껴라.\"" },
-  4: { img: "st_bandi", title: "4층 · 독 안개 늪 — 넷째 장", text: "썩은 물과 독 안개가 빛마저 삼키는 늪.\n반디: \"넷째 장은 늪 두꺼비 왕이 통째로 삼켜 버렸어. 구미호랑 물귀신도 이 늪에 산대.\"" },
+  4: { img: "st_bandi", title: "4층 · 독 안개 늪 (넷째 장)", text: "썩은 물과 독 안개가 빛마저 삼키는 늪.\n반디: \"넷째 장은 늪 두꺼비 왕이 통째로 삼켜 버렸어. 구미호랑 물귀신도 이 늪에 산대.\"" },
   f4_mid: { img: "sc_f4_mid", title: "안개 속의 미소", text: "아홉 꼬리를 늘어뜨린 여인이 안개 속에서 웃는다. 구미호다.\n\"요괴록에 다시 갇히느니, 네 간을 먹고 사람이 되겠다.\"" },
   f4_boss: { img: "sc_f4_boss", title: "늪 두꺼비 왕", text: "동전 목걸이를 주렁주렁 단 거대한 금두꺼비가 갓을 쓰고 앉아 있다.\n\"개굴! 그 장은 아주 맛있었지. 너도 맛 좀 볼까?\"" },
   f4_clear: { img: "sc_f4_clear", title: "넷째 장", text: "두꺼비 왕이 넷째 장을 토해 내니 늪의 안개가 걷혔다.\n반디: \"마지막 장은… 저승에 있어. 살아 있는 사람은 못 가는 곳인데.\"\n무영: \"요괴를 쫓는 자는 이미 반쯤 저승 사람이다. 가자.\"" },
-  5: { img: "st_muyeong", title: "5층 · 저승 궁궐 — 다섯째 장", text: "미궁의 맨 아래, 산 사람이 와서는 안 되는 곳.\n저승사자가 마지막 장을 명부 사이에 끼워 두고, 요괴록의 주인을 기다리고 있다." },
+  5: { img: "st_muyeong", title: "5층 · 저승 궁궐 (다섯째 장)", text: "미궁의 맨 아래, 산 사람이 와서는 안 되는 곳.\n저승사자가 마지막 장을 명부 사이에 끼워 두고, 요괴록의 주인을 기다리고 있다." },
   f5_mid: { img: "sc_f5_mid", title: "저승의 문지기들", text: "소머리와 말머리를 한 옥졸, 붓을 든 판관, 해치 수문장이 길을 막는다.\n판관: \"이름이 명부에 없는 자는 이 문을 지날 수 없다.\"" },
   f5_boss: { img: "sc_f5_boss", title: "저승사자", text: "검은 갓, 검은 도포, 붉은 오랏줄. 저승사자가 명부를 펼친다.\n\"요괴록에 묶인 것들도, 그 책을 쥔 너도… 결국은 모두 내 장부에 적힌다.\"" },
   f5_clear: { img: "sc_f5_clear", title: "다섯째 장", text: "명부가 덮이고, 다섯째 장이 마지막으로 요괴록에 묶였다.\n찢어졌던 책이 한 권으로 붙으며, 미궁 곳곳의 요괴들이 한 줄기 빛이 되어 책 속으로 빨려 들어갔다." },
@@ -629,7 +636,7 @@ function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}
 
 // ===== 스킬 가챠 (Q·W·E·R 칸마다 따로) =====
 // 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 스킬
-const SK_GRADE = { D: { p: 0.5, col: "#a0968a" }, C: { p: 0.33, col: "#93b17f" }, B: { p: 0.11, col: "#7fa6bf" }, A: { p: 0.055, col: "#c0809f" }, S: { p: 0.005, col: "#e6b560" } };
+const SK_GRADE = { D: { p: 0.5, col: "#a0968a" }, C: { p: 0.33, col: "#93b17f" }, B: { p: 0.11, col: "#86a89a" }, A: { p: 0.055, col: "#7a4a3a" }, S: { p: 0.005, col: "#e6b560" } };
 const SK_GRADES = ["D", "C", "B", "A", "S"];
 // 11-29 사용자: 스킬 등급도 영어 글자 대신 — 하급 < 중급 < 상급 < 비전(秘傳) < 절세(絶世). 영어판은 예전 글자(D·"D급") 그대로라 영어 사전이 맞음
 const SK_NAME = { D: "하급", C: "중급", B: "상급", A: "비전", S: "절세" };
@@ -849,7 +856,7 @@ const SHOP_ITEMS = {
 // ===== 등급·사거리·조각·강화 — 사용자 요청 11-11 =====
 // 등급이 높을수록 기본 체력·공격력이 높다 (C 기본·미션 < B 특수·층 < A 봉냥이 < S 가챠)
 const CHAR_GRADE = { musa: "C", archer: "C", spear: "C", monk: "C", gunner: "C", priest: "B", necro: "B", assassin: "B", dosa: "B", yinyang: "B", summoner: "B", berserker: "B", bong: "A", moon: "S", thunder: "S", fox: "S", reaper: "S", haerang: "A", danbi: "A", cheonrang: "SS", hwaryeon: "SS", dolsoe: "C", pojol: "C", yakcho: "C", namu: "C", geommu: "B", mudang: "B", hwarang: "B", eosa: "A", sorikun: "A", eulji: "S", haemosu: "SS", jipsin: "A" };
-const GRADE_INFO = { C: { mul: 1.0, col: "#b3a894", name: "오품" }, B: { mul: 1.12, col: "#7fa6bf", name: "사품" }, A: { mul: 1.24, col: "#c0809f", name: "삼품" }, S: { mul: 1.3, col: "#e6b560", name: "이품" }, SS: { mul: 1.45, col: "#e0603e", name: "일품" } };
+const GRADE_INFO = { C: { mul: 1.0, col: "#b3a894", name: "오품" }, B: { mul: 1.12, col: "#86a89a", name: "사품" }, A: { mul: 1.24, col: "#a86a80", name: "삼품" }, S: { mul: 1.3, col: "#e6b560", name: "이품" }, SS: { mul: 1.45, col: "#e0603e", name: "일품" } };
 // 11-29 사용자: 영웅 등급 이름은 영어 대신 품계로 (일품이 가장 높음). 화면에는 늘 gName(g). 영어판은 예전 글("C급")을 돌려 영어 사전이 그대로 맞게
 const gName = (g) => (typeof I18N !== "undefined" && I18N.lang === "en" ? g + "급" : (GRADE_INFO[g] && GRADE_INFO[g].name) || g + "급");
 // 기본 공격 사거리 (근거리 = 휘두르는 거리, 원거리 = 날아가는 거리)

@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.3";
+const GAME_VERSION = "3.6.8";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -26,7 +26,7 @@ let _updPending = null;
 function applyUpdate(ver, note) {
   if (APP_BUNDLED) { storeAsk(); return; } // 앱 안 판은 스토어 업데이트로만
   if (typeof OPS !== "undefined" && OPS.update === "batch" && !applyUpdate.go) { opsUpdateGate(ver, note); return; }
-  if (G) { if (_updPending !== ver) { _updPending = ver; UI.toast(`🆕 새 버전 v${ver} — 이번 판이 끝나면 자동으로 바뀌어요`, 5000); } return; }
+  if (G) { if (_updPending !== ver) { _updPending = ver; UI.toast(`🆕 새 버전 v${ver}: 이번 판이 끝나면 자동으로 바뀌어요`, 5000); } return; }
   const k = "dbm_reload_" + ver; let n = 0; try { n = +(sessionStorage.getItem(k) || 0); if (n >= 2) return; sessionStorage.setItem(k, n + 1); } catch (e) { }
   if (typeof saveGame === "function") saveGame(); if (typeof CLOUD !== "undefined" && CLOUD.on) CLOUD.push(true);
   setTimeout(() => location.replace(UPDATE_URL + "?v=" + encodeURIComponent(ver) + "&t=" + Date.now()), 400);
@@ -48,7 +48,7 @@ function checkUpdate() {
   fetch(UPDATE_URL + "version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((j) => {
     if (verNum(j.version) <= verNum(GAME_VERSION)) return;
     const d = document.createElement("div"); d.className = "toast"; d.style.pointerEvents = "auto";
-    d.innerHTML = `🆕 새 버전 v${esc(j.version)}이 나왔어요 — <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(j.note) + "</small>" : ""}`;
+    d.innerHTML = `🆕 새 버전 v${esc(j.version)}이 나왔어요. <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(j.note) + "</small>" : ""}`;
     $("#toasts").appendChild(d); setTimeout(() => d.remove(), 15000);
   }).catch(() => { });
 }
@@ -291,7 +291,7 @@ function googleToken() {
     else { const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.onload = show; sc.onerror = () => fin("", "net"); document.head.appendChild(sc); }
   });
 }
-const gErr = (e) => (e === "cancel" || /Cancel/i.test(e) ? "구글 계정 고르기를 그만뒀어요" : e === "net" ? "인터넷 연결을 확인해 주세요" : e === "oldapp" ? "앱을 최신으로 업데이트하면 구글 계정을 쓸 수 있어요" : /NoCredential/i.test(e) ? "이 기기에 로그인된 구글 계정이 없어요 — 기기 설정에서 구글 계정을 먼저 넣어 주세요" : "구글 계정을 확인하지 못했어요 — 잠시 뒤 다시 해 주세요");
+const gErr = (e) => (e === "cancel" || /Cancel/i.test(e) ? "구글 계정 고르기를 그만뒀어요" : e === "net" ? "인터넷 연결을 확인해 주세요" : e === "oldapp" ? "앱을 최신으로 업데이트하면 구글 계정을 쓸 수 있어요" : /NoCredential/i.test(e) ? "이 기기에 로그인된 구글 계정이 없어요. 기기 설정에서 구글 계정을 먼저 넣어 주세요" : "구글 계정을 확인하지 못했어요. 잠시 뒤 다시 해 주세요");
 // 구글 계정으로 들어가기: 그 계정에 붙은 진행이 서버에 있으면 그 진행으로, 없으면 새로 시작. 돌려주는 값: null(됨) 또는 안내 글
 async function googleEnter(tok) {
   let j; try { j = await CLOUD.idp(tok, false); } catch (e) { return "인터넷 연결을 확인해 주세요"; }
@@ -441,7 +441,7 @@ function doPull(kind, n, slot, useYeop, free) {
   if (free === "ad") { if (n !== 1) return; } // 11-25 보상형 광고로 한 번 더 (ADS.show 가 끝난 뒤에만 부름)
   else if (free) { if (!freeToday() || n !== 1) return; SAVE.freePull = new Date(NOW()).toDateString(); }
   else if (useYeop) { if (SAVE.gold < cost * COIN_YEOP) { UI.toast("엽전이 모자라요"); return; } SAVE.gold -= cost * COIN_YEOP; }
-  else { if (SAVE.coins < cost) { UI.toast("코인이 모자라요 — 엽전으로도 뽑을 수 있어요"); return; } SAVE.coins -= cost; }
+  else { if (SAVE.coins < cost) { UI.toast("코인이 모자라요. 엽전으로도 뽑을 수 있어요"); return; } SAVE.coins -= cost; }
   const res = []; for (let i = 0; i < n; i++) res.push(pullOne(kind, slot, n === 10 && i === 9 && ["art", "pet", "title"].includes(kind) && !res.some((r) => r.rar >= 2)));
   track("gacha_pull", { kind, n, yeop: !!useYeop }); checkUnlocks(); saveGame(); UI.showPulls(res, () => UI.open("gacha", { tab: kind === "skill" ? "skill" : kind, slot }));
 }
@@ -610,7 +610,7 @@ const UI = {
   tip(key) {
     const T = {
       elem: ["⚔️ 요괴 속성 상성", "장마다 요괴의 속성이 달라요. 약점 속성(관문 시작 때 표시)으로 때리면 피해 <b>+10%</b>, 같은 계열이면 <b>-5%</b>예요.<br>영웅 상세 화면에서 내 영웅의 속성을 볼 수 있어요."],
-      portal: ["⛩️ 홍살문", "보스를 잡으면 홍살문이 열려요. 다른 방을 더 둘러봐도 되고, 준비가 되면 <b>문 안에 1초</b> 서 있으면 다음 관문으로 가요."],
+      portal: ["홍살문", "보스를 잡으면 홍살문이 열려요. 다른 방을 더 둘러봐도 되고, 준비가 되면 <b>문 안에 1초</b> 서 있으면 다음 관문으로 가요."],
       dex: ["📖 요괴록 도감", "토벌한 요괴는 도감에 기록돼요. 같은 요괴를 <b>10번</b> 토벌하면 그 요괴에게 피해 <b>+5%</b>, 장 도감을 다 채우면 칭호와 코인을 받아요."],
       place: ["📍 위치 지정 스킬", IS_TOUCH ? "설치·낙하·순간이동 스킬은 자리를 고를 수 있어요.<br><b>스킬 버튼을 끌어서</b> 자리를 고르고 떼면 시전 (그냥 누르면 가까운 적에게)" : "설치·낙하·순간이동 스킬은 자리를 고를 수 있어요.<br><b>키를 누른 채</b> 마우스로 자리를 고르고 떼면 시전 (Esc·오른쪽 클릭 취소)"],
       bounty: ["📜 오늘의 토벌령", "날마다 지정 요괴 3마리가 바뀌어요. 하나 토벌할 때마다 코인 3개, 셋 다 하면 코인 5개와 강화 조각 5개를 더 받아요."],
@@ -639,20 +639,21 @@ const UI = {
   bigMap() {
     if (!G || !G.cur || G.mode === "duel" || UI.modalOpen()) return;
     const wasG = !G.paused; G.paused = true;
-    UI.modal(`<h2>🗺️ 지도</h2><canvas id="bigmap" width="900" height="560" style="width:100%;max-width:900px;display:block;margin:0 auto;background:#0e0c0b;border-radius:10px"></canvas>
-      <p class="muted" style="text-align:center;font-size:.8rem">얼굴 = 지금 있는 방 · 나무패 = 방 종류(보스·중간보스·상점·우물·보물·정예·괴이한 방·시련) · 붉은 문 = 홍살문 · 흐린 방은 안 가 본 방</p><div class="center"><button class="btn gold" id="mapok">닫기 (M)</button></div>`);
+    UI.modal(`<button class="mapx" id="mapx" aria-label="닫기">✕</button><h2>🗺️ 지도</h2><canvas id="bigmap" width="900" height="560" style="width:100%;max-width:900px;display:block;margin:0 auto;background:#0e0c0b;border-radius:10px"></canvas>
+      <p class="muted" style="text-align:center;font-size:.8rem">얼굴 = 지금 있는 방 · 나무패 = 방 종류(보스·중간보스·상점·우물·보물·정예·괴이한 방·시련) · 붉은 문 = 홍살문 · 흐린 방은 안 가 본 방</p><div class="center"><button class="btn gold" id="mapok">${IS_TOUCH ? "닫기" : "닫기 (M)"}</button></div>`);
     const drawMap = () => { if (!$("#bigmap") || !G) return;
-    const c = $("#bigmap"), g = c.getContext("2d"), rs = [...G.rooms.values()].filter((r) => r.visited || Object.values(r.links || {}).some((k) => (G.rooms.get(k) || {}).visited)); g.clearRect(0, 0, c.width, c.height); // 11-21 지도는 가 본 방과 바로 옆 방만 — 보스·출구는 가까이 가야 드러남(탐험하는 느낌)
+    const c = $("#bigmap"), g = c.getContext("2d"), rs = [...G.rooms.values()].filter((r) => r.visited || Object.values(r.links || {}).some((k) => (G.rooms.get(k) || {}).visited)); g.clearRect(0, 0, c.width, c.height);
+    { /* 12-02 어두운 한지 바탕 + 가장자리 먹 번짐 (Gemini 검수: 검은 바탕이 미완성처럼 보임) */ g.fillStyle = "#4a3a2a"; g.fillRect(0, 0, c.width, c.height); { /* 12-02 Gemini 8차 "빈 화면": 옛 지도처럼 먼 산 먹 번짐 세 겹 */ let sd = 7; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (const [yb, amp, al] of [[0.42, 60, 0.16], [0.62, 46, 0.2], [0.84, 34, 0.26]]) { g.fillStyle = `rgba(22,16,11,${al})`; g.beginPath(); g.moveTo(0, c.height); let y = c.height * yb; for (let x = 0; x <= c.width + 30; x += 30) { y = c.height * yb - Math.abs(Math.sin(x / 140 + yb * 9)) * amp - rn() * amp * 0.35; g.lineTo(x, y); } g.lineTo(c.width, c.height); g.closePath(); g.fill(); } } if (typeof hanjiTile === "function") { g.save(); g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.55; g.fillStyle = g.createPattern(hanjiTile(), "repeat"); g.fillRect(0, 0, c.width, c.height); g.restore(); } const vg = g.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.3, c.width / 2, c.height / 2, c.width * 0.62); vg.addColorStop(0, "rgba(10,7,5,0)"); vg.addColorStop(1, "rgba(10,7,5,0.7)"); g.fillStyle = vg; g.fillRect(0, 0, c.width, c.height); } // 11-21 지도는 가 본 방과 바로 옆 방만 — 보스·출구는 가까이 가야 드러남(탐험하는 느낌)
     const xs = rs.map((r) => r.x), ys = rs.map((r) => r.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const S = Math.min(120, 820 / (x1 - x0 + 1), 500 / (y1 - y0 + 1)), ox = (900 - (x1 - x0 + 1) * S) / 2, oy = (560 - (y1 - y0 + 1) * S) / 2;
     const P = (r) => [ox + (r.x - x0) * S + S / 2, oy + (r.y - y0) * S + S / 2];
-    g.strokeStyle = "#5a4a3a"; g.lineWidth = 4;
-    for (const r of rs) for (const d in r.links) { const t = G.rooms.get(r.links[d]); if (!t || !rs.includes(t)) continue; const [a, b] = P(r), [c2, d2] = P(t); g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d2); g.stroke(); }
-    const COL = { boss: "#ff5a5a", shop: "#92b6cc", rest: "#a9ca95", treasure: "#ffc84a", elite: "#dbafc1", exit: "#fff2b0" };
+    g.lineCap = "round";
+    for (const r of rs) for (const d in r.links) { const t = G.rooms.get(r.links[d]); if (!t || !rs.includes(t)) continue; const [a, b] = P(r), [c2, d2] = P(t); /* 12-02 붓 선: 굵기가 변하는 먹선 두 겹 */ for (const [lw, col] of [[7, "rgba(12,9,7,0.85)"], [3, "rgba(190,160,120,0.55)"]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a, b); const mx = (a + c2) / 2 + (b - d2) * 0.06, my = (b + d2) / 2 + (c2 - a) * 0.06; g.quadraticCurveTo(mx, my, c2, d2); g.stroke(); } }
+    const COL = { boss: "#d9573b", shop: "#7fa6bf", rest: "#93b17f", treasure: "#e6b560", elite: "#c0809f", exit: "#f3d9a4" }; /* 12-02 오방색 안료 */
     for (const r of rs) {
       const [x, y] = P(r), w = S * 0.62; g.globalAlpha = r.visited ? 1 : 0.4;
-      g.fillStyle = r === G.cur ? "#3a2c18" : "#221f1c"; g.fillRect(x - w / 2, y - w / 2, w, w);
-      g.strokeStyle = COL[r.type] || "#8a7a6a"; g.lineWidth = r === G.cur ? 5 : 3; g.strokeRect(x - w / 2, y - w / 2, w, w);
+      { /* 12-02 방 = 둥근 낙관(도장)·한지 원판, 테두리는 방 종류 색 붓 고리 */ const R = w / 2; const gr = g.createRadialGradient(x, y - R * 0.2, R * 0.1, x, y, R); gr.addColorStop(0, r === G.cur ? "#4a3620" : "#3a2f24"); gr.addColorStop(1, r === G.cur ? "#2a1c10" : "#1c1612"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+        g.strokeStyle = r === G.cur ? "#c8432a" : COL[r.type] || "#8a7a6a"; g.lineWidth = r === G.cur ? 5 : 3; g.beginPath(); g.arc(x, y, R - 1.5, 0.2, 6.1); g.stroke(); g.globalAlpha *= 0.5; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, R + 3, 0, 7); g.stroke(); g.globalAlpha = r.visited ? 1 : 0.4; }
       g.globalAlpha = 1; g.font = `${Math.round(w * 0.42)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
       // 11-20 글리프 대신 그린 방 표식(문 위 나무패와 같은 그림), 지금 방은 영웅 얼굴
       const sk = r === G.cur ? null : r.type === "boss" ? (r.mid || (G.mode === "story" && G.stage < STAGES_PER_FLOOR) ? "mid" : "boss") : r.trial ? "trial" : { shop: "shop", rest: "rest", treasure: "treasure", elite: "elite", exit: "exit", event: "event" }[r.type];
@@ -663,7 +664,7 @@ const UI = {
     }
     }; drawMap(); setTimeout(drawMap, 350); setTimeout(drawMap, 1200); // 그림이 처음 받아지는 중이면 다시 그림
     const close = () => { UI.closeModal(); if (wasG && G) G.paused = false; };
-    $("#mapok").onclick = close; UI._mapClose = close;
+    $("#mapok").onclick = close; if ($("#mapx")) $("#mapx").onclick = close; UI._mapClose = close;
   },
   cutin(b) {
     if (!b || (G && G.opt && G.opt.multi && NET.client)) return;
@@ -693,7 +694,7 @@ const UI = {
     // 11-16: 일반 요괴(한 번 잡으면 공개)·엘리트 특성·조합 패시브(한 번 얻으면 공개)
     const mk = SAVE.mk || {}, AI_T = { chase: "쫓아옴", weave: "지그재그로 날아옴", ranged: "멀리서 쏨", charger: "돌진", caster: "발밑에 주술", blinker: "순간이동" };
     const mobs = Object.keys(ENEMIES).map((k) => { const e = ENEMIES[k], n = mk[k] || 0; return `<div class="item ${n ? "" : "off"}" data-lmob="${k}" style="min-height:0;padding:8px;text-align:center"><div style="height:90px;display:flex;align-items:flex-end;justify-content:center"><img src="${imgSrc(e.img)}" alt="" style="max-height:88px;max-width:100%;object-fit:contain;${n ? "" : "filter:brightness(0) opacity(.55)"}"></div><b>${n ? e.name : "???"}</b><span class="muted" style="font-size:.75rem">${n ? AI_T[e.ai] || "" : "아직 못 만남"}${n ? " · " + n + "번 처치" : ""}</span></div>`; }).join("");
-    const AFX_T = { swift: "빠르게 움직임", iron: "받는 피해 30% 줄임", split: "쓰러지면 작은 요괴 둘로 갈라짐", burst: "쓰러지면 잠시 뒤 폭발 — 피하세요", regen: "체력이 계속 차오름", vamp: "때릴 때마다 체력을 빨아들임 — 맞지 않는 게 최선", shield: "몇 초마다 파란 보호막 — 깨지면 그때 몰아치기", blink: "가까이 순간이동 — 나타난 자리를 바로 치기" };
+    const AFX_T = { swift: "빠르게 움직임", iron: "받는 피해 30% 줄임", split: "쓰러지면 작은 요괴 둘로 갈라짐", burst: "쓰러지면 잠시 뒤 폭발. 피하세요", regen: "체력이 계속 차오름", vamp: "때릴 때마다 체력을 빨아들임. 맞지 않는 게 최선", shield: "몇 초마다 파란 보호막. 깨지면 그때 몰아치기", blink: "가까이 순간이동. 나타난 자리를 바로 치기" };
     const affs = Object.keys(AFFIX).map((a) => `<div class="item" style="min-height:0;padding:8px"><b style="color:${AFFIX[a].col}">${AFFIX[a].name}</b><span class="muted" style="font-size:.8rem">${AFX_T[a]}</span></div>`).join("");
     const duo = SAVE.duo || {}, duos = Object.keys(BOONS).filter((k) => BOONS[k].duo).map((k) => { const b = BOONS[k]; return `<div class="item ${duo[k] ? "" : "off"}" style="min-height:0;padding:8px"><b>${b.ic || ""} ${duo[k] ? b.name : "???"}</b><span class="muted" style="font-size:.8rem">${(b.req || []).map((q) => BOONS[q].name).join(" + ")}${duo[k] ? " → " + b.desc.replace(/^\[조합\][^→]*→\s*/, "") : ""}</span></div>`; }).join("");
     const extra = `<h3 style="margin-top:18px">일반 요괴 <span class="muted">${Object.keys(ENEMIES).filter((k) => mk[k]).length}/${Object.keys(ENEMIES).length}</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${mobs}</div>
@@ -708,6 +709,7 @@ const UI = {
   // ----- 메인 메뉴 -----
   menu() { if (typeof rankPend === "function") rankPend(); try { if (typeof FR !== "undefined" && SAVE && (Object.keys(SAVE.friends || {}).length || Object.keys(SAVE.freq || {}).length)) FR.on(); } catch (e) { } if (!G && typeof unBitmap === "function" && WARMED.size) { for (const k of [...WARMED]) unBitmap(k); WARM_P = null; } // 11-21 메인으로 오면 지난 판에 풀어 둔 그림을 내려놓음(폰 메모리)
     if (window._rndOrig) { Math.random = window._rndOrig; window._rndOrig = null; }
+    { const lg = document.getElementById("login"); if (lg && !lg.hidden && lg.offsetParent !== null && typeof inkGo === "function") inkGo(() => {}); } // 12-02 로그인 → 메인 먹 번짐
     G = null; $("#hud").hidden = true; UI.closeModal(); music("menu"); if (typeof analyticsInit === "function") analyticsInit(); // 11-19 메인 화면부터 통계
     const cur = CHAR[SAVE.sel] && SAVE.chars[SAVE.sel] ? SAVE.sel : "musa"; SAVE.sel = cur;
     const mc = unclaimed();
@@ -715,8 +717,9 @@ const UI = {
     const st = SAVE.stats || {}, dev = ACCOUNT === DEV_ID, f1 = dev || (SAVE.story.maxFloor || 1) >= 2 || (st.bosses || 0) >= 1, r1 = dev || (st.rooms || 0) >= 5, f2 = dev || (SAVE.story.maxFloor || 1) >= 3;
     const GATE = { endless: f1 ? "" : "스토리 1장 보스를 쓰러뜨리면 열려요", raid: f2 ? "" : "스토리 2장 보스를 쓰러뜨리면 열려요", duel: f1 ? "" : "스토리 1장 보스를 쓰러뜨리면 열려요",
       multi: f1 ? "" : "스토리 1장 보스를 쓰러뜨리면 열려요", gacha: r1 ? "" : "스토리에서 방 5개를 정리하면 열려요", bag: r1 ? "" : "스토리에서 방 5개를 정리하면 열려요", skills: r1 ? "" : "스토리에서 방 5개를 정리하면 열려요" };
+    for (const k of ["bestiary", "altar", "missions", "season"]) GATE[k] = gateMsg(k); if (SAVE.gateGrand) for (const k of ["gacha", "bag", "skills"]) GATE[k] = ""; // 12-02 차례 해금
     const opened = Object.keys(GATE).filter((k) => !GATE[k]); SAVE.gateSeen = SAVE.gateSeen || {}; const fresh = opened.filter((k) => !SAVE.gateSeen[k]);
-    if (fresh.length && Object.keys(SAVE.gateSeen).length) setTimeout(() => UI.toast("🔓 새로 열렸어요: " + fresh.map((k) => ({ endless: "무한의 방", raid: "보스 레이드", duel: "1대1 대전", multi: "함께하기", gacha: "뽑기", bag: "보물·펫", skills: "스킬 장착" })[k]).join(", "), 4000), 600);
+    if (fresh.length && Object.keys(SAVE.gateSeen).length) setTimeout(() => UI.toast("🔓 새로 열렸어요: " + fresh.map((k) => ({ endless: "무한의 방", raid: "보스 레이드", duel: "1대1 대전", multi: "함께하기", gacha: "뽑기", bag: "보물·펫", skills: "스킬 장착", bestiary: "도감", altar: "혼불 제단", missions: "임무", season: "토벌 시즌" })[k]).join(", "), 4000), 600);
     for (const k of opened) SAVE.gateSeen[k] = 1; if (!Object.keys(SAVE.gateSeen).length) SAVE.gateSeen._ = 1;
     const modeRow = (m, t, d, extra) => `<button class="mode" data-m="${m}"${extra || ""}><div class="img" style="background-image:url(${imgSrc(ASSETS.img["ui_mode_" + m + "_" + heroSex(SAVE.sel)] ? "ui_mode_" + m + "_" + heroSex(SAVE.sel) : "ui_mode_" + m)})"></div><b>${t}</b><span>${d}</span></button>`;
     const dock = (k, ic, t, badge) => `<button class="sub" data-s="${k}"><span class="ic">${uiIc(ic, "")}</span><span class="dl">${t}</span>${badge || ""}</button>`;
@@ -742,6 +745,7 @@ const UI = {
           ${UI.bountyCard()}
         </div>
       </div>
+      <button class="lobbyhero" id="lobbyhero" aria-label="영웅"><img src="${imgSrc("spr_" + charArt(cur, 0)) || imgSrc("spr_" + cur) || ""}" alt=""><i class="lhb" id="lhb"></i></button>
       <nav class="dock">
         ${dock("chars", "chars", "영웅", `<em>${Object.keys(SAVE.chars).length}</em>`)}${dock("skills", "skills", "스킬")}${dock("gacha", "gacha", "뽑기", freeToday() ? "<em class=\"free\">무료</em>" : "")}${dock("bag", "bag", "소지품")}
         ${dock("altar", "altar", "혼불 제단", altarDot)}${dock("season", "season", "토벌 시즌", typeof seasonUnclaimed === "function" && seasonUnclaimed() ? '<i class="dot"></i>' : "")}${dock("missions", "missions", "임무", mc ? '<i class="dot"></i>' : "")}${dock("bestiary", "book", "도감")}
@@ -755,6 +759,7 @@ const UI = {
     if (matchMedia("(hover: hover)").matches) document.querySelectorAll(".mode").forEach((b) => {
       b.onpointermove = (e) => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; b.style.transform = `perspective(700px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateY(-3px)`; b.style.setProperty("--mx", (x + 0.5) * 100 + "%"); b.style.setProperty("--my", (y + 0.5) * 100 + "%"); };
       b.onpointerleave = () => { b.style.transform = ""; }; });
+    if ($("#lobbyhero")) { const lh = $("#lobbyhero"), im = lh.querySelector("img"); if (!im.getAttribute("src")) lh.remove(); else lh.onclick = () => { const L = (typeof HERO_LINES !== "undefined" && HERO_LINES[cur]) || ["…"], b = $("#lhb"); b.textContent = L[(lh._i = ((lh._i || 0) + 1) % L.length)]; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); lh.classList.remove("hop"); void lh.offsetWidth; lh.classList.add("hop"); woodClack(); }; lobbyHeroFit(); } // 12-02 로비 영웅
     if ($("#dailyb")) $("#dailyb").onclick = () => dailyStart();
     if ($("#storeb")) $("#storeb").onclick = () => storeClaim();
     if ($("#resume")) $("#resume").onclick = () => { const R = SAVE.resume; UI.startRun({ mode: "story", char: R.char, floor: R.floor, diff: R.diff, resume: R }); };
@@ -762,7 +767,7 @@ const UI = {
     const isNew = (SAVE.stats.rooms || 0) < 3 && ACCOUNT !== DEV_ID;
     dayOpen();
     if (window.YogoApp && YogoApp.review && !SAVE.reviewAsked && (SAVE.stats.storyClear || 0) >= 1) setTimeout(() => { if (!G && !UI.modalOpen() && !SAVE.reviewAsked) { SAVE.reviewAsked = Date.now(); saveGame(); track("review_ask"); try { YogoApp.review(); } catch (e) { } } }, 1800); // 11-19 사용자: 별점은 처음 게임(스토리)을 완전히 끝낸 뒤 메뉴로 돌아왔을 때 한 번만 — 판 중간에 뜨면 방해 // 11-19 첫 판 전에는 안내창을 미루고 바로 놀게 (첫 세션 길이가 다음 날 잔존율을 좌우)
-    if (!isNew && SAVE.daily && SAVE.daily.day !== new Date(NOW()).toDateString()) setTimeout(() => { if (!G && !UI.modalOpen()) UI.daily(); }, 500);
+    if (!isNew && SAVE.daily && SAVE.daily.day !== new Date(NOW()).toDateString()) { const tryDaily = (n) => setTimeout(() => { if (document.getElementById("boot") && n < 20) return tryDaily(n + 1); if (!G && !UI.modalOpen()) UI.daily(); }, 500); tryDaily(0); } // 12-02 시작 로고와 겹침 방지
     if (SAVE.bounty && !isNew) setTimeout(() => { if (!G) UI.tip("bounty"); }, 1200);
     if ((SAVE.soul || 0) >= 20) setTimeout(() => { if (!G) UI.tip("altar"); }, 2600); // 11-18 첫 혼불
     if (ASSETS.packs) setTimeout(() => { if (!SAVE) return; needPack(charPack(SAVE.sel), LATER); needPack("mob3d", LATER); needPack("f1", LATER); needPack("g", LATER); if (!/autotest/.test(location.hash) && !APP_BUNDLED) { if (!ls.get("ygr_dl")) { if (!G && !UI.modalOpen() && (SAVE.stats.rooms || 0) >= 10) UI.dlAsk(); } else if (ls.get("ygr_dl") === "all") dlAll(); } }, 1500);
@@ -772,7 +777,7 @@ const UI = {
     if ($("#pcinst")) $("#pcinst").onclick = installPc;
     $("#noticeb").onclick = () => UI.notice();
     if ($("#mailb")) $("#mailb").onclick = () => uiMailbox();
-    if (typeof ADS !== "undefined" && (ADS.can("bless") || ADS.active())) { const hb = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const el = document.createElement("button"); el.className = "adbless"; el.innerHTML = ADS.active() ? `<b>등불 축복</b> 혼불 ×${ADS.soulMul} · ${ADS.leftMin()}분 남음` : `<b>등불 축복 받기</b> ${SAVE.noAds ? "" : "광고 보고 "}${ADS.buffMin}분 혼불 ×${ADS.soulMul} <small>· 오늘 ${ADS.left("bless")}번</small>`; el.disabled = ADS.active(); el.onclick = () => ADS.show("bless", (ok) => { if (ok) { ADS.grant(); UI.toast(`등불 축복 — ${ADS.buffMin}분 동안 혼불 ×${ADS.soulMul}`, 2600); UI.menu(); } }); if (hb) hb.prepend(el); }
+    if (typeof ADS !== "undefined" && (ADS.can("bless") || ADS.active())) { const hb = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const el = document.createElement("button"); el.className = "adbless"; el.innerHTML = ADS.active() ? `<b>등불 축복</b> 혼불 ×${ADS.soulMul} · ${ADS.leftMin()}분 남음` : `<b>등불 축복 받기</b> ${SAVE.noAds ? "" : "광고 보고 "}${ADS.buffMin}분 혼불 ×${ADS.soulMul} <small>· 오늘 ${ADS.left("bless")}번</small>`; el.disabled = ADS.active(); el.onclick = () => ADS.show("bless", (ok) => { if (ok) { ADS.grant(); UI.toast(`등불 축복: ${ADS.buffMin}분 동안 혼불 ×${ADS.soulMul}`, 2600); UI.menu(); } }); if (hb) hb.prepend(el); }
     if (iapOn()) { const hb2 = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const sb = document.createElement("button"); sb.className = "adbless iapb"; sb.innerHTML = "<b>등불 상점</b> 코인·꾸밈·편의 상품"; sb.onclick = () => UI.cashShop(); if (hb2) hb2.prepend(sb); } // 11-22 유료 상품(정식 출시 때만)
     if (!UI._noticeAuto && noticeAutoOk()) { UI._noticeAuto = 1; let n = 0; const tryN = () => { if (G) return; if (UI.modalOpen() || document.querySelector("#tutor, #langpick")) { if (++n < 60) setTimeout(tryN, 700); return; } UI.notice(true); }; setTimeout(tryN, 700); } // 출석 등 다른 창을 닫으면 이어서
     $("#logout").onclick = () => { saveGame(); CLOUD.push(true); CLOUD.off(); ls.set("ygr_auto", ""); ACCOUNT = null; SAVE = null; music(null); $("#bgm").pause(); UI.login(); };
@@ -868,7 +873,9 @@ const UI = {
   },
 
   // ----- 스킬 장착 -----
-  skills(opt) { opt = opt || {};
+  skills(opt) {
+    // 12-02 Gemini 8차: 설명 속 수치(160%·2초·6명)를 금색으로 — 한눈에 읽히게
+    const hiNum = (t) => String(t).replace(/(\d+(?:\.\d+)?(?:%|초|명|배|칸)?)/g, '<b class="hn">$1</b>'); opt = opt || {};
     const owned = Object.keys(SAVE.chars);
     const cid = opt.char && SAVE.chars[opt.char] ? opt.char : SAVE.sel;
     const c = CHAR[cid], eq = SAVE.skillEquip[cid] || (SAVE.skillEquip[cid] = {});
@@ -877,7 +884,7 @@ const UI = {
       const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SAVE.skills[k] && (!SKILLS[k].owner || SKILLS[k].owner === cid));
       list.sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
       const base = c.sk[i];
-      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">Lv.${lv}</span>` : '<span class="muted">기본</span>'}</div><div class="muted">${sd.desc} · ${sd.cd}초</div></button>`;
+      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">Lv.${lv}</span>` : '<span class="muted">기본</span>'}</div><div class="muted">${hiNum(sd.desc)} · <b class="hn">${sd.cd}초</b></div></button>`;
       return `<div class="card"><h3>${{ Q: "1번", W: "2번", E: "3번", R: "4번" }[s]} 칸 ${s === "R" ? "· 궁극기" : ""}</h3><div style="display:flex;flex-direction:column;gap:6px">${row("", base, !eq[s])}${list.map((k) => row(k, SKILLS[k], eq[s] === k, SAVE.skills[k])).join("")}</div>
         ${list.length ? "" : '<p class="muted">뽑기에서 이 칸 스킬을 뽑으면 여기에 나와요</p>'}</div>`;
     }).join("");
@@ -896,7 +903,7 @@ const UI = {
     const gcnt = (k) => { if (k === "char") { const hs = CHARS.filter((c) => c.unlock.type === "gacha"); return [hs.filter((c) => SAVE.chars[c.id]).length, hs.length]; } if (k === "skill") return [SKILL_KEYS.filter((x) => SAVE.skills[x]).length, SKILL_KEYS.length];
       const T = { art: [ARTIFACTS, "arts"], pet: [PETS, "pets"], title: [TITLES, "titles"] }[k], pool = gachaPool(T[0]); return [pool.filter((x) => SAVE[T[1]][x]).length, pool.length]; };
     const cntPill = (k) => { const [a, b] = gcnt(k); return `<div class="gcount"><b>${a}</b><span>/ ${b}</span><small>${a >= b ? "모두 모았어요!" : "남은 " + (b - a) + "개"}</small></div>`; };
-    const tabs = [["char", "🧑 영웅"], ["skill", "📜 스킬"], ["art", "🔮 보물"], ["pet", "🐾 펫"], ["title", "🏷️ 칭호"]].map(([k, n]) => { const [a, b] = gcnt(k); return `<button class="tab ${k === tab ? "on" : ""}" data-t="${k}">${n} <small>${a}/${b}</small></button>`; }).join("");
+    const tabs = [["char", "🧑 영웅"], ["skill", "📜 스킬"], ["art", "🔮 보물"], ["pet", "🐾 펫"], ["title", "🏷️ 칭호"]].map(([k, n]) => { const [a, b] = gcnt(k), lk = gateMsg("g_" + k); return lk ? `<button class="tab lock" data-lk="${esc(lk)}">${n} <small>잠김</small></button>` : `<button class="tab ${k === tab ? "on" : ""}" data-t="${k}">${n} <small>${a}/${b}</small></button>`; }).join("");
     let body = "";
     const pctRow = (rates) => Object.entries(rates).sort((a, b) => b[0] - a[0]).map(([r, p]) => `<span class="pill" style="border-color:${RARITY[r].col}"><b style="color:${RARITY[r].col}">${RARITY[r].name}</b> ${(p * 100).toFixed(1)}%</span>`).join("");
     if (tab === "char") {
@@ -908,7 +915,7 @@ const UI = {
     } else if (tab === "skill") {
       const st = ["Q", "W", "E", "R"].map((s) => `<button class="tab ${s === slot ? "on" : ""}" data-sl="${s}">${{ Q: "1", W: "2", E: "3", R: "4" }[s]}번 칸${s === "R" ? " (궁극기)" : ""}</button>`).join("");
       const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot).sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
-      body = `<div class="banner"><h3>📜 스킬 뽑기 — ${{ Q: "1", W: "2", E: "3", R: "4" }[slot]}번 칸</h3>${cntPill("skill")}
+      body = `<div class="banner"><h3>📜 스킬 뽑기: ${{ Q: "1", W: "2", E: "3", R: "4" }[slot]}번 칸</h3>${cntPill("skill")}
         <div class="tabs">${st}</div>
         <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${list.map((k) => { const s = SKILLS[k]; return gCard(`<div class="kb" style="background-image:url(${imgSrc("gs_" + k)})"></div><i class="shine"></i>`, `<b style="color:${SK_GRADE[s.grade].col}">${skName(s.grade, 1)}</b>`, s.name, (s.owner ? CHAR[s.owner].name + " 고유" : "공용") + (SAVE.skills[k] ? " · Lv." + SAVE.skills[k] : ""), !!SAVE.skills[k], s.desc); }).join("")}</div>
         <div class="rates">${SK_GRADES.slice().reverse().map((g) => `<span class="pill" style="border-color:${SK_GRADE[g].col}"><b style="color:${SK_GRADE[g].col}">${skName(g, 1)}</b> ${(SK_GRADE[g].p * 100).toFixed(1)}%</span>`).join("")}</div>
@@ -924,7 +931,7 @@ const UI = {
     }
     UI.frame("뽑기", `<div class="tabs">${tabs}</div>${body}<p class="muted" style="margin-top:14px">🪙 코인: 원정 성적 · 요괴·상자·보스 · 임무 · 출석 · <a href="#" id="probl" style="color:var(--gold2)">🎲 확률 보기</a></p>`);
     if ($("#probl")) $("#probl").onclick = (e) => { e.preventDefault(); UI.info("prob", () => UI.open("gacha", opt)); };
-    document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.gacha({ tab: b.dataset.t, slot })));
+    document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.gacha({ tab: b.dataset.t, slot }))); document.querySelectorAll(".tab[data-lk]").forEach((b) => (b.onclick = () => UI.toast(b.dataset.lk, 2500))); // 12-02 잠긴 탭
     document.querySelectorAll("[data-sl]").forEach((b) => (b.onclick = () => UI.gacha({ tab: "skill", slot: b.dataset.sl })));
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => doPull(tab === "skill" ? "skill" : tab, +b.dataset.p, slot)));
     document.querySelectorAll(".row").forEach((rw) => { if (freeToday() && rw.querySelector('[data-p="1"]') && !rw.querySelector(".freeb")) { const fb = document.createElement("button"); fb.className = "btn freeb"; fb.innerHTML = "오늘 무료 1회"; fb.onclick = () => doPull(tab === "skill" ? "skill" : tab, 1, slot, false, true); rw.prepend(fb); }
@@ -1071,14 +1078,14 @@ const UI = {
     if ($("#guide")) $("#guide").onchange = (e) => { s.guide = e.target.checked; saveGame(); };
     notifSetBind(s);
     if ($("#telebold")) $("#telebold").onchange = (e) => { s.teleBold = e.target.checked; saveGame(); };
-    if ($("#assist")) $("#assist").onchange = (e) => { s.assist = e.target.checked; saveGame(); UI.toast(s.assist ? "도움 모드 켬 — 쓰러질수록 조금씩 단단해져요" : "도움 모드 끔", 2500); };
+    if ($("#assist")) $("#assist").onchange = (e) => { s.assist = e.target.checked; saveGame(); UI.toast(s.assist ? "도움 모드 켬: 쓰러질수록 조금씩 단단해져요" : "도움 모드 끔", 2500); };
     if ($("#autoatk")) $("#autoatk").onchange = (e) => { s.autoAtk = e.target.checked; saveGame(); };
     $("#infobtn").onclick = () => UI.info("prob"); if ($("#instabtn")) $("#instabtn").onclick = () => openExt(SNS.insta); if ($("#adpriv")) $("#adpriv").onclick = () => { try { YogoApp.adPrivacy(); } catch (e) { } };
     $("#fbbtn").onclick = () => UI.feedback();
     if ($("#glink")) $("#glink").onclick = async () => { const b = $("#glink"); b.disabled = true; const r = await googleLink(); if ($("#glink")) $("#glink").disabled = false;
       if (r && r.used) { UI.modal('<h2>이미 쓰고 있는 구글 계정이에요</h2><p style="text-align:center;line-height:1.8">이 구글 계정에는 다른 진행이 저장돼 있어요.<br>그 진행으로 바꿔서 이어 할까요?<br><span class="muted">지금 하던 진행은 이 기기에 남고, 그 구글 계정과 합쳐지지는 않아요.</span></p><div class="center"><button class="btn gold" id="gsw">그 진행으로 바꾸기</button><button class="btn" id="gno">그만두기</button></div>');
         $("#gno").onclick = () => UI.closeModal(); $("#gsw").onclick = async () => { UI.closeModal(); saveGame(); try { await CLOUD.push(true); } catch (e) { } const e = await googleEnter(r.used); if (e) UI.toast(e, 3500); else afterLogin(); }; return; }
-      if (r) { UI.toast(r, 3500); return; } UI.toast("구글 계정에 연동했어요 — 이제 다른 기기에서도 이어서 해요", 4000); const c = b.closest(".card"); if (c) c.innerHTML = '<b>구글 계정에 연동됨</b><p class="muted" style="margin:4px 0">로그인 화면에서 구글 계정으로 시작을 누르면 이어서 해요.</p>'; };
+      if (r) { UI.toast(r, 3500); return; } UI.toast("구글 계정에 연동했어요. 이제 다른 기기에서도 이어서 해요", 4000); const c = b.closest(".card"); if (c) c.innerHTML = '<b>구글 계정에 연동됨</b><p class="muted" style="margin:4px 0">로그인 화면에서 구글 계정으로 시작을 누르면 이어서 해요.</p>'; };
     if ($("#gpwshow")) $("#gpwshow").onclick = () => { const e = document.querySelector(".gpw"); const hid = e.textContent.startsWith("•"); e.textContent = hid ? e.dataset.pw : "••••••"; $("#gpwshow").textContent = hid ? "가리기" : "보기"; }; // 11-21 손님 비밀번호는 기본으로 가림
     document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { if (b.dataset.lang !== I18N.lang) I18N.set(b.dataset.lang); }));
     $("#snickok").onclick = () => { const v = cleanNick($("#snick").value); if (!v) { UI.toast("닉네임을 넣어 주세요"); return; } SAVE.nick = v; saveGame(); UI.toast("닉네임: " + v); };
@@ -1163,7 +1170,7 @@ const UI = {
     let body = "";
     if (NET.role === "host") {
       const L = NET.lobby, g = L.guest, duel = L.mode === "duel";
-      body = `<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">방장 · ${MODE[L.mode]}</h3><p class="muted" style="margin:4px 0">${NET.pub ? (g ? "짝을 찾았어요 — 준비되면 출발하세요" : "같은 모드를 찾는 토벌꾼을 기다리고 있어요") : "친구에게 이 코드를 알려 주거나 아래에서 친구를 불러요"}</p></div>
+      body = `<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">방장 · ${MODE[L.mode]}</h3><p class="muted" style="margin:4px 0">${NET.pub ? (g ? "짝을 찾았어요. 준비되면 출발하세요" : "같은 모드를 찾는 토벌꾼을 기다리고 있어요") : "친구에게 이 코드를 알려 주거나 아래에서 친구를 불러요"}</p></div>
           <div style="font-family:var(--display);font-size:3rem;letter-spacing:.3em;color:var(--gold)">${NET.pub ? (g ? "" : '<span class="mpfind">짝 찾는 중</span>') : NET.peer && NET.peer.open ? NET.code : "…"}</div>
           ${L.mode === "story" ? `<div>시작 장: ${FLOORS.map((f, i) => `<button class="btn sm ${L.floor === i + 1 ? "gold" : ""}" data-f="${i + 1}" ${i + 1 > SAVE.story.maxFloor ? "disabled" : ""}>${i + 1}장</button>`).join(" ")}</div>` : ""}
           ${L.mode === "story" || L.mode === "endless" ? `<div>난이도: ${(L.mode === "story" ? ["easy", "normal", "hard", "hell"] : ["easy", "normal", ...(SAVE.endlessHard ? ["hard"] : []), ...(SAVE.endlessHell ? ["hell"] : [])]).map((k) => `<button class="btn sm ${(L.diff || "normal") === k ? "gold" : ""}" data-md="${k}" style="color:${DIFF[k].col}">${DIFF[k].name}</button>`).join(" ")} <span class="muted" style="font-size:.78rem">보상 ×${DIFF[L.diff || "normal"].rw}</span></div>` : ""}
@@ -1190,7 +1197,7 @@ const UI = {
     UI.frame("함께하기", body, back);
     const refresh = (st) => { if (st === "fail") { NET.leave(); } if ($("#screens .screen") && !G) UI.multi(); };
     document.querySelectorAll("[data-host]").forEach((b) => (b.onclick = () => { if (UI._mpPub) NET.quick(b.dataset.host, refresh); else NET.host(b.dataset.host, refresh); UI.multi(); }));
-    if ($("#mpsw")) { const sw = () => { document.querySelectorAll("#mpsw button").forEach((x) => x.classList.toggle("on", (x.dataset.pw === "pub") === !!UI._mpPub)); $("#mpswt").textContent = UI._mpPub ? "모드를 고르면 같은 모드를 찾는 토벌꾼과 이어 줘요" : "모드를 고르면 방 코드가 나와요 — 코드를 알려 주거나 친구를 불러요"; }; document.querySelectorAll("#mpsw button").forEach((x) => (x.onclick = () => { UI._mpPub = x.dataset.pw === "pub"; sw(); })); sw(); }
+    if ($("#mpsw")) { const sw = () => { document.querySelectorAll("#mpsw button").forEach((x) => x.classList.toggle("on", (x.dataset.pw === "pub") === !!UI._mpPub)); $("#mpswt").textContent = UI._mpPub ? "모드를 고르면 같은 모드를 찾는 토벌꾼과 이어 줘요" : "모드를 고르면 방 코드가 나와요. 코드를 알려 주거나 친구를 불러요"; }; document.querySelectorAll("#mpsw button").forEach((x) => (x.onclick = () => { UI._mpPub = x.dataset.pw === "pub"; sw(); })); sw(); }
     if ($("#mfr")) $("#mfr").onclick = () => UI.friends();
     document.querySelectorAll("[data-finv]").forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await FR.inviteTo(x.dataset.finv); UI.toast(r.replace(/^ok:/, ""), 3200); x.disabled = false; }));
     document.querySelectorAll("[data-fadd]").forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await FR.request(x.dataset.fadd); UI.toast(r.replace(/^ok:/, ""), 3200); if (/^ok:/.test(r)) x.remove(); else x.disabled = false; }));
@@ -1204,7 +1211,7 @@ const UI = {
   guestLevelUp(opts, lvl) {
     if (!opts || !opts.length) return;
     if (UI.modalOpen()) { setTimeout(() => UI.guestLevelUp(opts, lvl), 600); return; }
-    UI.modal(`<h2>레벨 업! Lv.${lvl}</h2><p class="muted" style="text-align:center">강화를 하나 골라요${IS_TOUCH ? "" : ` (1~${opts.length} 키)`} — 게임은 계속 진행돼요</p><div class="picks">${opts.map((k, i) => { const b = BOONS[k]; return `<button class="pk" data-k="${k}" style="border-color:${RARITY[b.rar].col}"><div class="ico">${abIc("bn_" + k, b.ic, 72)}</div><b style="color:${RARITY[b.rar].col}">${b.name}</b>${(() => { const n = ((G.p && G.p.boons) || []).filter((x) => x === k).length; return n ? `<div class="muted"><b style="color:#a9ca95">Lv.${n} → Lv.${n + 1}</b></div>` + boonChange(k, n) : `<p>${b.desc}</p>`; })()}<span class="kbd">${i + 1}</span></button>`; }).join("")}</div>`);
+    UI.modal(`<h2>레벨 업! Lv.${lvl}</h2><p class="muted" style="text-align:center">강화를 하나 골라요${IS_TOUCH ? "" : ` (1~${opts.length} 키)`}. 게임은 계속 진행돼요</p><div class="picks">${opts.map((k, i) => { const b = BOONS[k]; return `<button class="pk" data-k="${k}" style="border-color:${RARITY[b.rar].col}"><div class="ico">${abIc("bn_" + k, b.ic, 72)}</div><b style="color:${RARITY[b.rar].col}">${b.name}</b>${(() => { const n = ((G.p && G.p.boons) || []).filter((x) => x === k).length; return n ? `<div class="muted"><b style="color:#a9ca95">Lv.${n} → Lv.${n + 1}</b></div>` + boonChange(k, n) : `<p>${b.desc}</p>`; })()}<span class="kbd">${i + 1}</span></button>`; }).join("")}</div>`);
     const armT = UI.arm();
     const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); NET.send({ t: "boon", k }); if (G && G.p) (G.p.boons = G.p.boons || []).push(k); UI.closeModal(); };
     const kh = (e) => { const i = ["Digit1", "Digit2", "Digit3"].indexOf(e.code); if (i >= 0 && opts[i]) choose(opts[i]); };
@@ -1213,10 +1220,10 @@ const UI = {
   },
 
   // ----- 원정 중 -----
-  onRunStart() { $("#screens").innerHTML = ""; $("#hud").hidden = false; UI.buildHud(); { const hl = G && G.p && HERO_LINES[G.p.id]; if (hl && !(G.opt && G.opt.multi)) setTimeout(() => { if (G && G.p && !G.over) addText(G.p.x, G.p.y - 110, hl[1], "#f3e3c0", 20); }, 1600); } if (!SAVE.tutorial && !G.opt.multi) { if (G.mode === "story" || G.mode === "endless") coachStart(); else setTimeout(() => UI.tutorial(), 600); } else if (wishOk()) setTimeout(() => { if (G && !G.over && !UI.modalOpen()) UI.wish(); }, 900); },
+  onRunStart() { $("#screens").innerHTML = ""; $("#hud").hidden = false; UI.buildHud(); /* 12-02 효과 예열(prewarmFx)은 시험해 보니 끊김이 늘어 끔 — 그림을 한꺼번에 풀면 메모리·GPU 부담 */ { const hl = G && G.p && HERO_LINES[G.p.id]; if (hl && !(G.opt && G.opt.multi)) setTimeout(() => { if (G && G.p && !G.over) addText(G.p.x, G.p.y - 110, hl[1], "#f3e3c0", 20); }, 1600); } if (!SAVE.tutorial && !G.opt.multi) { if (G.mode === "story" || G.mode === "endless") coachStart(); else setTimeout(() => UI.tutorial(), 600); } else if (wishOk()) setTimeout(() => { if (G && !G.over && !UI.modalOpen()) UI.wish(); }, 900); },
   tutorial() {
     if (!G || UI.modalOpen()) return; G.paused = true; const K = keyMap();
-    if (IS_TOUCH) { UI.modal(`<h2>🏮 첫 원정 안내</h2><div style="max-width:600px;margin:0 auto;line-height:1.9"><p>🕹️ <b>왼쪽 아래 원</b>을 끌어 이동 · <b>오른쪽 큰 버튼</b>을 누르고 있으면 기본 공격 (가까운 요괴를 알아서 조준)</p><p>작은 버튼 <b>1~4</b> 스킬 · <b>💨</b> 구르기(잠깐 무적) · 오른쪽 위 <b>⏸</b> 멈춤 · 설정에서 <b>자동 공격</b>을 켜면 공격 버튼을 안 눌러도 돼요</p><p>요괴를 모두 잡으면 문이 열려요. 문 안으로 걸어가면 다음 방. <b style="color:#ff4d4d">붉은 영역</b>은 곧 공격이 떨어지는 자리예요.</p><p>레벨이 오르면 강화 하나를 골라요.</p></div><div class="center"><button class="btn gold" id="tutok">시작하기</button></div>`); $("#tutok").onclick = () => { SAVE.tutorial = true; track("tutorial_done"); saveGame(); UI.closeModal(); if (G) G.paused = false; }; return; } // 11-19 휴대폰은 터치 조작 안내
+    if (IS_TOUCH) { UI.modal(`<h2>첫 원정 안내</h2><div style="max-width:600px;margin:0 auto;line-height:1.9"><p><b>왼쪽 아래 원</b>을 끌어 이동 · <b>오른쪽 큰 버튼</b>을 누르고 있으면 기본 공격 (가까운 요괴를 알아서 조준)</p><p>작은 버튼 <b>1~4</b> 스킬 · <b>구르기</b> 버튼(잠깐 무적) · 오른쪽 위 <b>멈춤</b> 버튼 · 설정에서 <b>자동 공격</b>을 켜면 공격 버튼을 안 눌러도 돼요</p><p>요괴를 모두 잡으면 문이 열려요. 문 안으로 걸어가면 다음 방. <b style="color:#ff4d4d">붉은 영역</b>은 곧 공격이 떨어지는 자리예요.</p><p>레벨이 오르면 강화 하나를 골라요.</p></div><div class="center"><button class="btn gold" id="tutok">시작하기</button></div>`); $("#tutok").onclick = () => { SAVE.tutorial = true; track("tutorial_done"); saveGame(); UI.closeModal(); if (G) G.paused = false; }; return; } // 11-19 휴대폰은 터치 조작 안내
     UI.modal(`<h2>🏮 첫 원정 안내</h2><div style="max-width:560px;margin:0 auto;line-height:1.9">
       <p>이동 <span class="kbd">${["up", "left", "down", "right"].map((x) => keyLabel(K[x])).join("")}</span> · 기본 공격 <span class="kbd">${keyLabel(K.atk)}</span> 또는 <span class="kbd">${keyLabel(K.atk2)}</span> (마우스 쪽으로)</p>
       <p>스킬 <span class="kbd">${keyLabel(K.s1)}</span><span class="kbd">${keyLabel(K.s2)}</span><span class="kbd">${keyLabel(K.s3)}</span> · 궁극기 <span class="kbd">${keyLabel(K.s4)}</span> · 액티브 <span class="kbd">${keyLabel(K.act)}</span> · 멈춤 <span class="kbd">${keyLabel(K.pause)}</span></p>
@@ -1237,7 +1244,7 @@ const UI = {
     const big = D.streak % 7 === 0, coin = big ? 6 : 2;
     SAVE.coins += coin; saveGame();
     UI.modal(`<h2>📅 출석 ${D.streak}일째</h2><div class="center" style="gap:8px;flex-wrap:wrap">${Array.from({ length: 7 }, (_, i) => { const n = Math.floor((D.streak - 1) / 7) * 7 + i + 1, done = n <= D.streak; return `<div class="pill" style="${done ? "border-color:var(--gold);color:var(--gold2)" : ""}">${n}일 ${done ? "✓" : n % 7 === 0 ? "🎁" : ""}</div>`; }).join("")}</div>
-      <p style="text-align:center;font-size:1.2rem">${curIc("coin")} 코인 +${coin}${big ? " — 7일 연속 보너스!" : ""}</p><p class="muted" style="text-align:center">매일 들어오면 받아요. 7일 연속이면 큰 보상</p><div class="center"><button class="btn gold" id="dok">받기</button></div>`);
+      <p style="text-align:center;font-size:1.2rem">${curIc("coin")} 코인 +${coin}${big ? ": 7일 연속 보너스!" : ""}</p><p class="muted" style="text-align:center">매일 들어오면 받아요. 7일 연속이면 큰 보상</p><div class="center"><button class="btn gold" id="dok">받기</button></div>`);
     $("#dok").onclick = () => { UI.closeModal(); UI.menu(); };
   },
   buildHud() {
@@ -1249,8 +1256,8 @@ const UI = {
       <div class="hp-box" id="fbox" hidden style="top:86px;min-width:260px;border-color:#a9ca95"><div class="face" id="fface" style="width:44px;height:44px"></div><div class="meta"><div class="nm" id="fnm"></div><div class="bar" style="height:10px"><s id="fsh"></s><i id="fhp" style="background:linear-gradient(#cbdfbf,#618d47)"></i></div></div></div>
       <div class="boonlist" id="boons"></div>
       <div class="stage" id="hstage"></div><div class="bossbar" id="hboss" hidden><div id="hbn"></div><div class="bar"><b class="lag" id="hbhpl"></b><i id="hbhp"></i><span class="rage50" title="50% 아래로 내려가면 분노">분노</span></div></div>
-      <div class="tr"><canvas id="mini" width="340" height="240"></canvas><div class="hudbtns"><span class="pill coin">${curIc("coin")} <b id="hc"></b></span><span class="pill" title="엽전 — 원정 중 상점에서 써요">${curIc("yeop")} 엽전 <b id="hg"></b></span><button class="btn sm" id="hp" title="${IS_TOUCH ? "멈춤 · 소리" : "멈춤 · 소리 · 키 설정 (Esc)"}">${uiIc("pause", "⏸")}</button></div></div>
-      ${touch ? `<div class="joyz" id="joyz"></div><div class="joy" id="joy" style="--jw:${imgSrc("fx_ward") ? `url(${imgSrc("fx_ward")})` : "none"}"><i></i></div><div class="touch">${slot("A", "액티브")}${slot("D", "구르기")}${slot("Q", "1")}${slot("W", "2")}<div class="sk atk" data-s="B">${ASSETS.img["sk_" + G.p.id + "_b"] ? `<img src="${ASSETS.img["sk_" + G.p.id + "_b"]}" alt="">` : ""}</div>${slot("E", "3")}${slot("R", "4")}</div>`
+      <div class="tr"><canvas id="mini" width="340" height="240"></canvas><div class="hudbtns"><span class="pill coin">${curIc("coin")} <b id="hc"></b></span><span class="pill" title="엽전: 원정 중 상점에서 써요">${curIc("yeop")} 엽전 <b id="hg"></b></span><button class="btn sm" id="hp" title="${IS_TOUCH ? "멈춤 · 소리" : "멈춤 · 소리 · 키 설정 (Esc)"}">${uiIc("pause", "⏸")}</button></div></div>
+      ${touch ? `<div class="joyz" id="joyz"></div><div class="joy" id="joy" style="--jw:${imgSrc("fx_ward") ? `url(${imgSrc("fx_ward")})` : "none"};--je:${imgSrc("ui_joy_enso") ? `url(${imgSrc("ui_joy_enso")})` : "none"}"><i></i></div><div class="touch">${slot("A", "액티브")}${slot("D", "구르기")}${slot("Q", "1")}${slot("W", "2")}<div class="sk atk" data-s="B">${ASSETS.img["sk_" + G.p.id + "_b"] ? `<img src="${ASSETS.img["sk_" + G.p.id + "_b"]}" alt="">` : ""}</div>${slot("E", "3")}${slot("R", "4")}</div>`
         : (() => { const K = keyMap(); return `<div class="skills"><div class="sk basic" data-s="B"><span class="key${String(keyLabel(K.atk)).length > 2 ? " long" : ""}">${keyLabel(K.atk)}</span>${abIc("sk_" + G.p.id + "_b", "⚔️", 46)}</div>${slot("D", keyLabel(K.dodge))}${slot("A", keyLabel(K.act))}${slot("Q", keyLabel(K.s1))}${slot("W", keyLabel(K.s2))}${slot("E", keyLabel(K.s3))}${slot("R", keyLabel(K.s4))}</div>`; })()}
       <div class="tip" id="tip" hidden></div>`;
     $("#hp").onclick = () => UI.togglePause();
@@ -1267,8 +1274,8 @@ const UI = {
       const jz = $("#joyz"); // 11-26 엄지가 닿은 곳으로 패드를 옮김(급할 때 고정 패드를 놓치는 문제 — 모바일 액션 게임 공통 방식). 손을 떼면 제자리
       if (jz) { const hud = $("#hud"); joy.style.pointerEvents = "none";
         jz.onpointerdown = (e) => { id = e.pointerId; try { jz.setPointerCapture(id); } catch (x) { } input.touch = true; const hr = hud.getBoundingClientRect(), k = hr.width / (hud.offsetWidth || hr.width) || 1, r = joy.getBoundingClientRect();
-          joy.style.left = Math.max(0, (e.clientX - hr.left - r.width / 2) / k) + "px"; joy.style.bottom = Math.max(0, (hr.bottom - e.clientY - r.height / 2) / k) + "px"; setV(e); e.preventDefault(); };
-        jz.onpointermove = joy.onpointermove; jz.onpointerup = jz.onpointercancel = joy.onpointerup; }
+          joy.style.left = Math.max(0, (e.clientX - hr.left - r.width / 2) / k) + "px"; joy.style.bottom = Math.max(0, (hr.bottom - e.clientY - r.height / 2) / k) + "px"; joy.classList.add("on"); setV(e); e.preventDefault(); };
+        jz.onpointermove = joy.onpointermove; jz.onpointerup = jz.onpointercancel = (e) => { joy.classList.remove("on"); joy.onpointerup(e); }; }
     }
 
     document.querySelectorAll("#hud .sk").forEach((el) => {
@@ -1310,7 +1317,7 @@ const UI = {
     $("#hhpt").textContent = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}${p.shield > 1 ? ` (+${Math.round(p.shield)})` : ""}`;
     $("#hxp").style.width = G.mode === "duel" ? "0" : (p.exp / expNeed(p.lvl)) * 100 + "%";
     $("#hc").textContent = SAVE.coins; $("#hg").textContent = p.gold || 0;
-    const cu = G.curse ? ` · ${CURSES[G.curse].ic} ${CURSES[G.curse].name}` : "";
+    const cu = (G.curse ? ` · ${CURSES[G.curse].ic} ${CURSES[G.curse].name}` : "") + (p.oneHit > 0 ? ` · 도깨비 저주 ${p.oneHit}` : "");
     const dTag = (G.mode === "story" || G.mode === "endless") && G.opt && G.opt.diff && G.opt.diff !== "normal" ? ` · ${DIFF[G.opt.diff].name}` : "";
     const Yc = G.mode === "story" ? YOKAI_EL[(G.floor - 1) % 5] : G.mode === "endless" ? YOKAI_EL[((G.eFloor || 1) - 1) % 5] : null; const yTag = Yc ? ` · ${Yc.n} 속성` : "";
     const st = (G.mode === "practice" ? "🎯 연습장" : G.mode === "dev" ? "🛠 개발자 맵" : G.mode === "raid" ? `🐉 보스 레이드 · ${Math.min((G.raidN || 0) + 1, RAID_ORDER.length)} / ${RAID_ORDER.length}` : G.mode === "story" ? `${G.floor}장 · ${theme().name} · ${G.stage}/${STAGES_PER_FLOOR} 관문` : G.mode === "endless" ? `♾️ 무한의 방 · ${((G.eFloor || 1) - 1) % 5 + 1}층${(G.eFloor || 1) > 5 ? ` (${Math.floor(((G.eFloor || 1) - 1) / 5) + 1}회차)` : ""} ${G.eStage || 1}/${STAGES_PER_FLOOR} 관문 · ${(G.endlessN || 0) + 1}번째 방` : `⚔️ ${G.duel.round}라운드 · ${G.duel.wins[0]} : ${G.duel.wins[1]}`) + dTag + yTag + cu;
@@ -1336,17 +1343,17 @@ const UI = {
       if (icEl.dataset.k !== want) { icEl.dataset.k = want; icEl.innerHTML = key && ASSETS.img[key] ? abIc(key, ic, 58) : ic; } el.querySelector(".lv").textContent = lv;
       el.querySelector(".cdv").style.setProperty("--p", cd > 0 ? (cd / max) * 100 + "%" : "0%");
       if (cd > 0) el.dataset.cd = 1; else if (el.dataset.cd === "1") { el.dataset.cd = ""; el.classList.remove("ready"); void el.offsetWidth; el.classList.add("ready"); }
-      el.querySelector(".cdt").textContent = cd > 0.05 ? (cd < 10 ? cd.toFixed(1) : Math.ceil(cd)) : "";
+      el.querySelector(".cdt").textContent = cd > 0.05 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : ""; /* 12-02 1초 이상은 정수 */
     });
     if (UI._tipSlot) {
       const s = UI._tipSlot, tip = $("#tip"); let h = "";
       if (s === "B") h = `<b>${p.def.basic.name}</b><br>기본 공격 · ${IS_TOUCH ? "오른쪽 큰 칼 버튼 (누르고 있으면 연속, 가까운 요괴 쪽으로)" : "마우스 왼쪽 클릭 (누르고 있으면 연속, 커서 쪽으로)"}`;
       else if (s === "D") h = `<b>구르기</b><br>움직이는 방향으로 짧게 굴러 잠깐 무적 (${keyLabel(keyMap().dodge)}) · 대기 ${DODGE_CD}초`;
-      else if (s === "A") h = p.active ? `<b style="color:${ACT_TIER[ACTIVES[p.active.k].rar].col}">[${ACT_TIER[ACTIVES[p.active.k].rar].name}] ${ACTIVES[p.active.k].name}</b> Lv.${p.active.lv}${ACTIVES[p.active.k].lore ? `<br><i class="lore">${esc(ACTIVES[p.active.k].lore)}</i>` : ""}<br>${ACTIVES[p.active.k].desc}<br><span class="muted">대기 ${ACTIVES[p.active.k].cd}초 · ${keyLabel(keyMap().act)} 키</span><br>${p.actLock ? `<span style="color:#ffd27a">🔒 잠금 중 — 다른 액티브를 밟아도 바뀌지 않아요 (${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 풀기)</span>` : `<span class="muted">🔓 ${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 잠그면 다른 액티브를 밟아도 바뀌지 않아요</span>`}` : "<b>액티브 없음</b><br>보물 방·보스·상인에게서 얻어요";
+      else if (s === "A") h = p.active ? `<b style="color:${ACT_TIER[ACTIVES[p.active.k].rar].col}">[${ACT_TIER[ACTIVES[p.active.k].rar].name}] ${ACTIVES[p.active.k].name}</b> Lv.${p.active.lv}${ACTIVES[p.active.k].lore ? `<br><i class="lore">${esc(ACTIVES[p.active.k].lore)}</i>` : ""}<br>${ACTIVES[p.active.k].desc}<br><span class="muted">대기 ${ACTIVES[p.active.k].cd}초 · ${keyLabel(keyMap().act)} 키</span><br>${p.actLock ? `<span style="color:#ffd27a">🔒 잠금 중: 다른 액티브를 밟아도 바뀌지 않아요 (${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 풀기)</span>` : `<span class="muted">🔓 ${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 잠그면 다른 액티브를 밟아도 바뀌지 않아요</span>`}` : "<b>액티브 없음</b><br>보물 방·보스·상인에게서 얻어요";
       else { const sk = p.sk[s], real = (p.cdMax && p.cdMax[s]) || sk.cd * (1 - (p.cdr || 0)), base = sk.cd0 || sk.cd;
         const jobLine = sk.jobTag ? `<br><span style="color:#ffd98a">✨ 전직 변화 '${sk.jobTag}' · 위력 ×${(sk.pow || 1).toFixed(2)}${sk.cd0 && sk.cd0 !== sk.cd ? ` · 기본 대기 ${base}초 → ${+sk.cd.toFixed(1)}초` : ""}</span>` : "";
         h = `<b>${sk.name}</b>${sk.grade ? ` <span class="grade" style="background:${SK_GRADE[sk.grade].col}">${skName(sk.grade)}</span>` : ""}${sk.lore ? `<br><i class="lore">${esc(sk.lore)}</i>` : ""}<br>${sk.desc}${jobLine}<br><span class="muted">대기 ${+real.toFixed(1)}초${real < sk.cd - 0.05 ? ` (기본 ${+sk.cd.toFixed(1)}초)` : ""} · ${keyLabel(keyMap()["s" + ({ Q: 1, W: 2, E: 3, R: 4 }[s])])} 키</span>`; }
-      if (s !== "B" && isPlaceFx(slotFx(p, s))) h += `<br><span style="color:#ffd27a">📍 위치 지정 — ${IS_TOUCH ? "스킬 버튼을 끌어 자리를 고르고 떼면 시전" : "키를 누른 채 마우스로 자리를 고르고 떼면 시전 (Esc·오른쪽 클릭 취소)"}</span>`;
+      if (s !== "B" && isPlaceFx(slotFx(p, s))) h += `<br><span style="color:#ffd27a">📍 위치 지정: ${IS_TOUCH ? "스킬 버튼을 끌어 자리를 고르고 떼면 시전" : "키를 누른 채 마우스로 자리를 고르고 떼면 시전 (Esc·오른쪽 클릭 취소)"}</span>`;
       tip.innerHTML = h; tip.hidden = false;
     }
     drawMini();
@@ -1445,7 +1452,7 @@ const UI = {
     const pips = (n) => `<div class="lvpips">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : i === n ? "nx" : ""}"></i>`).join("")}</div>`;
     UI.modal(`<div class="lvhead">${UI._lvHead || `<small>기운이 차오른다</small><h2>레벨 ${G.p.lvl}</h2>`}<p>강화를 하나 고르세요 <span>1~${opts.length}</span></p></div><div class="lvcards">${opts.map((k, i) => { const b = BOONS[k], R = RARITY[b.rar], n = G.p.boons.filter((x) => x === k).length; return `<button class="pk lvc r${b.rar}${b.duo ? " duo" : ""}" data-k="${k}" style="--rc:${R.col};--d:${i * 0.07}s"><span class="lvtag">${b.duo ? "조합 · " : ""}${R.name}</span><div class="lvico"><span class="lvray"></span>${abIc("bn_" + k, b.ic, 96)}</div><b class="lvname">${b.name}</b><div class="lvsub">${n ? `Lv.${n} → <em>Lv.${n + 1}</em>` : "<em>새 강화</em>"}</div><div class="lvline"></div><div class="lvdesc">${b.lore ? `<p class="lore">${esc(b.lore)}</p>` : ""}${n ? boonChange(k, n) : `<p>${b.desc}</p>`}${typeof duoHint === "function" ? duoHint(k) : ""}</div>${pips(n)}<span class="kbd lvkey">${i + 1}</span></button>`; }).join("")}</div><div class="center lvre">${G.rerolls > 0 && !multi ? `<button class="btn" id="rrl">🧵 운명의 실 · 다시 뽑기 (${G.rerolls})</button>` : ""}${!(G.rerolls > 0) && !multi && !G.adRerolled && typeof ADS !== "undefined" && ADS.can("reroll") && ["story", "endless"].includes(G.mode) && !G.opt.daily && !NET.client ? `<button class="btn" id="rrad">${SAVE.noAds ? "" : "▶ 광고 보고 "}다시 뽑기</button>` : ""}<button class="btn sm lvskip" id="lvskip">넘기기 · 엽전 +${30 + G.p.lvl * 2}</button></div>`);
     const armT = UI.arm();
-    const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); takeBoon(G.p, k); UI.closeModal(); if (!multi) G.paused = false; };
+    const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); if (document.querySelector(".pk.sealed")) return; const card = document.querySelector(`.pk[data-k="${k}"]`); if (card) { card.classList.add("sealed"); sealThud(); setTimeout(() => { takeBoon(G.p, k); UI.closeModal(); if (!multi) G.paused = false; }, 170); return; } takeBoon(G.p, k); UI.closeModal(); if (!multi) G.paused = false; }; // 12-02 Hades 식: 낙관 찍히는 손맛(0.17초 멈칫 + 도장 소리)
     const kh = (e) => { const i = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code); if (i >= 0 && opts[i]) choose(opts[i]); };
     if ($("#lvskip")) $("#lvskip").onclick = () => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); const g = 30 + G.p.lvl * 2; G.p.gold = (G.p.gold || 0) + g; addText(G.p.x, G.p.y - 120, "넘김 · 엽전 +" + g, "#ffe08a", 20); UI.closeModal(); if (!multi) G.paused = false; };
     if ($("#rrad")) $("#rrad").onclick = () => { if (performance.now() < armT) return; ADS.show("reroll", (ok) => { if (!ok || !G) return; G.adRerolled = 1; window.removeEventListener("keydown", kh); UI.closeModal(); UI.levelUp(rollBoons(G.boonN || 3, G.p.lvl)); }); };
@@ -1457,6 +1464,7 @@ const UI = {
   forge(d) {
     const multi = G.opt && G.opt.multi; if (!multi) { G.paused = true; input.atkHeld = false; input.moveHeld = false; }
     const ks = [...new Set(G.p.boons)].filter((k) => BOONS[k]);
+    if (!ks.length) { UI.toast("녹일 강화가 아직 없어요 · 강화를 얻은 뒤 다시 오세요", 2600); if (!multi) G.paused = false; d.away = false; return; } // 12-02 빈 대장간 창
     UI.modal(`<h2>떠돌이 대장간</h2><p class="muted" style="text-align:center">녹일 강화를 고르면 엽전 <b>${d.price}</b>을 내고, 새 강화 셋 중 하나로 다시 벼려요. (한 단계만 녹아요)</p>
       <div class="fgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto">${ks.map((k) => { const b = BOONS[k], n = G.p.boons.filter((x) => x === k).length; return `<button class="btn fgk" data-k="${k}" style="display:flex;align-items:center;gap:8px;text-align:left;border-color:${RARITY[b.rar].col}">${abIc("bn_" + k, b.ic, 40)}<span style="word-break:keep-all"><b>${esc(b.name)} <small class="muted">Lv.${n}</small></b><br><small class="muted">${esc(b.desc || "")}</small></span></button>`; }).join("")}</div>
       <div class="center"><button class="btn" id="fgno">그만두기</button></div>`);
@@ -1470,8 +1478,10 @@ const UI = {
       for (let j = 0; j < 12; j++) spark(d.x + rnd(-50, 50), d.y + rnd(-90, 10), "#ffb060", 4);
     }));
   },
-  story(key, then) {
+  story(key, then, force) {
     const s = STORY[key]; if (!s) { then(); return; }
+    // 12-02 사용자 결정: 장 시작·마무리·종장 장면은 처음 한 번만 전체 화면, 다시 할 때는 장 이름만 짧게 (이야기책·이야기 지도에서 다시 보기)
+    if (!force && /^(\d|f\d_clear|end)$/.test(String(key))) { const sf = (SAVE.story.full = SAVE.story.full || {}); if (sf[key]) { const nm = /^\d$/.test(String(key)) ? `${key}장 · ${(FLOORS[+key - 1] || {}).name || ""}` : s.title || "이야기"; UI.toast(nm, 2200); then(); return; } sf[key] = 1; saveGame(); }
     if (G) G.paused = true; if (input) { input.atkHeld = false; input.moveHeld = false; }
     if (!s.lines) { UI.modal(`<div class="story"><div class="pic" style="background-image:url(${imgSrc(s.img)})"></div><div><h2 style="text-align:left">${s.title}</h2><p>${esc(s.text)}</p><button class="btn gold" id="sgo">계속 ▶</button></div></div>`); $("#sgo").onclick = () => { UI.closeModal(); then(); }; return; }
     UI.vn(key, then);
@@ -1509,8 +1519,9 @@ function animCard(art, big) {
 }
 const ANIM_SEQ = ["", "", "_walk1", "", "_walk2", "", "_attack", "_attack", "", "", "_skill", "_skill", "_skill", ""];
 setInterval(() => {
+  if (document.hidden || (typeof G !== "undefined" && G && !G.over && !G.paused)) return; /* 12-01 판 안·뒤로 가 있을 땐 쉼 */
   const k = Math.floor(Date.now() / 220) % ANIM_SEQ.length;
-  document.querySelectorAll("img[data-anim]").forEach((im) => { const base = im.dataset.anim, src = imgSrc(base + ANIM_SEQ[k]) || imgSrc(base); if (im.getAttribute("src") !== src) im.setAttribute("src", src); });
+  document.querySelectorAll(".big img[data-anim], .rv img[data-anim], .lbimg img[data-anim], .anim-card:hover img[data-anim]").forEach((im) => { /* 12-01 목록 카드(뽑기·영웅 고르기)는 멈춘 그림 — 큰 카드·결과·올려 둔 카드만 움직임 */ const base = im.dataset.anim, src = imgSrc(base + ANIM_SEQ[k]) || imgSrc(base); if (im.getAttribute("src") !== src) im.setAttribute("src", src); });
 }, 110);
 
 // 칭호마다 전용 엠블럼 그림 (11-11)
@@ -1523,7 +1534,7 @@ function jobArtHtml(cid, kind, tier, big) {
 // 화면 버튼 크기·투명도 (키 설정에서 조절, 11-14)
 function applyBtnStyle() {
   const h = document.getElementById("hud"); if (!h || !SAVE) return; const s = SAVE.settings;
-  h.style.setProperty("--btnS", s.btnScale || 1); h.style.setProperty("--joyS", s.joyScale || 1); h.style.setProperty("--btnA", s.btnAlpha != null ? s.btnAlpha : 1);
+  h.style.setProperty("--btnS", s.btnScale || 1); h.style.setProperty("--joyS", s.joyScale || 0.85); /* 12-02 기본 이동 패드 85% (화면 높이의 38%를 차지했음) */ h.style.setProperty("--btnA", s.btnAlpha != null ? s.btnAlpha : 1);
 }
 function gCard(bg, tag, name, sub, own, tip) { return `<div class="ch anim-card ${own ? "" : "lock"}" title="${esc(tip || "")}">${bg}<span class="tag" style="z-index:2">${tag}</span><span class="nm" style="z-index:2">${name}<small>${sub}</small></span></div>`; }
 function gBg(kind, d) {
@@ -1603,7 +1614,7 @@ function probTables() {
   h += `<p class="muted">보장: 영웅이 ${SHARD.pity}번 연속 안 나오면 ${SHARD.pity}번째에 반드시 영웅 (${pityShares().map(([g, p]) => `${gName(g)} ${pct(p)}`).join(" · ")}). 영웅이 나오면 보장 횟수는 0으로 돌아가요.</p>`;
   { const pu = pickupHero(); if (pu) { const g = CHAR_GRADE[pu], same = CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === g && isReleased(c.id)).length || 1, p1 = pct((GACHA_GRADE_RATE[g] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / same)), sh = Math.round(PICKUP_SHARE * 100);
     if (I18N.lang === "en") { const nm = I18N.tr(CHAR[pu].name); h += `<p class="muted">This week's lucky hero: ${nm} (${g}-grade) — when a ${g}-grade hero is drawn, ${sh}% of the time it is ${nm}; otherwise another ${g}-grade hero at even odds. Chance of ${nm} per pull: ${p1}</p>`; } // 11-29 이름이 매주 바뀌어 사전으로 못 옮김
-    else h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${gName(g)}) — ${gName(g)}이 나오면 ${sh}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${p1}</p>`; } }
+    else h += `<p class="muted">⭐ 이번 주 길한 영웅: ${CHAR[pu].name}(${gName(g)}). ${gName(g)}이 나오면 ${sh}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${p1}</p>`; } }
   h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => `${g}: ` + heroes.filter((c) => CHAR_GRADE[c.id] === g).map((c) => c.name).join(", ")).join("<br>")}</p></details>`;
   // 스킬 뽑기
   const sg = ["S", "A", "B", "C", "D"];
@@ -1730,7 +1741,7 @@ function goalsHtml(r) {
   const goals = [];
   const nx = altarNext(); if (nx) goals.push({ ic: nx.a.ic, t: `혼불 제단 · ${nx.a.name} ${nx.l + 1}단계`, cur: SAVE.soul || 0, n: nx.c, go: "altar" });
   const cs = CHARS.filter((c) => !SAVE.chars[c.id] && c.unlock.type !== "gacha" && !c.unlock.secret).map((c) => ({ c, p: unlockProgress(c) })).sort((a, b) => b.p.cur / b.p.n - a.p.cur / a.p.n)[0];
-  if (cs) goals.push({ ic: "🔓", t: `새 영웅 ${cs.c.name} (${cs.c.job}) — ${(cs.p.parts || []).join(", ")}`, cur: cs.p.cur, n: cs.p.n, go: "chars" });
+  if (cs) goals.push({ ic: "🔓", t: `새 영웅 ${cs.c.name} (${cs.c.job}): ${(cs.p.parts || []).join(", ")}`, cur: cs.p.cur, n: cs.p.n, go: "chars" });
   const ms = MISSIONS.filter((m) => !SAVE.missions[m.id] && !m.secret && mActive(m)).map((m) => ({ m, f: Math.min(1, mVal(m) / m.n) })).filter((x) => x.f < 1).sort((a, b) => b.f - a.f)[0];
   if (ms) goals.push({ ic: "🎯", t: `임무 · ${ms.m.name}`, cur: Math.min(statVal(ms.m.stat), ms.m.n), n: ms.m.n, go: "missions" });
   if (goals.length) h += `<div class="goals"><h3>다음 목표</h3>${goals.map((g) => `<div class="goal" data-go="${g.go}"><span class="gi">${g.ic}</span><div class="gt">${esc(g.t)}<div class="prog"><i style="width:${Math.min(100, (g.cur / g.n) * 100)}%"></i></div></div><span class="gn">${Math.min(g.cur, g.n)}/${g.n}</span></div>`).join("")}</div>`;
@@ -1743,11 +1754,11 @@ UI.altar = function () {
     return `<div class="acard ${full ? "full" : ""} ${can ? "can" : ""}"><div class="aic"><img src="${imgSrc("altar_" + a.k)}" alt=""></div><div class="atx"><b>${a.name}</b><div class="pips">${Array.from({ length: a.max }, (_, i) => `<i class="${i < l ? "on" : ""}"></i>`).join("")}</div>
       <p class="muted">${l ? "지금: " + a.desc(l) : "아직 없음"}${full ? "" : `<br>다음: <span style="color:var(--gold2)">${a.desc(l + 1)}</span>`}</p></div>
       <button class="btn ${can ? "gold" : ""}" data-a="${a.k}" ${can ? "" : "disabled"}>${full ? "완성" : `${soulIc(18)} ${c}`}</button></div>`; };
-  UI.frame("혼불 제단", `<div class="altarhead"><div class="soulbig"><img src="${imgSrc("ui_soul")}" alt=""></div><div><h2>등불 사당의 제단</h2><p class="muted">쓰러뜨린 요괴의 넋은 혼불이 되어 남아요. 판에서 쓰러져도 혼불은 그대로 — 바쳐서 토벌대 모두를 강하게.</p><p class="soulnow">가진 혼불 <b>${soulIc(22)} ${S.soul || 0}</b> <span class="muted">· 지금까지 모은 혼불 ${S.soulTotal || 0}</span></p></div></div>
+  UI.frame("혼불 제단", `<div class="altarhead"><div class="soulbig"><img src="${imgSrc("ui_soul")}" alt=""></div><div><h2>등불 사당의 제단</h2><p class="muted">쓰러뜨린 요괴의 넋은 혼불이 되어 남아요. 판에서 쓰러져도 혼불은 그대로. 바쳐서 토벌대 모두를 강하게.</p><p class="soulnow">가진 혼불 <b>${soulIc(22)} ${S.soul || 0}</b> <span class="muted">· 지금까지 모은 혼불 ${S.soulTotal || 0}</span></p></div></div>
     <div class="agrid">${ALTAR.map(card).join("")}</div>${ALTAR.every((x) => altarLv(x.k) >= x.max) ? `<div class="card" style="text-align:center;margin-top:10px"><b>🏮 혼불 공양</b> <span class="muted">제단을 모두 밝혔어요. 남는 혼불 ${OFFER_SOUL}을 바치면 코인 1개</span><br><button class="btn gold" id="offer" ${(S.soul || 0) < OFFER_SOUL ? "disabled" : ""}>공양하기 (🔥 ${OFFER_SOUL} → 코인 1)</button></div>` : ""}<p class="muted" style="text-align:center">제단 강화는 모든 영웅에게 적용돼요 (1대1 대전·함께하기 제외)</p>`, () => UI.menu());
   if ($("#offer")) $("#offer").onclick = () => { if ((S.soul || 0) < OFFER_SOUL) return; S.soul -= OFFER_SOUL; S.coins += 1; track("soul_offer"); saveGame(); sfx("coin"); UI.toast("🏮 혼불 공양 · 코인 +1"); UI.altar(); };
   document.querySelectorAll(".acard button[data-a]").forEach((b) => (b.onclick = () => { const a = ALTAR.find((x) => x.k === b.dataset.a), l = altarLv(a.k); if (l >= a.max || (S.soul || 0) < a.cost[l]) return;
-    S.soul -= a.cost[l]; S.altar[a.k] = l + 1; track("altar_buy", { k: a.k, lv: l + 1 }); saveGame(); sfx("level"); UI.toast(`${a.name} ${l + 1}단계 — ${a.desc(l + 1)}`, 2600); UI.altar(); }));
+    S.soul -= a.cost[l]; S.altar[a.k] = l + 1; track("altar_buy", { k: a.k, lv: l + 1 }); saveGame(); sfx("level"); UI.toast(`${a.name} ${l + 1}단계: ${a.desc(l + 1)}`, 2600); UI.altar(); }));
 };
 
 // ===================== 11-18 1.7.1 괴이한 방 (선택 이벤트) =====================
@@ -1819,6 +1830,29 @@ Object.assign(EVENTS, { // 11-18 1.8.1 괴이한 방 6종 추가 (총 14)
       { t: "재물의 액을 막아 주오", s: "이번 판 엽전 획득 +30%", run: () => (evMod({ gold: 0.3 }), "방울 소리가 주머니를 맴돈다 · 엽전 +30%") },
       { t: "앞길의 액을 막아 주오", s: "이번 판 이동 속도 +8%", run: () => (evMod({ spd: 0.08 }), "발걸음이 가벼워졌다 · 이동 속도 +8%") }] },
 });
+Object.assign(EVENTS, { // 12-02 Gemini 제안 (Archero 천사·악마 방 / Dead Cells 저주 상자 재해석)
+  jumak: { ic: "🍶", name: "길목 주막의 거래", text: "미궁 한가운데 등불 켠 주막이 있다. 주모가 국자를 휘두르며 웃는다. \"이런 데서 장사가 되냐고요? 목숨 건 손님이 제일 후하거든요.\"",
+    ch: [{ t: "뜨끈한 국밥 한 그릇", s: "엽전 -50 → 체력 60% 회복", ok: () => (G.p.gold || 0) >= 50, run: () => (evGold(-50), evHeal(0.6), "땀을 쏟으며 비웠다 · 체력 60% 회복") },
+      { t: "도깨비 감투 막걸리", s: "이번 판 최대 체력 -20% → 공격력 +20%, 치명타 +5%", run: () => (evMod({ hp: -0.2, atk: 0.2, crit: 0.05 }), "머리가 핑 돌더니 손끝에 불이 붙는 것 같다 · 공격력 +20%") },
+      { t: "외상 장부에 이름을 적는다", s: "엽전 +150 · 이번 판 받는 피해 +10%", run: () => (evGold(150), evMod({ dr: -0.1 }), "\"갚을 때까지 살아 돌아와요.\" 엽전 +150") },
+      { t: "물 한 잔만 얻어 마신다", s: "체력 10% 회복", run: () => (evHeal(0.1), "주모가 혀를 차며 물을 떠 준다") }] },
+  dkbox: { ic: "🎁", name: "도깨비 상자", text: "붉은 끈으로 묶인 상자가 혼자 덜컹거린다. 뚜껑에 삐뚤빼뚤한 글씨 — '열면 큰 복, 대신 열 놈 잡을 때까지 한 대도 맞지 마라.'",
+    ch: [{ t: "끈을 푼다", s: "영웅 등급 이상 강화 하나 + 엽전 +120 · 대신 요괴 10마리를 쓰러뜨릴 때까지 한 대만 맞아도 쓰러짐", bad: true, run: () => { const hi = rollBoons(8, G.p.lvl + 20).filter((k) => BOONS[k].rar >= 3 && !BOONS[k].evo); const k = hi[0] || rollBoons(1, G.p.lvl)[0]; if (k) takeBoon(G.p, k); evGold(120); G.p.oneHit = 10; return `상자에서 도깨비 웃음소리가 터진다 · ${k ? "강화 「" + BOONS[k].name + "」 · " : ""}엽전 +120 · 도깨비 저주 10`; } },
+      { t: "다시 묶어 둔다", s: "엽전 +30 (상자 밑에 떨어진 것)", run: () => (evGold(30), "상자가 서운한 듯 덜컹거렸다 · 엽전 +30") }] },
+});
+// 12-02 사용자 결정 "메뉴 차례 해금" (Gemini 기획 상담 안): 처음 온 사람에게 하단 12칸이 한꺼번에 쏟아지지 않게 진행에 따라 하나씩.
+// 이미 하던 계정(이 판을 처음 받았을 때 방 5개 이상 정리)은 전부 열린 채로 (SAVE.gateGrand).
+function gateMsg(k) {
+  if (!SAVE) return "";
+  const st = SAVE.stats || {}; if (SAVE.gateGrand === undefined) { SAVE.gateGrand = (st.rooms || 0) >= 5 ? 1 : 0; saveGame(); }
+  if (ACCOUNT === DEV_ID || SAVE.gateGrand) return "";
+  const mf = SAVE.story.maxFloor || 1, runs = st.runs || 0, rooms = st.rooms || 0, mini = st.storyMini || 0;
+  const G_ = { skills: rooms >= 5 ? "" : "스토리에서 방 5개를 정리하면 열려요", gacha: rooms >= 5 ? "" : "스토리에서 방 5개를 정리하면 열려요", bag: rooms >= 5 ? "" : "스토리에서 방 5개를 정리하면 열려요",
+    bestiary: runs >= 1 ? "" : "첫 원정을 마치면 열려요", altar: runs >= 2 ? "" : "원정을 두 번 마치면 열려요", missions: mini >= 1 || mf >= 2 ? "" : "1장 중간 보스를 쓰러뜨리면 열려요",
+    season: mf >= 4 ? "" : "스토리 3장 보스를 쓰러뜨리면 열려요",
+    g_art: mf >= 2 ? "" : "1장 보스를 쓰러뜨리면 열려요", g_pet: mf >= 3 || (mf >= 2 && mini >= 2) ? "" : "2장 중간 보스를 쓰러뜨리면 열려요", g_title: mf >= 3 ? "" : "2장 보스를 쓰러뜨리면 열려요" };
+  return G_[k] || "";
+}
 function pickEvent() { const seen = (G.evSeen = G.evSeen || []), ks = Object.keys(EVENTS).filter((k) => !seen.includes(k)); const k = pick(ks.length ? ks : Object.keys(EVENTS)); seen.push(k); return k; }
 // 11-20 사용자: "이벤트방 이미지가 기본 이미지라 몰입도가 떨어짐" → 방마다 수묵 장면 그림(ev_<키>), 창도 넓게
 const evArt = (k, E) => ASSETS.img["ev_" + k] ? `<div class="evart" style="background-image:url(${imgSrc("ev_" + k)})"></div>` : `<div class="evic">${E.ic}</div>`;
@@ -2048,22 +2082,22 @@ const LORE = {
   sotdae: "솟대 위에 앉아 있던 나무 새가 까마귀 요괴가 되었다.", neoguri: "사람으로 둔갑하는 너구리. 순식간에 자리를 바꾼다.",
 };
 const PAT_TIP = {
-  combo: "연속 베기 — 세 번째 휘두름이 가장 셉니다. 두 번 맞은 뒤 뒤로 구르세요.", club: "방망이 내려찍기 — 붉은 원이 사라지기 직전에 옆으로 피하세요.",
-  clones: "분신 — 진짜는 그림자가 진한 쪽. 범위 공격으로 한꺼번에 지우세요.", ddukddak: "뚝딱 — 방망이를 들면 주변에 충격파. 멀리 떨어지세요.",
-  snipe: "저격 — 붉은 선이 그어진 뒤 쏩니다. 선 방향과 수직으로 움직이세요.", icespear: "얼음창 — 일직선으로 날아옵니다. 대각선으로 다가가세요.",
-  icecage: "얼음 감옥 — 발밑 원에 갇히면 움직일 수 없어요. 원이 생기면 바로 벗어나세요.", glacier: "빙하 — 바닥을 따라 얼음이 뻗어 나옵니다. 벽 쪽으로 피하세요.",
-  blizzard: "눈보라 — 방 전체가 느려집니다. 보스 가까이 붙어 짧게 몰아치세요.", flamewave: "불길 파도 — 부채꼴로 퍼집니다. 보스 뒤쪽이 안전해요.",
-  meteor: "불덩이 비 — 떨어질 자리에 그림자. 그림자가 진해지면 이미 늦어요, 미리 움직이세요.", firewall: "불벽 — 길을 막습니다. 벽이 사라질 때까지 원거리 공격.",
-  eruption: "분출 — 발밑이 붉어지면 곧 터집니다. 제자리에 서 있지 마세요.", hops: "뛰어오르기 — 착지 지점에 그림자. 착지 직후가 반격 기회.",
-  tongue: "혀 낚아채기 — 일직선으로 끌어당겨요. 정면에 서지 마세요.", spit: "독 뱉기 — 바닥에 독 웅덩이가 남아요. 웅덩이 밖에서 싸우세요.",
-  leap: "큰 도약 — 화면이 흔들리며 착지. 착지 지점 둘레가 위험합니다.", summon: "졸개 부르기 — 졸개부터 정리해야 보스에게 집중할 수 있어요.",
-  soulhunt: "넋 사냥 — 따라오는 혼령. 구르기로 떼어 내세요.", chains: "사슬 — 묶이면 끌려갑니다. 사슬이 날아올 때 옆으로.",
-  soulspiral: "혼령 소용돌이 — 돌며 퍼지는 탄막. 빈틈을 따라 바깥으로 도세요.", judgment: "심판 — 넓은 범위를 표시한 뒤 내리칩니다. 표시 밖으로.",
-  slam: "내려치기 — 큰 충격. 보스 정면 근접은 피하세요.", fissure: "땅 가르기 — 일직선 균열. 균열 방향과 비껴서세요.",
-  guard: "방어 자세 — 이때 공격하면 피해가 크게 줄어요. 기술을 아껴 두세요.", quake: "지진 — 방 전체 흔들림 뒤 바위가 떨어져요. 계속 움직이세요.",
-  rockfall: "낙석 — 그림자를 보고 피하세요.", foxfire: "여우불 — 휘어 날아옵니다. 마지막 순간에 구르세요.",
-  magma: "용암 — 바닥에 오래 남습니다. 싸울 자리를 미리 넓게 잡으세요.", frostnova: "서리 폭발 — 보스 둘레가 얼어붙어요. 터지기 전에 거리를 두세요.",
-  scythe: "낫 휘두르기 — 넓은 원을 그립니다. 원 안쪽 깊숙이 붙으면 오히려 안전.",
+  combo: "연속 베기: 세 번째 휘두름이 가장 셉니다. 두 번 맞은 뒤 뒤로 구르세요.", club: "방망이 내려찍기: 붉은 원이 사라지기 직전에 옆으로 피하세요.",
+  clones: "분신: 진짜는 그림자가 진한 쪽. 범위 공격으로 한꺼번에 지우세요.", ddukddak: "뚝딱: 방망이를 들면 주변에 충격파. 멀리 떨어지세요.",
+  snipe: "저격: 붉은 선이 그어진 뒤 쏩니다. 선 방향과 수직으로 움직이세요.", icespear: "얼음창: 일직선으로 날아옵니다. 대각선으로 다가가세요.",
+  icecage: "얼음 감옥: 발밑 원에 갇히면 움직일 수 없어요. 원이 생기면 바로 벗어나세요.", glacier: "빙하: 바닥을 따라 얼음이 뻗어 나옵니다. 벽 쪽으로 피하세요.",
+  blizzard: "눈보라: 방 전체가 느려집니다. 보스 가까이 붙어 짧게 몰아치세요.", flamewave: "불길 파도: 부채꼴로 퍼집니다. 보스 뒤쪽이 안전해요.",
+  meteor: "불덩이 비: 떨어질 자리에 그림자. 그림자가 진해지면 이미 늦어요, 미리 움직이세요.", firewall: "불벽: 길을 막습니다. 벽이 사라질 때까지 원거리 공격.",
+  eruption: "분출: 발밑이 붉어지면 곧 터집니다. 제자리에 서 있지 마세요.", hops: "뛰어오르기: 착지 지점에 그림자. 착지 직후가 반격 기회.",
+  tongue: "혀 낚아채기: 일직선으로 끌어당겨요. 정면에 서지 마세요.", spit: "독 뱉기: 바닥에 독 웅덩이가 남아요. 웅덩이 밖에서 싸우세요.",
+  leap: "큰 도약: 화면이 흔들리며 착지. 착지 지점 둘레가 위험합니다.", summon: "졸개 부르기: 졸개부터 정리해야 보스에게 집중할 수 있어요.",
+  soulhunt: "넋 사냥: 따라오는 혼령. 구르기로 떼어 내세요.", chains: "사슬: 묶이면 끌려갑니다. 사슬이 날아올 때 옆으로.",
+  soulspiral: "혼령 소용돌이: 돌며 퍼지는 탄막. 빈틈을 따라 바깥으로 도세요.", judgment: "심판: 넓은 범위를 표시한 뒤 내리칩니다. 표시 밖으로.",
+  slam: "내려치기: 큰 충격. 보스 정면 근접은 피하세요.", fissure: "땅 가르기: 일직선 균열. 균열 방향과 비껴서세요.",
+  guard: "방어 자세: 이때 공격하면 피해가 크게 줄어요. 기술을 아껴 두세요.", quake: "지진: 방 전체 흔들림 뒤 바위가 떨어져요. 계속 움직이세요.",
+  rockfall: "낙석: 그림자를 보고 피하세요.", foxfire: "여우불: 휘어 날아옵니다. 마지막 순간에 구르세요.",
+  magma: "용암: 바닥에 오래 남습니다. 싸울 자리를 미리 넓게 잡으세요.", frostnova: "서리 폭발: 보스 둘레가 얼어붙어요. 터지기 전에 거리를 두세요.",
+  scythe: "낫 휘두르기: 넓은 원을 그립니다. 원 안쪽 깊숙이 붙으면 오히려 안전.",
 };
 const AI_TIP = { chase: "쫓아와 붙습니다. 뒤로 물러나며 치세요.", weave: "지그재그로 날아와요. 범위 공격이 잘 맞아요.", ranged: "멀리서 쏩니다. 먼저 잡으세요.", charger: "돌진 전에 멈칫해요. 옆으로 피한 뒤 반격.", caster: "발밑에 주술을 겁니다. 계속 움직이세요.", blinker: "순간이동합니다. 나타난 자리를 바로 치세요." };
 UI.loreOpen = function (k, isMob) {
@@ -2073,7 +2107,7 @@ UI.loreOpen = function (k, isMob) {
   let rw = ""; if (n >= 10 && !SAVE.loreRw[k]) { SAVE.loreRw[k] = 1; SAVE.soul = (SAVE.soul || 0) + 10; saveGame(); rw = `<p class="lrw">🏮 토벌 완료 도장! 혼불 +10</p>`; }
   UI.modal(`<div class="lorebox"><img src="${imgSrc(im)}" alt=""><div><h2>${d.name}</h2><p class="muted">토벌 ${n}번 ${n >= 10 ? '<span class="lst">토벌 완료</span>' : `· 10번이면 토벌 완료 도장`}${!isMob && SAVE.bt && SAVE.bt[k] ? ` · 최고 기록 <b style="color:#ffd84a">${SAVE.bt[k]}초</b>` : ""}</p>
     <h3>📜 설화</h3><p>${esc(LORE[k] || "아직 알려진 이야기가 없다.")}</p>
-    <h3>⚔️ 토벌 요령 ${n >= 3 ? "" : `<span class="muted">(${n}/3 — 세 번 잡으면 열려요)</span>`}</h3>${n >= 3 ? `<ul>${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">???</p>`}${rw}
+    <h3>⚔️ 토벌 요령 ${n >= 3 ? "" : `<span class="muted">(${n}/3: 세 번 잡으면 열려요)</span>`}</h3>${n >= 3 ? `<ul>${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">???</p>`}${rw}
     <div class="center"><button class="btn gold" id="lok">닫기</button></div></div></div>`);
   $("#lok").onclick = () => UI.closeModal();
 };
@@ -2174,7 +2208,7 @@ UI.storyBook = function () {
   const ks = storyOrder(), open = ks.filter(storyOpen).length;
   UI.frame("📜 이야기 다시 보기", `<p class="muted" style="text-align:center">찢긴 요괴록 이야기 ${open}/${ks.length} · 장면을 누르면 음성과 함께 다시 봐요</p><div class="sbook">${ks.map((k) => { const s = STORY[k], ok = storyOpen(k);
     return `<div class="sbi ${ok ? "" : "off"}" ${ok ? `data-sk="${k}"` : ""}><div class="sbp" style="background-image:url(${ok ? imgSrc(s.img) : ""})"></div><b>${ok ? s.title : "??? — 아직 가 보지 못한 이야기"}</b></div>`; }).join("")}</div>`, () => UI.bestiary());
-  document.querySelectorAll(".sbi[data-sk]").forEach((b) => (b.onclick = () => UI.story(b.dataset.sk, () => {})));
+  document.querySelectorAll(".sbi[data-sk]").forEach((b) => (b.onclick = () => UI.story(b.dataset.sk, () => {}, true)));
 };
 function duoHint(k) {
   if (!G || !G.p) return ""; const have = (x) => G.p.boons.includes(x);
@@ -2241,11 +2275,11 @@ UI.season = function () {
 function comebackGift() { // 3일 넘게 쉬다 오면 선물 (daily() 앞에서)
   const now = NOW(), last = SAVE.lastSeen || 0; SAVE.lastSeen = now;
   if (last && now - last > 3 * 864e5) { const days = Math.floor((now - last) / 864e5); SAVE.coins += 10; SAVE.soul = (SAVE.soul || 0) + 50; saveGame();
-    setTimeout(() => UI.toast(`🏮 ${days}일 만이네요, 토벌꾼 양반! 주막 선물 — 코인 10 · 혼불 50`, 6000), 1200); }
+    setTimeout(() => UI.toast(`🏮 ${days}일 만이네요, 토벌꾼 양반! 주막 선물: 코인 10 · 혼불 50`, 6000), 1200); }
 }
 function missionPing() { // 판 도중 임무 달성 알림 (한 번씩)
   if (!SAVE) return; if (!SAVE.mping) { SAVE.mping = {}; for (const m of MISSIONS) if (missionDone(m)) SAVE.mping[m.id] = 1; return; } // 처음엔 이미 된 것은 조용히
-  for (const m of MISSIONS) if (!SAVE.mping[m.id] && !SAVE.missions[m.id] && missionDone(m)) { SAVE.mping[m.id] = 1; UI.toast(`🎯 임무 달성! ${m.secret ? "숨은 업적" : m.name} — 처음 화면 임무에서 받기`, 3500); }
+  for (const m of MISSIONS) if (!SAVE.mping[m.id] && !SAVE.missions[m.id] && missionDone(m)) { SAVE.mping[m.id] = 1; UI.toast(`🎯 임무 달성! ${m.secret ? "숨은 업적" : m.name}. 처음 화면 임무에서 받기`, 3500); }
 }
 
 // 11-19 파워 인플레 대응: 영웅이 충분히 강해지면 높은 난이도를 추천 (Hades '열기' 재해석 — 강해질수록 스스로 어렵게, 보상은 더)
@@ -2254,7 +2288,7 @@ function powerScore(cid) {
   return (1 + 0.04 * enh) * (1 + 0.01 * ml) * (1 + 0.03 * al("edge")) * Math.sqrt((1 + 0.04 * al("wick")) / (1 - 0.02 * al("armor")));
 }
 function recDiff(cid, keys) { const p = powerScore(cid), k = p >= 1.75 && keys.includes("hell") ? "hell" : p >= 1.35 && keys.includes("hard") ? "hard" : null;
-  return k ? `<br><span style="font-size:.8rem;color:${DIFF[k].col}">⚔️ 이 영웅은 충분히 강해요 — 추천 난이도 <b>${DIFF[k].name}</b> (혼불·엽전 ×${DIFF[k].rw})</span>` : ""; }
+  return k ? `<br><span style="font-size:.8rem;color:${DIFF[k].col}">⚔️ 이 영웅은 충분히 강해요. 추천 난이도 <b>${DIFF[k].name}</b> (혼불·엽전 ×${DIFF[k].rw})</span>` : ""; }
 
 // ===================== 11-19 출시 준비: 순차 공개 · 주간 픽업 =====================
 function seasonNo() { if (!LAUNCH) return 0; const a = new Date(LAUNCH + "T00:00:00"), b = new Date(); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
@@ -2266,8 +2300,8 @@ function isReleased(id) { // LAUNCH 가 없으면 모두 공개
 }
 function releaseDay(id) { const i = LAUNCH_LATER.indexOf(id); if (!LAUNCH || i < 0) return null; const step = Math.ceil((i + 1) / RELEASE_PER_STEP); const d = new Date(new Date(LAUNCH + "T00:00:00").getTime() + step * RELEASE_STEP_DAYS * 864e5); return `${d.getMonth() + 1}월 ${d.getDate()}일`; }
 // 11-29 화질은 셋 중 하나: 예전 고급 그래픽(hq)·저사양(low)·절전(fps30) 켜기/끄기 3개를 묶음
-const GFX = { high: ["고화질", "실시간 조명·빛 번짐·색 보정까지 모두 — 최신 휴대폰"], mid: ["보통", "그림은 그대로, 무거운 빛 효과만 빼요 — 대부분의 휴대폰"], low: ["절전", "선명도·불빛·파편을 줄이고 덜 자주 그려요 — 끊기거나 휴대폰이 뜨거울 때"] };
-function gfxOf(st) { st = st || SAVE.settings; return GFX[st.gfx] ? st.gfx : st.low || st.fps30 ? "low" : st.hq === false ? "mid" : "high"; }
+const GFX = { high: ["고화질", "실시간 조명·빛 번짐·색 보정까지 모두: 최신 휴대폰"], mid: ["보통", "그림은 그대로, 무거운 빛 효과만 빼요: 대부분의 휴대폰"], low: ["절전", "선명도·불빛·파편을 줄이고 덜 자주 그려요: 끊기거나 휴대폰이 뜨거울 때"] };
+function gfxOf(st) { st = st || SAVE.settings; /* 12-02 사용자 '무조건 HIGHEND' → 처음 화질은 모든 폰 고화질(첫 판 메모리 문제는 그림 상한 BM.cap 으로 막음, 느리면 동적 해상도) */ return GFX[st.gfx] ? st.gfx : st.low || st.fps30 ? "low" : st.hq === false ? "mid" : "high"; }
 function setGfx(v) { const st = SAVE.settings; if (!GFX[v]) return; st.gfx = v; st.hq = v === "high"; st.low = v === "low"; st.fps30 = v === "low"; saveGame();
   if (v === "high" && typeof GLR !== "undefined" && GLR.auto && GLR.gl) { GLR.auto = false; GLR.ok = true; } if (typeof resize === "function") try { resize(); } catch (e) { } }
 function gfxHtml(id) { const c = gfxOf(); return `<div class="gfxsel" id="${id}">${Object.keys(GFX).map((k) => `<button type="button" class="btn sm ${k === c ? "gold" : ""}" data-gfx="${k}">${GFX[k][0]}</button>`).join("")}</div><p class="muted gfxd" id="${id}d">${GFX[c][1]}</p>`; }
@@ -2282,7 +2316,7 @@ function heatApply() {
   if (HEAT.lv === 0 || t === base) { if (SAVE.settings.gfxHeat) { setGfx(SAVE.settings.gfxHeat); delete SAVE.settings.gfxHeat; saveGame(); UI.toast("휴대폰이 식어서 화질을 되돌렸어요", 3000); } HEAT.base = null; HEAT.target = null; return; }
   if (gfxOf() === t) return;
   SAVE.settings.gfxHeat = base; HEAT.base = base; HEAT.target = t; setGfx(t);
-  UI.toast(t === "low" ? "휴대폰이 많이 뜨거워져서 잠시 화질을 절전으로 낮췄어요 — 식으면 되돌려요" : "휴대폰이 뜨거워져서 잠시 화질을 보통으로 낮췄어요 — 식으면 되돌려요", 4500); try { track("heat_down", { to: t }); } catch (e) { }
+  UI.toast(t === "low" ? "휴대폰이 많이 뜨거워져서 잠시 화질을 절전으로 낮췄어요. 식으면 되돌려요" : "휴대폰이 뜨거워져서 잠시 화질을 보통으로 낮췄어요. 식으면 되돌려요", 4500); try { track("heat_down", { to: t }); } catch (e) { }
 }
 function heatTick() {
   try {
@@ -2297,6 +2331,7 @@ function heatTick() {
 }
 setInterval(heatTick, 15000);
 // 뜨거워서 낮춘 채로 앱이 꺼졌으면 다음에 켤 때 원래 화질로
+setTimeout(function gfxBoot() { try { if (!SAVE) { setTimeout(gfxBoot, 2000); return; } if (!GFX[SAVE.settings.gfx] && SAVE.settings.hq === undefined && !SAVE.settings.low && !SAVE.settings.fps30) setGfx(gfxOf()); } catch (e) { } }, 1500); /* 12-01 처음 켠 폰: 메모리에 맞는 화질을 실제로 저장(4GB 이하 중간·3GB 이하 낮음) */
 setTimeout(function heatBoot() { try { if (!SAVE) { setTimeout(heatBoot, 3000); return; } if (SAVE.settings.gfxHeat && GFX[SAVE.settings.gfxHeat]) { setGfx(SAVE.settings.gfxHeat); delete SAVE.settings.gfxHeat; saveGame(); } } catch (e) { } }, 3000);
 function shakeLabel(st) { const a = st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1; return a <= 0 ? "끔" : a < 0.75 ? "약하게" : a <= 1.05 ? "보통" : "세게"; }
 function pauseViewHtml() { const st = SAVE.settings; return `<p>화질</p>${gfxHtml("pgfx")}<p>화면 확대 <input type="range" id="pzoom" min="1" max="2" step="0.1" value="${st.zoom != null ? st.zoom : 1.5}"></p><p>화면 흔들림 <input type="range" id="pshk" min="0" max="1.5" step="0.1" value="${st.shake === false ? 0 : st.shakeAmt != null ? st.shakeAmt : 1}"> <span class="muted" id="pshkv">${shakeLabel(st)}</span></p><p>효과 밝기 <input type="range" id="pfxa" min="0.4" max="1" step="0.05" value="${st.fxAmt != null ? st.fxAmt : 1}"></p><p><label><input type="checkbox" id="pdmg" ${st.dmgNum === false ? "" : "checked"}> 피해 숫자</label></p><p><label><input type="checkbox" id="phapt" ${st.haptic === false ? "" : "checked"}> 진동</label></p>`; }
@@ -2327,7 +2362,12 @@ function storeCard() {
   const s = storeState(), pct = Math.round((s.h / STORE_CAP_H) * 100);
   return `<div class="storec" id="storeb" role="button" tabindex="0"><img src="${imgSrc("ui_store_jar")}" alt=""><div class="stx"><b>주막 창고</b><span>쉬는 동안에도 혼불이 쌓여요 · 시간당 ${storeRate().toFixed(1)}</span><div class="prog"><i style="width:${pct}%"></i></div></div><div class="sgo">${s.soul > 0 ? `🔥 ${s.soul}<br><small>${s.full ? "가득 참!" : "받기"}</small>` : "<small>쌓이는 중</small>"}</div></div>`;
 }
-function storeClaim() { const s = storeState(); if (s.soul <= 0) { UI.toast("아직 쌓인 혼불이 없어요 — 조금 뒤에 다시 와요"); return; } SAVE.soul = (SAVE.soul || 0) + s.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + s.soul; SAVE.storeT = NOW(); saveGame(); sfx("coin"); track("store_claim", { soul: s.soul, h: Math.round(s.h) }); UI.toast(`🏮 주막 창고에서 혼불 ${s.soul}을 받았어요`); UI.menu(); }
+// 12-03 메인 화면 영웅이 카드·버튼을 가리면 숨김(폰·폴드·태블릿 어떤 화면이든 겹치면 안 보이게)
+function lobbyHeroFit() { const lh = document.getElementById("lobbyhero"); if (!lh) return; lh.classList.remove("hide");
+  const r = lh.getBoundingClientRect(), pad = 6, hit = (b) => b.width && b.height && r.left < b.right - pad && r.right > b.left + pad && r.top < b.bottom - pad && r.bottom > b.top + pad;
+  for (const e of document.querySelectorAll("#menu .hubcol > *, #menu .mode, #menu .card, #menu .dock, #menu .top, #menu button:not(#lobbyhero)")) if (hit(e.getBoundingClientRect())) { lh.classList.add("hide"); return; } }
+window.addEventListener("resize", () => setTimeout(lobbyHeroFit, 120));
+function storeClaim() { const s = storeState(); if (s.soul <= 0) { UI.toast("아직 쌓인 혼불이 없어요. 조금 뒤에 다시 와요"); return; } SAVE.soul = (SAVE.soul || 0) + s.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + s.soul; SAVE.storeT = NOW(); saveGame(); sfx("coin"); track("store_claim", { soul: s.soul, h: Math.round(s.h) }); UI.toast(`🏮 주막 창고에서 혼불 ${s.soul}을 받았어요`); UI.menu(); }
 const isFestival = () => { const d = new Date().getDay(); return d === 0 || d === 6; }; // 토·일
 function festivalBanner() { return isFestival() ? `<div class="fest"><b>주말 혼불 축제</b> · 오늘은 판에서 얻는 혼불 <b>1.5배</b>!</div>` : ""; }
 
@@ -2435,10 +2475,10 @@ UI.saga = function (pickF) {
   const scenes = (f) => [String(f), `f${f}_s3`, `f${f}_mid`, `f${f}_s7`, `f${f}_boss`, `f${f}_clear`].filter((k) => STORY[k]);
   const done = (f) => mf > f || clr;
   const node = (f) => { const [x, y] = SAGA_POS[f - 1], st = f > mf ? "lock" : done(f) ? "done" : "now"; return `<button class="sgn ${st}${f === cur ? " sel" : ""}" data-f="${f}" style="left:${x}%;top:${y}%"><i>${f}</i><span>${FLOORS[f - 1].name}</span></button>`; };
-  const path = SAGA_POS.slice(0, -1).map(([x, y], j) => { const [x2, y2] = SAGA_POS[j + 1]; return `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="${mf > j + 1 ? "lit" : ""}"/>`; }).join("");
+  const path = SAGA_POS.slice(0, -1).map(([x, y], j) => { const [x2, y2] = SAGA_POS[j + 1]; const mx = (x + x2) / 2 + (y2 - y) * 0.18, my = (y + y2) / 2 - (x2 - x) * 0.18; return `<path d="M${x} ${y} Q${mx} ${my} ${x2} ${y2}" class="${mf > j + 1 ? "lit" : ""}"/>`; /* 12-02 Gemini 9차: 곧은 디지털 선 → 휜 옛길 */ }).join("");
   const F = FLOORS[cur - 1], lock = cur > mf, sc = scenes(cur);
   const open = (k) => storyOpen(k);
-  const body = `<div class="saga"><div class="sgmap" style="background-image:url(${imgSrc("ui_saga_map")})"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${path}</svg>${[1, 2, 3, 4, 5].map(node).join("")}</div>
+  const body = `<div class="saga"><div class="sgmap" style="background-image:url(${imgSrc("ui_saga_map")})"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><filter id="sgrough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.4"/></filter></defs><g filter="url(#sgrough)">${path}</g></svg><i class="sgseal">妖<br>怪<br>錄</i>${[1, 2, 3, 4, 5].map(node).join("")}</div>
     <div class="sgside"><div class="sgart" style="background-image:url(${imgSrc(STORY[String(cur)] && STORY[String(cur)].img) || imgSrc("ui_mode_story")})"></div>
       <small>${cur}장</small><h3>${esc((STORY[String(cur)] && STORY[String(cur)].title) || F.name)}</h3>
       <p class="muted">${lock ? `앞 장의 보스를 쓰러뜨리면 열려요.` : `요괴 속성: ${YOKAI_EL[cur - 1].n} · 약점 ${YOKAI_EL[cur - 1].strong.map((e) => EL_NAME[e]).join("·")} · 보스 ${esc(F.bossName)}`}</p>
@@ -2447,7 +2487,7 @@ UI.saga = function (pickF) {
       ${seen.open ? '<button class="btn sm" id="sgopen">서장 다시 보기</button>' : ""}</div></div>`;
   UI.frame("📖 이야기 지도", body, () => UI.menu());
   document.querySelectorAll(".sgn").forEach((b) => (b.onclick = () => { const f = +b.dataset.f; if (f > mf) { UI.toast(`${f - 1}장 보스를 쓰러뜨리면 열려요`, 2200); } UI.saga(f); }));
-  document.querySelectorAll(".sgsc li[data-sk]").forEach((b) => (b.onclick = () => UI.story(b.dataset.sk, () => {})));
+  document.querySelectorAll(".sgsc li[data-sk]").forEach((b) => (b.onclick = () => UI.story(b.dataset.sk, () => {}, true)));
   if ($("#sgopen")) $("#sgopen").onclick = () => UI.story("open", () => {});
   $("#sggo").onclick = () => { if (!lock) UI.chars({ mode: "story", floor: cur }); };
 };
@@ -2469,7 +2509,7 @@ UI.feedback = function (o) {
     const t = ($("#fbtx").value || "").trim(); if (t.length < 4) { UI.toast("조금만 더 적어 주세요"); return; }
     const send = () => { try { Sentry.captureFeedback({ message: `[${cat}] ${t}`, source: o.from || "settings" }, { captureContext: { tags: { kind: "feedback", cat, ver: GAME_VERSION, mode: G ? G.mode : "menu", floor: G ? G.floor : 0 } } }); return true; } catch (e) { return false; } };
     if (window.Sentry && Sentry.captureFeedback && send()) { track && track("feedback", { cat }); close(); UI.toast("고마워요! 의견이 잘 전해졌어요", 2600); return; }
-    UI.toast(`지금은 보낼 수 없어요 — ${SUPPORT.mail} 로 보내 주세요`, 4000);
+    UI.toast(`지금은 보낼 수 없어요. ${SUPPORT.mail} 로 보내 주세요`, 4000);
   };
 };
 // ===================== 11-21 보물상자 획득 목록 (무엇을 얻었는지 바로 보이게) =====================
@@ -2505,6 +2545,15 @@ function noticeAutoOk() {
   if (noticeNew()) return true;
   const t = todayKey(); return ls.get("ygr_notice_hide") !== t && ls.get("ygr_notice_day") !== t;
 }
+// 12-02 공지 '방(榜)' 나무패 소리: 짧은 나무 부딪힘을 Web Audio 로 합성 (파일 없이, <audio> 금지 규칙)
+function inkGo(fn) { // 12-02 화면 넘어갈 때 인주·먹이 번지며 덮였다가 걷힘
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return fn(); const d = document.createElement("div"); d.className = "inkgo"; document.body.appendChild(d);
+  setTimeout(() => { try { fn(); } finally { d.classList.add("out"); setTimeout(() => d.remove(), 520); } }, 430); }
+function sealThud() { try { if (!AC || (SAVE && SAVE.settings && SAVE.settings.sfx === false)) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.14); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * (typeof sfxVol === "number" ? sfxVol / 0.35 : 1), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.2); woodClack(); } catch (e) { } }
+function woodClack() { try { if (!AC || (SAVE && SAVE.settings && SAVE.settings.sfx === false)) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = "triangle"; o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.06); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 4;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35 * (typeof sfxVol === "number" ? sfxVol / 0.35 : 1), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.1); } catch (e) { } }
 UI.notice = function () {
   if (typeof NOTICES === "undefined" || !NOTICES.length) return;
   const en = I18N.lang === "en", T = (n) => (en && n.en ? n.en : n), seen = +ls.get("ygr_notice_seen") || 0;
@@ -2516,7 +2565,7 @@ UI.notice = function () {
     const list = NOTICES.map((x, i) => `<button class="nli ${i === cur ? "on" : ""}" data-i="${i}"><span class="nty t-${x.type}">${ty(x.type)}</span><b>${esc(T(x).title)}</b>${x.id > seen ? '<i class="ndot"></i>' : ""}<small>${x.date}</small></button>`).join("");
     $("#mbox").innerHTML = `<div class="ntc"><div class="nhead"><h2>${en ? "Notices" : "공지"}</h2></div><div class="nbody"><div class="nlist">${list}</div><div class="nview">${n.img && imgSrc(n.img) ? `<div class="nban" style="background-image:url(${imgSrc(n.img)})"><span class="nty t-${n.type}">${ty(n.type)}</span></div>` : ""}<h3>${esc(t.title)}</h3><small class="muted">${n.date}</small><ul>${t.body.map((b) => `<li>${b}</li>`).join("")}</ul></div></div>
       <div class="nfoot"><label><input type="checkbox" id="nhide"> ${en ? "Don't show again today" : "오늘 하루 보지 않기"}</label><button class="btn" id="ninsta">${en ? "Instagram" : "새 소식 · 인스타그램"} ${SNS.instaId}</button><button class="btn gold" id="nclose">${en ? "Close" : "닫기"}</button></div></div>`;
-    document.querySelectorAll(".nli").forEach((b) => (b.onclick = () => { cur = +b.dataset.i; draw(); }));
+    document.querySelectorAll(".nli").forEach((b) => (b.onclick = () => { cur = +b.dataset.i; woodClack(); draw(); const v = document.querySelector(".nview"); if (v) { v.classList.remove("unroll"); void v.offsetWidth; v.classList.add("unroll"); } }));
     if ($("#ninsta")) $("#ninsta").onclick = () => openExt(SNS.insta);
     $("#nclose").onclick = () => { if ($("#nhide").checked) ls.set("ygr_notice_hide", todayKey()); ls.set("ygr_notice_seen", String(noticeMax())); ls.set("ygr_notice_day", todayKey()); UI.closeModal(); $("#modal").classList.remove("noticem"); const d = $("#noticeb .ndot"); if (d) d.remove(); };
   };
@@ -2532,7 +2581,7 @@ UI.langFirst = function (done) {
 };
 // ===================== 11-20 판 들어가기 로딩 화면 =====================
 // 사용자: "그림받는중 이후 바로 게임으로 입장이 안되고 다시 눌러야함, 이미지가 별로". 전체 화면 그림 + 받는 양 막대 + 한마디, 다 받으면 바로 들어감(다시 누를 필요 없음).
-const LOAD_TIPS = [(IS_TOUCH ? "구르기 버튼으로 구르는 동안에는 공격을 맞지 않아요" : "구르기(Space) 중에는 공격을 맞지 않아요"), "붉은 영역은 곧 공격이 떨어지는 자리예요", "보부상에게 다가가면 상점이 열려요", "혼불은 혼불 제단에서 모든 영웅을 강하게 해요", "같은 강화를 겹치면 레벨이 올라요", "약수 우물은 체력을 가득 채워 줘요", "요괴마다 약한 속성이 있어요 — 장 이름 아래를 보세요"];
+const LOAD_TIPS = [(IS_TOUCH ? "구르기 버튼으로 구르는 동안에는 공격을 맞지 않아요" : "구르기(Space) 중에는 공격을 맞지 않아요"), "붉은 영역은 곧 공격이 떨어지는 자리예요", "보부상에게 다가가면 상점이 열려요", "혼불은 혼불 제단에서 모든 영웅을 강하게 해요", "같은 강화를 겹치면 레벨이 올라요", "약수 우물은 체력을 가득 채워 줘요", "요괴마다 약한 속성이 있어요. 장 이름 아래를 보세요"];
 UI.loading = function (opt) {
   if (UI._ld) return; UI._ld = true;
   const L = runPackList(opt), names = L.need.map((x) => x[0]).filter((n) => ASSETS.packs[n] && !PACK.done[n]);
@@ -2565,7 +2614,7 @@ function pauseHtml(canSave) {
   const tiles = Object.keys(cnt).filter((k) => BOONS[k]).map((k) => { const B = BOONS[k], col = RARITY[B.rar].col;
     return `<button class="pzb" data-k="${k}" data-n="${cnt[k]}" style="--rc:${col}">${abIc("bn_" + k, B.ic, 60)}<span class="pzn">${esc(B.name)}</span>${cnt[k] > 1 ? `<b class="pzlv">${cnt[k]}</b>` : ""}</button>`; }).join("");
   const A = p.active && ACTIVES[p.active.k];
-  const act = A ? `<div class="pzact" style="--rc:${ACT_TIER[A.rar].col}">${abIc("ic_" + p.active.k, A.ic, 54)}<div><small>액티브 · ${ACT_TIER[A.rar].name} · Lv.${p.active.lv}</small><b>${esc(A.name)}</b>${A.lore ? `<p class="lore">${esc(A.lore)}</p>` : ""}<p>${esc(A.desc)}</p></div></div>` : `<div class="pzact none"><span class="muted">액티브 없음 — 요괴·상자·보부상에게서 얻어요</span></div>`;
+  const act = A ? `<div class="pzact" style="--rc:${ACT_TIER[A.rar].col}">${abIc("ic_" + p.active.k, A.ic, 54)}<div><small>액티브 · ${ACT_TIER[A.rar].name} · Lv.${p.active.lv}</small><b>${esc(A.name)}</b>${A.lore ? `<p class="lore">${esc(A.lore)}</p>` : ""}<p>${esc(A.desc)}</p></div></div>` : `<div class="pzact none"><span class="muted">액티브 없음: 요괴·상자·보부상에게서 얻어요</span></div>`;
   return `<div class="pzw"><button class="mclose" id="pzx" aria-label="닫기"></button><div class="pzl"><div class="pzhero" style="background-image:url(${imgSrc("card_" + art)})"></div><div class="pzid"><small>${esc(where)}</small><h2>${esc(C.name)}</h2><span>${esc(C.job || "")} · Lv.${p.lvl}</span></div>
       <dl class="pzst">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
     <div class="pzr"><h3>이번 판 강화 <small>${p.boons.length}개</small></h3><div class="pzgrid">${tiles || '<p class="muted" style="grid-column:1/-1;white-space:nowrap">아직 고른 강화가 없어요</p>'}</div><div class="pzdet" id="pzdet"><span class="muted">강화를 누르면 설명이 나와요</span></div>
@@ -2582,13 +2631,13 @@ UI.dlAsk = function (fromSet) {
   UI.modal(`<div class="dlw"><h2>그림 받는 방식</h2><p class="muted">한 번 받은 그림은 기기에 보관돼 다음부터 바로 열려요. 언제든 설정에서 바꿀 수 있어요.</p>
     <button class="dlc" id="dlall"><b>전체 받기</b><span>약 ${DL_MB()}MB · 와이파이 권장</span><small>지금 뒤에서 모두 받아 두고, 받는 동안에도 바로 플레이할 수 있어요. 다 받으면 어떤 모드든 기다림 없이 시작해요.</small></button>
     <button class="dlc" id="dlneed"><b>필요한 것만 먼저</b><span>판마다 약 15~25MB · 데이터 절약</span><small>판에 들어갈 때 그 판에 필요한 그림만 받아요. 나머지는 플레이하면서 조금씩 받고, 설정에서 '남은 그림 모두 받기'로 언제든 더 받을 수 있어요.</small></button></div>`);
-  const pickM = (m) => { ls.set("ygr_dl", m); $("#modal").classList.remove("dlmode"); UI.closeModal(); if (m === "all") { dlAll(); UI.toast("뒤에서 그림을 모두 받는 중이에요 — 그동안 플레이해도 돼요", 3500); } else { dlStop(); UI.toast("필요한 그림만 먼저 받아요", 2500); } dlPill(); if (fromSet) UI.settings(); };
+  const pickM = (m) => { ls.set("ygr_dl", m); $("#modal").classList.remove("dlmode"); UI.closeModal(); if (m === "all") { dlAll(); UI.toast("뒤에서 그림을 모두 받는 중이에요. 그동안 플레이해도 돼요", 3500); } else { dlStop(); UI.toast("필요한 그림만 먼저 받아요", 2500); } dlPill(); if (fromSet) UI.settings(); };
   $("#dlall").onclick = () => pickM("all"); $("#dlneed").onclick = () => pickM("need");
 };
 function dlPill() {
   clearInterval(UI._dlT); const tick = () => { const el = $("#dlp"), st = $("#dlst"); const busy = DL.on && DL.total && DL.done < DL.total, pct = DL.total ? Math.floor((DL.done / DL.total) * 100) : 0;
     if (el) { el.hidden = !busy; if (busy) el.textContent = `그림 받는 중 ${pct}%`; el.onclick = () => UI.settings(); }
-    if (st) st.textContent = !ASSETS.packs ? "한 파일판: 모든 그림이 이미 들어 있어요" : DL.on ? (DL.total && DL.done >= DL.total ? "모든 그림을 받았어요 — 기다림 없이 시작해요" : `받는 중 ${pct}% (전체 약 ${DL_MB()}MB) · 받는 동안에도 플레이할 수 있어요`) : ls.get("ygr_dl") === "all" ? "전체 받기" : "필요한 것만 먼저 받는 중 (판마다 필요한 그림만)";
+    if (st) st.textContent = !ASSETS.packs ? "한 파일판: 모든 그림이 이미 들어 있어요" : DL.on ? (DL.total && DL.done >= DL.total ? "모든 그림을 받았어요. 기다림 없이 시작해요" : `받는 중 ${pct}% (전체 약 ${DL_MB()}MB) · 받는 동안에도 플레이할 수 있어요`) : ls.get("ygr_dl") === "all" ? "전체 받기" : "필요한 것만 먼저 받는 중 (판마다 필요한 그림만)";
     if (!busy && !st) clearInterval(UI._dlT); };
   tick(); UI._dlT = setInterval(tick, 1000);
 }
@@ -2612,15 +2661,15 @@ function meterHtml(died) {
 const COACH = () => IS_TOUCH ? [
   { t: "왼쪽 아래 원을 끌어서 움직여 보세요", ok: (c) => c.moved > 260 },
   { t: "오른쪽 큰 칼 버튼을 누르고 있으면 가까운 요괴를 공격해요", ok: () => G.dmgBy && Object.values(G.dmgBy).reduce((a, b) => a + b, 0) > 0 },
-  { t: "1·2·3 버튼은 스킬이에요 — 하나 써 보세요", ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
-  { t: "붉은 영역은 곧 공격이 떨어지는 자리 — '구르기' 버튼으로 피해요", ok: () => G.p.dodgeAt != null, wait: () => G.tele.some((x) => x.team === 1) },
-  { t: "요괴를 모두 잡으면 문이 열려요 — 문 안으로 걸어가면 다음 방", ok: (c) => c.rooms > 1 },
+  { t: "1·2·3 버튼은 스킬이에요. 하나 써 보세요", ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
+  { t: "붉은 영역은 곧 공격이 떨어지는 자리. '구르기' 버튼으로 피해요", ok: () => G.p.dodgeAt != null, wait: () => G.tele.some((x) => x.team === 1) },
+  { t: "요괴를 모두 잡으면 문이 열려요. 문 안으로 걸어가면 다음 방", ok: (c) => c.rooms > 1 },
 ] : [
   { t: () => `${["up", "left", "down", "right"].map((x) => keyLabel(keyMap()[x])).join("")} 로 움직여 보세요`, ok: (c) => c.moved > 260 },
   { t: () => `마우스 왼쪽(또는 ${keyLabel(keyMap().atk2)})으로 마우스 쪽을 공격해요`, ok: () => G.dmgBy && Object.values(G.dmgBy).reduce((a, b) => a + b, 0) > 0 },
-  { t: () => `스킬: 마우스 오른쪽 · ${keyLabel(keyMap().s2)} · ${keyLabel(keyMap().s3)} — 하나 써 보세요`, ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
-  { t: () => `붉은 영역은 곧 공격이 떨어지는 자리 — ${keyLabel(keyMap().dodge)}로 굴러 피해요`, ok: () => G.p.dodgeAt != null, wait: () => G.tele.some((x) => x.team === 1) },
-  { t: "요괴를 모두 잡으면 문이 열려요 — 문 안으로 걸어가면 다음 방", ok: (c) => c.rooms > 1 },
+  { t: () => `스킬: 마우스 오른쪽 · ${keyLabel(keyMap().s2)} · ${keyLabel(keyMap().s3)}. 하나 써 보세요`, ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
+  { t: () => `붉은 영역은 곧 공격이 떨어지는 자리. ${keyLabel(keyMap().dodge)}로 굴러 피해요`, ok: () => G.p.dodgeAt != null, wait: () => G.tele.some((x) => x.team === 1) },
+  { t: "요괴를 모두 잡으면 문이 열려요. 문 안으로 걸어가면 다음 방", ok: (c) => c.rooms > 1 },
 ];
 function coachStart() {
   const steps = COACH(), c = { i: 0, moved: 0, rooms: 0, lx: G.p.x, ly: G.p.y, lastRoom: G.cur, shownT: 0 };
@@ -2647,10 +2696,10 @@ UI.wish = function () {
   const p = G.p; G.paused = true; input.atkHeld = false; input.moveHeld = false;
   const b1 = rollBoons(1, Math.max(p.lvl, 8))[0], big = rollBoons(2, 30), ck = pick(Object.keys(CURSES).filter((k) => k !== "dark"));
   const opts = [
-    b1 && { t: "기운을 주소서", s: `강화 '${BOONS[b1].name}' — ${BOONS[b1].desc}`, run: () => { takeBoon(p, b1); return BOONS[b1].name; } },
+    b1 && { t: "기운을 주소서", s: `강화 '${BOONS[b1].name}': ${BOONS[b1].desc}`, run: () => { takeBoon(p, b1); return BOONS[b1].name; } },
     { t: "재물을 주소서", s: "엽전 150", run: () => { p.gold = (p.gold || 0) + 150; return "엽전 150"; } },
     { t: "몸 성히 해 주소서", s: "이번 원정 최대 체력 +15%", run: () => { evMod({ hp: 0.15 }); p.hp = p.maxHp; return "최대 체력 +15%"; } },
-    big.length === 2 && { t: "큰 것을 주소서", s: `강화 '${BOONS[big[0]].name}'·'${BOONS[big[1]].name}' — 대신 판 내내 ${CURSES[ck].name} (${CURSES[ck].desc})`, bad: true, run: () => { big.forEach((k) => takeBoon(p, k)); G.opt.taboo = (G.opt.taboo || []).concat([ck]); return `강화 둘 · ${CURSES[ck].name}`; } },
+    big.length === 2 && { t: "큰 것을 주소서", s: `강화 '${BOONS[big[0]].name}'·'${BOONS[big[1]].name}'. 대신 판 내내 ${CURSES[ck].name} (${CURSES[ck].desc})`, bad: true, run: () => { big.forEach((k) => takeBoon(p, k)); G.opt.taboo = (G.opt.taboo || []).concat([ck]); return `강화 둘 · ${CURSES[ck].name}`; } },
   ].filter(Boolean);
   $("#modal").classList.add("evmode");
   UI.modal(`<div class="evbox">${ASSETS.img.ev_bowl ? `<div class="evart" style="background-image:url(${imgSrc("ev_bowl")})"></div>` : ""}<h2>서낭당 소원</h2><p class="evtext">미궁 들머리 서낭당에 정화수 한 그릇을 올린다. 소원은 하나만 빌 수 있다.</p>
@@ -2695,7 +2744,7 @@ function heroSex(id, form) { id = id || (G && G.p && G.p.id) || UI._runChar || (
   let last = performance.now(), acc = 0, n = 0, slow = 0;
   const f = (t) => { const d = t - last; last = t;
     if (G && G.p && !G.paused && !G.over && d < 500 && SAVE && !SAVE.settings.low && !SAVE.autoLowDone && !/autotest/.test(location.hash)) { acc += d; n++; if (acc > 4000) { if (n / (acc / 1000) < 40) slow++; else slow = Math.max(0, slow - 1); acc = 0; n = 0;
-        if (slow >= 5) { SAVE.autoLowDone = 1; setGfx("low"); UI.toast("화면이 자주 끊겨서 화질을 '절전'으로 바꿨어요 — 설정에서 바꿀 수 있어요", 5000); } } }
+        if (slow >= 5) { SAVE.autoLowDone = 1; setGfx("low"); UI.toast("화면이 자주 끊겨서 화질을 '절전'으로 바꿨어요. 설정에서 바꿀 수 있어요", 5000); } } }
     requestAnimationFrame(f); };
   requestAnimationFrame(f);
 })();
@@ -2755,7 +2804,7 @@ function adReviveAsk(u) {
 // ===================== 11-27 친구 목록 · 친구 부르기 (연결은 net.js FR) =====================
 function frInviteRow() {
   const L = FR.list(), ks = Object.keys(L);
-  return `<div class="card frinv"><h3>친구 부르기</h3>${ks.length ? `<div class="frchips">${ks.map((c) => `<button class="btn sm" data-finv="${c}">${esc(L[c].n)} 부르기</button>`).join("")}</div><p class="muted">친구가 게임을 켜 두고 처음 화면에 있으면 부름이 바로 떠요.</p>` : '<p class="muted">아직 친구가 없어요 — 함께하기 첫 화면의 친구 목록에서 코드를 주고받아 맺어요.</p>'}</div>`;
+  return `<div class="card frinv"><h3>친구 부르기</h3>${ks.length ? `<div class="frchips">${ks.map((c) => `<button class="btn sm" data-finv="${c}">${esc(L[c].n)} 부르기</button>`).join("")}</div><p class="muted">친구가 게임을 켜 두고 처음 화면에 있으면 부름이 바로 떠요.</p>` : '<p class="muted">아직 친구가 없어요. 함께하기 첫 화면의 친구 목록에서 코드를 주고받아 맺어요.</p>'}</div>`;
 }
 UI.friends = function () {
   const L = FR.list(), A = FR.asks(), ks = Object.keys(L).sort((a, b) => (L[b].t || 0) - (L[a].t || 0)), as = Object.keys(A);
@@ -2792,12 +2841,12 @@ function rankResHtml(k) {
   const T = RANK.tiers[k.t1], N = RANK.tiers[k.t1 + 1], pct = N ? Math.round(((k.rp - T.at) / (N.at - T.at)) * 100) : 100;
   const notes = [k.placing ? `첫 겨룸 ${Math.min(k.n, RANK.place)}/${RANK.place}${k.win ? " — 점수 두 배" : " — 져도 잃지 않음"}` : "", k.bonus ? `${k.streak}연승 덤 +${k.bonus}` : "", k.guarded ? "강등 보호로 호패를 지켰습니다" : "", k.win && !k.coin ? "오늘 코인 받는 승리는 다 채웠습니다" : ""].filter(Boolean).join(" · ");
   return `<div class="rkc rkres">${ASSETS.img["ui_rk_" + T.k] ? `<img class="hopimg" src="${ASSETS.img["ui_rk_" + T.k]}" alt="">` : `<span class="hopae" style="--hc:${T.col}"></span>`}<div class="rkm"><b>${T.name}</b> <span class="rkp">${k.rp}점</span> <span class="rkd ${k.d > 0 ? "up" : k.d < 0 ? "dn" : ""}">${k.d > 0 ? "+" : ""}${k.d}</span>
-    <div class="rkbar"><i style="width:${pct}%"></i></div>${k.up ? `<p class="rkup">호패가 올랐습니다 — ${T.name}</p>` : k.down ? `<p class="rkdn">호패가 내려갔습니다 — ${T.name}</p>` : ""}<small>${notes || (N ? `${N.name}까지 ${N.at - k.rp}점` : "가장 높은 자리")}</small></div></div>`;
+    <div class="rkbar"><i style="width:${pct}%"></i></div>${k.up ? `<p class="rkup">호패가 올랐습니다: ${T.name}</p>` : k.down ? `<p class="rkdn">호패가 내려갔습니다: ${T.name}</p>` : ""}<small>${notes || (N ? `${N.name}까지 ${N.at - k.rp}점` : "가장 높은 자리")}</small></div></div>`;
 }
 function rankPend() { // 지난 등급전을 끝내지 않고 앱을 닫았으면 패배로 적고, 지난 달 보상이 있으면 알림
   try { if (typeof SAVE === "undefined" || !SAVE || G || typeof rankOn !== "function" || !rankOn()) return; const R = rankSt();
     if (R.pend != null) { const k = rankApply(false, R.pend); UI.toast(`지난 등급전을 끝내지 않고 나가 진 것으로 적었습니다 (${k.d}점)`, 4200); }
-    if (R.last && !R.last.seen) { R.last.seen = true; saveGame(); const L = R.last; setTimeout(() => UI.loot(`지난 달 등급전 — ${RANK.tiers[L.tier].name}`, [["cur_coin", "코인", L.coin], ["ui_soul", "혼불", L.soul]]), 600); }
+    if (R.last && !R.last.seen) { R.last.seen = true; saveGame(); const L = R.last; setTimeout(() => UI.loot(`지난 달 등급전: ${RANK.tiers[L.tier].name}`, [["cur_coin", "코인", L.coin], ["ui_soul", "혼불", L.soul]]), 600); }
   } catch (e) { }
 }
 // 자동 시험 (주소 끝에 #autotest=모드 를 붙였을 때만): 개발자 계정으로 들어가 몇 초 싸워 본다
@@ -2933,8 +2982,8 @@ function iapApp() { return !!(window.YogoApp && YogoApp.buy); }
 function iapOn() { return typeof IAP !== "undefined" && IAP.on && IAP.items.length > 0; }
 var IAP_PRICE = {};
 window.iapPrices = (m) => { try { IAP_PRICE = typeof m === "string" ? JSON.parse(m) : m || {}; if (document.querySelector(".iapgrid")) UI.cashShop(); } catch (e) { } };
-window.iapFail = (code) => { UI.toast(code === 1 ? "결제를 취소했어요" : "결제를 마치지 못했어요 — 잠시 뒤 다시 해 주세요", 2600); track("iap_fail", { code }); };
-window.iapPending = (sku) => UI.toast("결제 확인을 기다리고 있어요 — 끝나면 바로 들어와요", 3000);
+window.iapFail = (code) => { UI.toast(code === 1 ? "결제를 취소했어요" : "결제를 마치지 못했어요. 잠시 뒤 다시 해 주세요", 2600); track("iap_fail", { code }); };
+window.iapPending = (sku) => UI.toast("결제 확인을 기다리고 있어요. 끝나면 바로 들어와요", 3000);
 // 11-26 상품 내용을 저장에 넣기(화면 표시는 부르는 쪽에서). when: 산 시각(다른 기기에서 산 것을 합칠 때)
 function iapGive(it, when) {
     const g = it.give || {}, got = [];
@@ -2979,10 +3028,10 @@ window.iapGot = (sku, token, order) => {
       if (v && v.why === "used_by_other") { const O = (SAVE.iapOrders = SAVE.iapOrders || {}); if (!O[key0]) { const g = it.give || {}, got = [];
           if (g.noAds) { SAVE.noAds = 1; got.push([it.img || "ui_soul", "광고 없이 보상", 1]); } if (g.title && TITLES[g.title]) { SAVE.titles[g.title] = 1; got.push(["ic_" + g.title, TITLES[g.title].name, 1]); }
           O[key0] = { sku, t: Date.now(), other: 1 }; saveGame(); try { CLOUD.push(true); } catch (e) { }
-          if (got.length) UI.loot(it.name + " (복원)", got); else UI.toast("이 결제는 다른 계정에서 이미 받았어요 — 처음 받은 계정으로 들어가 주세요", 4200); }
+          if (got.length) UI.loot(it.name + " (복원)", got); else UI.toast("이 결제는 다른 계정에서 이미 받았어요. 처음 받은 계정으로 들어가 주세요", 4200); }
         try { if (it.kind === "pack") YogoApp.consume(token); else YogoApp.ack(token); } catch (e) { } return; }
-      if (v && v.retry) { UI.toast("결제 확인이 늦어지고 있어요 — 조금 뒤 저절로 들어와요", 3200); setTimeout(() => { try { YogoApp.restore(); } catch (e) { } }, 60000); return; }
-      UI.toast("확인되지 않은 결제라 지급하지 않았어요 — 문의: " + SUPPORT.mail, 4000);
+      if (v && v.retry) { UI.toast("결제 확인이 늦어지고 있어요. 조금 뒤 저절로 들어와요", 3200); setTimeout(() => { try { YogoApp.restore(); } catch (e) { } }, 60000); return; }
+      UI.toast("확인되지 않은 결제라 지급하지 않았어요. 문의: " + SUPPORT.mail, 4000);
     });
     return;
   }
@@ -3010,7 +3059,7 @@ function iapHtml() {
 function iapBind() {
   if (!iapOn() || !iapApp()) return;
   if (!Object.keys(IAP_PRICE).length) try { YogoApp.prices(IAP.items.map((x) => x.sku).join(",")); } catch (e) { }
-  document.querySelectorAll("[data-iap]").forEach((b) => (b.onclick = () => { if (!IAP_PRICE[b.dataset.iap]) { UI.toast("값을 불러오는 중이에요 — 잠시 뒤에 다시 눌러 주세요"); return; } track("iap_try", { sku: b.dataset.iap }); try { YogoApp.buy(b.dataset.iap); } catch (e) { window.iapFail(-1); } }));
+  document.querySelectorAll("[data-iap]").forEach((b) => (b.onclick = () => { if (!IAP_PRICE[b.dataset.iap]) { UI.toast("값을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요"); return; } track("iap_try", { sku: b.dataset.iap }); try { YogoApp.buy(b.dataset.iap); } catch (e) { window.iapFail(-1); } }));
   if ($("#iaprest")) $("#iaprest").onclick = (e) => { e.preventDefault(); try { YogoApp.restore(); UI.toast("산 상품을 다시 확인하고 있어요"); } catch (x) { } };
   if ($("#iapinfo")) $("#iapinfo").onclick = (e) => { e.preventDefault(); UI.modal(`<h2>환불·청약철회 안내</h2><div style="max-width:560px;margin:0 auto;line-height:1.8"><p>산 지 7일이 지나지 않았고 쓰지 않은 상품은 청약을 철회할 수 있어요(전자상거래법).</p><p>코인·엽전처럼 받자마자 쓸 수 있는 상품은 일부를 썼다면 철회가 어려울 수 있어요.</p><p>환불은 Google Play 주문 내역에서 신청하거나 ${SUPPORT.mail} 로 알려 주세요.</p></div><div class="center"><button class="btn" id="iapx">닫기</button></div>`); $("#iapx").onclick = () => UI.closeModal(); };
 }
@@ -3063,7 +3112,7 @@ function opsBlocked() { return !!(OPS_ST.maint && OPS_ST.maint.on && !opsLocal()
 function opsGate() { if (OPS_ST.maint && OPS_ST.maint.on && !opsLocal()) { opsMaintScreen(); return true; } if (OPS_ST.upd) { opsUpdateGate(OPS_ST.upd.ver, OPS_ST.upd.note); return true; } return false; }
 function opsUpdateGate(ver, note) {
   OPS_ST.upd = { ver, note };
-  if (G) { if (!OPS_ST.warned) { OPS_ST.warned = true; UI.toast(`새 업데이트 v${ver}가 나왔어요 — 이번 판이 끝나면 업데이트해요`, 6000); } return; }
+  if (G) { if (!OPS_ST.warned) { OPS_ST.warned = true; UI.toast(`새 업데이트 v${ver}가 나왔어요. 이번 판이 끝나면 업데이트해요`, 6000); } return; }
   if (document.getElementById("opsup")) return;
   const first = String(note || "").split("\n")[0].replace(/^업데이트 [\d.]+ — /, "");
   const d = document.createElement("div"); d.id = "opsup"; d.className = "opsscr";
@@ -3072,7 +3121,7 @@ function opsUpdateGate(ver, note) {
 }
 function opsMaintScreen() {
   const m = OPS_ST.maint; if (!m || !m.on || opsLocal()) { const o = document.getElementById("opsmt"); if (o) o.remove(); return; }
-  if (G) { if (!OPS_ST.mwarn) { OPS_ST.mwarn = true; UI.toast("곧 점검이 시작돼요 — 이번 판을 마치면 접속이 잠시 닫혀요", 7000); } return; }
+  if (G) { if (!OPS_ST.mwarn) { OPS_ST.mwarn = true; UI.toast("곧 점검이 시작돼요. 이번 판을 마치면 접속이 잠시 닫혀요", 7000); } return; }
   let d = document.getElementById("opsmt"); if (!d) { d = document.createElement("div"); d.id = "opsmt"; d.className = "opsscr"; document.body.appendChild(d); }
   d.innerHTML = `<div class="opsbox"><h2>점검 중이에요</h2><p>${esc(m.msg || "더 좋은 요괴록을 위해 잠시 손보고 있어요.")}</p>${m.until ? `<p class="muted">끝나는 때: ${esc(m.until)}</p>` : ""}<p class="muted">점검이 끝나면 이 화면이 저절로 닫혀요.</p><button class="btn" id="opsre">다시 확인</button></div>`;
   $("#opsre").onclick = () => opsPoll(true);
@@ -3089,7 +3138,7 @@ function opsPoll(manual) {
     if (!j) return; const was = OPS_ST.maint && OPS_ST.maint.on;
     OPS_ST.maint = j.maint || null; opsMaintScreen();
     OPS_ST.mail = Array.isArray(j.mail) ? j.mail : []; OPS_ST.coupons = Array.isArray(j.coupons) ? j.coupons : []; try { mailBadge(); } catch (e) { }
-    if (was && !(j.maint && j.maint.on)) { UI.toast("점검이 끝났어요 — 다시 즐겨 주세요", 4000); checkUpdate(); }
+    if (was && !(j.maint && j.maint.on)) { UI.toast("점검이 끝났어요. 다시 즐겨 주세요", 4000); checkUpdate(); }
     if (manual && !(j.maint && j.maint.on)) UI.toast("지금은 점검 중이 아니에요");
     opsAppCheck(j.minApp);
     if (j.version && verNum(j.version) > verNum(GAME_VERSION)) checkUpdate();
@@ -3101,7 +3150,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) opsP
 // 판이 끝나 메뉴로 오면 미뤄 둔 업데이트·점검 창
 setInterval(() => { if (!G && OPS_ST.upd && !document.getElementById("opsup")) opsUpdateGate(OPS_ST.upd.ver, OPS_ST.upd.note); if (!G && OPS_ST.maint && OPS_ST.maint.on) opsMaintScreen(); }, 3000);
 // 업데이트를 받은 뒤 처음 접속하면 새 내용 안내 (한 번)
-setTimeout(() => { try { const k = "ygr_seen_ver", was = ls.get(k); if (was && was !== GAME_VERSION && (APP_BUNDLED || (typeof OPS !== "undefined" && OPS.update === "batch"))) UI.toast(`v${GAME_VERSION} 업데이트 완료 — 새 내용은 처음 화면 '공지'에서 볼 수 있어요`, 5000); ls.set(k, GAME_VERSION); } catch (e) { } }, 4000);
+setTimeout(() => { try { const k = "ygr_seen_ver", was = ls.get(k); if (was && was !== GAME_VERSION && (APP_BUNDLED || (typeof OPS !== "undefined" && OPS.update === "batch"))) UI.toast(`v${GAME_VERSION} 업데이트 완료. 새 내용은 처음 화면 '공지'에서 볼 수 있어요`, 5000); ls.set(k, GAME_VERSION); } catch (e) { } }, 4000);
 
 // ===================== 11-22 알림 (앱에서만, 폰 안에서 예약 — 서버비 0) =====================
 // 사용자: "알림기능 만들어주고 게임내에서 변경가능하게". 밤(21시~9시)에는 보내지 않고 다음 날 아침 9시로 미룬다.
