@@ -1,3 +1,5 @@
+/* 12-10 출시 준비: 함께하기 신호 서버 주소. 빈 값 = 공용 PeerJS(0.peerjs.com). 출시 직전 server/signal 배포 뒤 그 주소(https://yogoerok-signal.….workers.dev)를 넣음 */
+const NET_SIGNAL = "";
 // ===== 등불 미궁: 온라인 멀티 (PeerJS) =====
 // 방장(host)이 게임을 돌리고, 친구(guest)는 조작만 보내고 방장이 보낸 화면 상태를 그린다.
 // 협동: 스토리·무한의 방 (둘 다 같은 편) / 대전: 1대1 (친구가 상대편)
@@ -10,7 +12,9 @@ const NET = {
   // 11-22 연결 보강: 폰 데이터망(LTE)끼리는 직접 연결이 막힐 때가 많아, 길 찾기 서버(STUN) 여러 개 + 중계 서버(TURN, release.js NET_ICE)를 같이 준다
   peerOpts() { const ice = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }];
     try { if (typeof NET_ICE !== "undefined" && NET_ICE.turn && NET_ICE.turn.length) ice.push(...NET_ICE.turn); } catch (e) { }
-    return { config: { iceServers: ice, iceCandidatePoolSize: 2 } }; },
+    const o = { config: { iceServers: ice, iceCandidatePoolSize: 2 } };
+    try { const sg = (typeof localStorage !== "undefined" && localStorage.getItem("ygr_signal")) || NET_SIGNAL; if (sg) { const u = new URL(sg); Object.assign(o, { host: u.hostname, port: +(u.port || (u.protocol === "https:" ? 443 : 80)), path: "/", secure: u.protocol === "https:", key: "peerjs" }); } } catch (e) { }
+    return o; },
   // 연결이 오래 걸리면 알려 준다 (말없이 멈춘 것처럼 보이지 않게)
   slowHint(c) { const t = setTimeout(() => { if (!c.open) UI.toast(typeof NET_ICE !== "undefined" && NET_ICE.turn && NET_ICE.turn.length ? "연결이 오래 걸려요 — 조금만 기다려 주세요" : "연결이 오래 걸려요 — 둘 다 같은 와이파이에 있으면 더 잘 이어져요"); }, 12000); c.on("open", () => clearTimeout(t)); },
   idFor(code) { return "ygr1-" + code.toLowerCase(); }, // 요괴록 전용 (예전 등불미궁 방과 섞이지 않게)
@@ -26,7 +30,7 @@ const NET = {
     peer.on("error", (e) => { if (e.type === "unavailable-id") { if (this.pub) { const pm = this.pub; peer.destroy(); this.quick(pm, onUpdate); return; } this.code = this.newCode(); peer.destroy(); this.host(mode, onUpdate); } else UI.toast("연결 오류: " + e.type); });
     peer.on("open", () => onUpdate && onUpdate());
     peer.on("connection", (c) => {
-      if (this.conn && this.conn.open) { c.on("open", () => { c.send({ t: "full" }); setTimeout(() => c.close(), 300); }); return; }
+      if ((this.conn && this.conn.open) || (G && G.opt && G.opt.multi)) { c.on("open", () => { c.send({ t: "full" }); /* 12-11 Fable: 판 도중 손님을 잃은 방장에게 새 사람이 붙어 끝없이 기다리던 것 — 판 중엔 받지 않음 */ setTimeout(() => c.close(), 300); }); return; }
       this.conn = c;
       c.on("data", (m) => this.onHost(m));
       c.on("close", () => { this.conn = null; if (this.lobby) { this.lobby.guest = null; this.lobby.onUpdate && this.lobby.onUpdate(); } if (G && this.guestHero) { this.guestHero.alive = false; this.guestHero.left = true; UI.toast("친구가 나갔어요"); } });
@@ -80,11 +84,11 @@ const NET = {
   onHost(m) {
     if (m.t === "hello") { this.lobby.guest = { name: m.name, load: m.load, ver: m.ver, ready: true, fc: typeof m.fc === "string" ? m.fc.slice(0, 8) : "" }; this.send({ t: "lobby", mode: this.lobby.mode, host: nick(), ver: GAME_VERSION, char: SAVE.sel, diff: this.lobby.diff || "normal", fc: typeof FR !== "undefined" ? FR.code() : "" }); this.lobby.onUpdate && this.lobby.onUpdate(); }
     else if (m.t === "load") { if (this.lobby && this.lobby.guest) { this.lobby.guest.load = m.load; this.lobby.onUpdate && this.lobby.onUpdate(); } }
-    else if (m.t === "i") { this.rin = Object.assign(this.rin || { keys: {} }, m); this.rin.mouseT = m.mt ? performance.now() : -1e9; const h = this.guestHero; if (h && m.tseq && m.tseq !== h._tseq) { h._tseq = m.tseq; h.tx = clamp(m.tx, 0, RW); h.ty = clamp(m.ty, 0, RH); } }
-    else if (m.t === "k") { const h = this.guestHero; if (h && G && !G.paused) useSkill(h, m.s, m.x != null ? aimClamp(h, m.x, m.y, placeInfo(h, m.s).range) : undefined); }
+    else if (m.t === "i") { const cm = {}; for (const [k, v] of Object.entries(m)) { if (k === "t" || k === "__proto__" || k === "constructor" || k === "prototype") continue; if (typeof v === "number") { if (Number.isFinite(v)) cm[k] = v; } else if (typeof v === "boolean") cm[k] = v; else if (k === "keys" && v && typeof v === "object") { const kk = {}; for (const [a2, b2] of Object.entries(v)) if (typeof b2 === "boolean" && a2.length < 16) kk[a2] = b2; cm.keys = kk; } } m = cm; /* 12-11 Fable 2차: 손님 이동 신호에 글자·NaN 이 오면 방장 위치가 깨짐 → 숫자·참거짓만 받음 */ this.rin = Object.assign(this.rin || { keys: {} }, m); this.rin.mouseT = m.mt ? performance.now() : -1e9; const h = this.guestHero; if (h && m.tseq && m.tseq !== h._tseq) { h._tseq = m.tseq; h.tx = clamp(m.tx, 0, RW); h.ty = clamp(m.ty, 0, RH); } }
+    else if (m.t === "k") { const h = this.guestHero; const okS = ["Q", "W", "E", "R", "D", "A"].includes(m.s), okXY = m.x == null || (Number.isFinite(m.x) && Number.isFinite(m.y)); /* 12-11 Fable 2차: 없는 기술 이름이면 방장 오류 */ if (h && G && !G.paused && okS && okXY) useSkill(h, m.s, m.x != null ? aimClamp(h, m.x, m.y, placeInfo(h, m.s).range) : undefined); }
     else if (m.t === "lock") { const h = this.guestHero; if (h) { if (m.on == null) toggleActLock(h); else h.actLock = !!m.on; } } // 11-15 방 이동 뒤 풀리던 버그: 켜기·끄기 값으로
-    else if (m.t === "boon") { const h = this.guestHero; if (h && BOONS[m.k]) takeBoon(h, m.k); }
-    else if (m.t === "jobpick") { const h = this.guestHero; if (h && (h.jobs || []).length === m.tier) { applyJob(h, jobOptions(h.id, m.tier)[m.i]); jobCatchUp(h); } }
+    else if (m.t === "boon") { const h = this.guestHero; if (h && BOONS[m.k]) { const q = h._lvQ || [], qi = q.findIndex((o) => o.includes(m.k)); if (qi >= 0) { q.splice(qi, 1); takeBoon(h, m.k); } } }
+    else if (m.t === "jobpick") { const h = this.guestHero; if (h && (h.jobs || []).length === m.tier && Number.isInteger(m.i)) { const jo = (jobOptions(h.id, m.tier) || [])[m.i]; if (jo) { applyJob(h, jo); jobCatchUp(h); } } }
   },
   onGuest(m) {
     if (m.t === "full") { UI.toast("방이 가득 찼어요"); this.leave(); UI.multi(); }
@@ -93,14 +97,14 @@ const NET = {
     else if (m.t === "s") { this.applySnap(m); }
     else if (m.t === "lv") { UI.guestLevelUp(m.opts, m.lvl); }
     else if (m.t === "job") { UI.jobPick(m.tier, m.cid, (i) => this.send({ t: "jobpick", tier: m.tier, i })); }
-    else if (m.t === "rw") { // 11-26 방장이 보낸 값을 그대로 믿지 않는다: 코인은 한 번에 1개, 한 판에 20개까지만(변조한 방장이 코인을 찍어 주거나 숫자가 아닌 값으로 저장을 깨는 것 막기)
-      const c = Math.floor(+m.coin) >= 1 ? 1 : 0; this._rwN = this._rwN || 0; if (c && this._rwN < 20 && Number.isFinite(SAVE.coins)) { this._rwN++; SAVE.coins += c; UI.toast("🪙 코인 +" + c); saveGame(); } }
+    else if (m.t === "rw") { // 11-26 방장이 보낸 값을 그대로 믿지 않는다: 은전은 한 번에 1개, 한 판에 20개까지만(변조한 방장이 은전을 찍어 주거나 숫자가 아닌 값으로 저장을 깨는 것 막기)
+      const c = Math.floor(+m.coin) >= 1 ? 1 : 0; this._rwN = this._rwN || 0; if (c && this._rwN < 20 && Number.isFinite(SAVE.coins)) { this._rwN++; SAVE.coins += c; UI.toast("🪙 은전 +" + c); saveGame(); } }
     else if (m.t === "end") { this.clientEnd(m); }
     else if (m.t === "toast") UI.toast(m.s);
   },
   sendKey(s, at) { this.send(at ? { t: "k", s, x: Math.round(at.x), y: Math.round(at.y) } : { t: "k", s }); },
   reward(r) { this.send(Object.assign({ t: "rw" }, r)); },
-  guestLevelUp(u) { this.send({ t: "lv", opts: rollBoons(3, u.lvl, u), lvl: u.lvl }); },
+  guestLevelUp(u) { const o = rollBoons(3, u.lvl, u); (u._lvQ = u._lvQ || []).push(o); this.send({ t: "lv", opts: o, lvl: u.lvl }); }, /* 12-11 Fable: 손님이 고를 수 있는 강화는 방장이 보낸 후보 안에서만 */
 
   // ---------- 방장: 출발 ----------
   hostStart(opt) {
@@ -131,7 +135,7 @@ const NET = {
     this.kf = (this.kf || 0) + 1; const key = this.roomSent !== G.cur || this.kf % 60 === 1; if (key) { this.uSig = new Map(); this._meSig = this._dSig = this._lnSig = null; } // 방이 바뀌거나 3초마다 통째로
     const id = (u) => u._id || (u._id = ++this.uid);
     const r = G.cur, snap = { t: "s", mode: G.mode, fl: G.floor, ef: G.eFloor || 0, stg: G.stage, en: G.endlessN, paused: !!G.paused, locked: roomLocked(), trans: G.trans ? [G.trans.mode, G.trans.t, G.trans.max] : null, sh: G.shake };
-    if (this.roomSent !== r) { this.roomSent = r; snap.room = { key: G.curKey, type: r.type, bg: r.bg, obs: r.obs.map((o) => ({ x: o.x, y: o.y, r: o.r, kind: o.kind, prop: o.prop })), haz: r.haz.map((h) => ({ x: h.x, y: h.y, rx: h.rx, ry: h.ry, kind: h.kind, ph: h.ph })), decor: r.decor, deco3: r.deco3 || [] }; snap.map = [...G.rooms.values()].filter((x) => x.visited || true).map((x) => [x.x, x.y, x.type, x.visited ? 1 : 0, x.cleared ? 1 : 0, Object.keys(x.links).join("")]); }
+    if (this.roomSent !== r) { this.roomSent = r; snap.room = { key: G.curKey, type: r.type, bg: r.bg, obs: r.obs.map((o) => ({ x: o.x, y: o.y, r: o.r, kind: o.kind, prop: o.prop, inv: o.inv })), haz: r.haz.map((h) => ({ x: h.x, y: h.y, rx: h.rx, ry: h.ry, kind: h.kind, ph: h.ph })), decor: r.decor, deco3: r.deco3 || [] }; snap.map = [...G.rooms.values()].filter((x) => x.visited || true).map((x) => [x.x, x.y, x.type, x.visited ? 1 : 0, x.cleared ? 1 : 0, Object.keys(x.links).join("")]); }
     else if (Math.random() < 0.1) snap.map = [...G.rooms.values()].map((x) => [x.x, x.y, x.type, x.visited ? 1 : 0, x.cleared ? 1 : 0, Object.keys(x.links).join("")]);
     { const ln = Object.fromEntries(Object.entries(r.links).map(([d, k]) => { const t = G.rooms.get(k); return [d, [t.type, t.visited ? 1 : 0, t.x, t.y]]; })), sg = JSON.stringify(ln); if (sg !== this._lnSig) { this._lnSig = sg; snap.ln = ln; } }
     snap.u = G.units.filter((u) => u.alive || u.kind === "hero").map((u) => {
@@ -165,7 +169,7 @@ const NET = {
 
   // ---------- 친구: 화면 상태 받아 그리기 ----------
   startClient(m) {
-    this._packF = null; this._raidPacks = 0;
+    this._packF = null; this._raidPacks = 0; this._endDone = false; this._startAt = performance.now();
     this.client = true; this.cmap = new Map();
     $("#screens").innerHTML = ""; $("#hud").hidden = false; UI.closeModal();
     G = { client: true, mode: m.mode, floor: m.floor, stage: 1, endlessN: 0, units: [], projs: [], zones: [], tele: [], fx: [], parts: [], texts: [], drops: [], orbs: [], timers: [], rooms: new Map(), cur: null,
@@ -254,10 +258,12 @@ const NET = {
     this.send({ t: "end", r: { coinRw: G.mode === "duel" ? (!r.win ? 2 : 0) : r.coinRw, mode: r.mode, win: G.mode === "duel" ? !r.win : r.win, storyDone: r.storyDone, kills: r.kills, rooms: r.rooms, floor: r.floor, stage: r.stage, endless: r.endless, lvl: h ? h.lvl : 1, duel: G.duel ? { wins: [G.duel.wins[1], G.duel.wins[0]] } : null, bosses: G.bossKills || 0 } });
   },
   clientEnd(m) {
+    if (!G || !G.client || this._endDone) return; this._endDone = true; /* 12-11 Fable: '끝' 신호를 여러 번 보내 은전을 찍는 것 막기 — 판마다 한 번만 */
     const r = m.r && typeof m.r === "object" ? m.r : {}, S = SAVE.stats; this._rwN = 0;
     { const num = (v, hi) => { v = Math.floor(+v); return Number.isFinite(v) && v > 0 ? Math.min(v, hi) : 0; }; // 11-26 방장이 보낸 결과 값 범위 확인
       r.kills = num(r.kills, 5000); r.rooms = num(r.rooms, 400); r.bosses = num(r.bosses, 60); r.lvl = num(r.lvl, 99) || 1; r.endless = num(r.endless, 999); r.coinRw = num(r.coinRw, 12);
-      r.floor = Math.max(1, Math.min(num(r.floor, FLOORS.length), (SAVE.story.maxFloor || 1) + 1)); r.win = !!r.win; r.storyDone = !!r.storyDone && r.mode === "story"; }
+      r.floor = Math.max(1, Math.min(num(r.floor, typeof storyLen === "function" ? storyLen() : FLOORS.length), (SAVE.story.maxFloor || 1) + 1)); r.win = !!r.win; r.storyDone = !!r.storyDone && r.mode === "story"; } { const sec = (performance.now() - (this._startAt || performance.now())) / 1000, td = new Date(NOW()).toISOString().slice(0, 10); SAVE.mpDay = SAVE.mpDay && SAVE.mpDay.d === td ? SAVE.mpDay : { d: td, n: 0 }; /* 12-11 Fable 2차: 방장이 '시작+끝'을 되풀이해 은전·진행도를 찍는 것 막기 — 60초 안 된 판은 보상·진행 없음, 하루 보상 판 40번까지 */
+      if (sec < 60 || SAVE.mpDay.n >= 40) { r.coinRw = 0; r.storyDone = false; r.floor = Math.min(r.floor, SAVE.story.maxFloor || 1); r.rooms = Math.min(r.rooms, Math.floor(sec / 4)); r.kills = Math.min(r.kills, Math.floor(sec * 3)); r.bosses = 0; } else SAVE.mpDay.n++; }
     S.kills = (S.kills || 0) + r.kills; S.rooms = (S.rooms || 0) + r.rooms; S.bosses = (S.bosses || 0) + (r.bosses || 0); S.maxLevel = Math.max(S.maxLevel || 0, r.lvl);
     if (r.mode === "story") { SAVE.story.maxFloor = Math.max(SAVE.story.maxFloor || 1, r.floor); if (r.storyDone) S.storyClear = (S.storyClear || 0) + 1; }
     if (r.mode === "endless") S.endlessBest = Math.max(S.endlessBest || 0, r.endless);
@@ -265,7 +271,7 @@ const NET = {
     SAVE.coins += r.coinRw || 0;
     checkUnlocks(); saveGame();
     r.coin = 0;
-    G.p = G.p || { lvl: r.lvl }; G.unlocksAtStart = G.unlocksAtStart || 0;
+    G.p = G.p || { lvl: r.lvl, boons: [] }; if (!Array.isArray(G.p.boons)) G.p.boons = []; /* 12-11: 결과 화면이 boons 없어서 멈추던 것 */ G.unlocksAtStart = G.unlocksAtStart || 0;
     UI.result(Object.assign(r, { lvl: r.lvl }), true);
   },
 };
@@ -319,7 +325,7 @@ const FR = {
   add(code, n) { const L = this.list(); if (!L[code] && Object.keys(L).length >= 50) return false; L[code] = { n: n || "토벌꾼", t: NOW() }; delete this.asks()[code]; saveGame(); return true; },
   redraw() { if (UI._frameTitle === "친구" && $("#screens .screen") && !G) UI.friends(); },
   invite(m, nk) {
-    const MODE = { story: "스토리 협동", endless: "무한의 방 협동", raid: "보스 레이드 협동", duel: "1대1 대전" };
+    const MODE = { story: "스토리 협동", endless: "무한의 방 협동", raid: "우두머리 토벌전 협동", duel: "1대1 대전" };
     UI.modal('<h2>친구의 부름</h2><p style="text-align:center;line-height:1.9"><b>' + esc(nk) + "</b> 님이 <b>" + (MODE[m.mode] || "함께하기") + '</b>에 불렀어요.</p><div class="center"><button class="btn gold" id="invy">함께 가기</button><button class="btn" id="invn">다음에</button></div>');
     $("#invn").onclick = () => UI.closeModal();
     $("#invy").onclick = () => { UI.closeModal(); const rf = (st) => { if (st === "fail") NET.leave(); if ($("#screens .screen") && !G) UI.multi(); }; NET.join(String(m.room || "").slice(0, 5), rf); UI.multi(); };

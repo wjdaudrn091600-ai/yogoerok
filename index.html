@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c1916"><link rel="icon" href="icon-192.png">
 <title>요괴록 — 조선 요괴 토벌기</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=East+Sea+Dokdo&display=swap">
 <script src="peerjs.min.js" async onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.async=true;document.head.appendChild(s)"></script>
-<style>
+<style>/* 12-10 게임 글꼴엔 한자가 없어 기기마다 다른 대체 글꼴·뭉개짐 → Noto Serif KR(OFL) 한자만 뽑은 글꼴을 같은 이름 아래 한자 범위로 */@font-face{font-family:"Gowun Batang";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}@font-face{font-family:"Do Hyeon";src:url("fonts/DoHyeon.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"East Sea Dokdo";src:url("fonts/EastSeaDokdo.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Hahmlet";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}@font-face{font-family:"Song Myung";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}@font-face{font-family:"Gowun Dodum";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}@font-face{font-family:"Nanum Brush Script";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}@font-face{font-family:"Noto Serif KR";src:url("fonts/HanjaSerif.woff2") format("woff2");font-weight:100 900;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;font-display:swap}
+
 :root {
   --bg: #0e0d0c; --bg2: #1a1715; --panel: rgba(27,24,21, 0.94); --line: #3e3934; --ink: #f1ebdf; --dim: #aca1a6;
   --gold: #ffb547; --gold2: #ffd98a; --gem: #b3ccdb; --hp: #e0534f; --xp: #dbb0c2; --good: #a9ca95;
@@ -166,7 +166,7 @@ h3 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; margin: 
 .jobtree { display: grid; gap: 6px; margin: 6px 0; } .jobrow { display: grid; grid-template-columns: 64px 1fr 1fr; gap: 6px; align-items: stretch; }
 .jobrow .lv { display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 8px; background: rgba(255,181,71,.08); border: 1px solid rgba(255,181,71,.3); font-size: .78rem; color: #cbbfa8; } .jobrow .lv b { color: var(--gold2); font-family: var(--display); font-size: 1rem; }
 .jobrow .jb { border-radius: 8px; padding: 6px 8px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.35)); border: 1px solid; font-size: .74rem; line-height: 1.4; color: #cbbfa8; }
-.jobrow .jb.atk { border-color: #ff6a5a66; } .jobrow .jb.def { border-color: #5fc8ff66; }
+.jobrow .jb.atk { border-color: #ff6a5a66; } .jobrow .jb.def { border-color: #b58a3a66; }
 .jobrow .jb b { display: block; font-size: .92rem; font-family: var(--display); } .jobrow .jb.atk b { color: #ffa08a; } .jobrow .jb.def b { color: #b3ccdb; }
 .jobrow .jb i { display: block; font-style: normal; color: #ffd98a; margin-top: 3px; font-size: .7rem; }
 /* 캐릭터 상세 탭 (11-13 다시 그림: 늘어난 장식 버튼 대신 옻칠 판 위 금박 탭) */
@@ -180,15 +180,15 @@ h3 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; margin: 
 /* 전직 고르기 카드 */
 .jpicks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
 .jpk { display: flex; flex-direction: column; text-align: left; padding: 0; border-radius: 14px; overflow: hidden; border: 2px solid; background: #13110f; color: #e8dcc4; cursor: pointer; transition: transform .15s, box-shadow .15s; }
-.jpk.atk { border-color: #ff6a5a; } .jpk.def { border-color: #92b6cc; } .jpk:hover { transform: translateY(-3px); } .jpk.atk:hover { box-shadow: 0 0 24px #ff6a5a88; } .jpk.def:hover { box-shadow: 0 0 24px #5fc8ff88; }
+.jpk { background: linear-gradient(180deg, #2a221a, #1a1510); border-color: #4a3b2a; } .jpk.atk { border-color: #9a3a24; box-shadow: inset 0 0 0 1px #2a1d14; } .jpk.def { border-color: #a88a4a; box-shadow: inset 0 0 0 1px #2a1d14; } .jpk:hover { transform: translateY(-3px); } .jpk.atk:hover, .jpk.def:hover { box-shadow: inset 0 0 0 1px #2a1d14, 0 6px 14px rgba(0,0,0,.45); } /* 12-12 제2차 부서회의 아트부 2위: 네온 빨강·하늘 테두리·빛 → 먹 바탕·주홍(공격)·금(수호) 테두리, 빛 대신 그늘 */
 .jpk .jart { position: relative; height: 190px; overflow: hidden; }
-.jtx { padding: 10px 12px 12px; } .jtx small { color: #b9a98c; } .jtx b { display: block; font-family: var(--display); font-size: 1.4rem; margin: 2px 0 4px; } .jpk.atk .jtx b { color: #ffa08a; } .jpk.def .jtx b { color: #b3ccdb; }
+.jtx { padding: 10px 12px 12px; } .jtx small { color: #b9a98c; } .jtx b { display: block; font-family: var(--display); font-size: 1.4rem; margin: 2px 0 4px; } .jpk.atk .jtx b { color: #d9825e; } .jpk.def .jtx b { color: #d6b77a; }
 .jtx p { margin: 3px 0; font-size: .85rem; } .jtx .jsk { color: #ffd98a; }
 .jimg { width: 100%; height: 100%; object-fit: cover; }
 .jfall { position: absolute; inset: 0; background-size: cover; background-position: center 25%; filter: saturate(1.1) brightness(.75); }
-.jfall::after { content: ""; position: absolute; inset: 0; } .jfall.atk::after { background: radial-gradient(circle at 50% 70%, #ff6a3a66, transparent 60%), linear-gradient(0deg, #13110f, transparent 60%); } .jfall.def::after { background: radial-gradient(circle at 50% 70%, #3aa8ff66, transparent 60%), linear-gradient(0deg, #13110f, transparent 60%); }
+.jfall::after { content: ""; position: absolute; inset: 0; } .jfall.atk::after { background: radial-gradient(circle at 50% 70%, #b8452a44, transparent 60%), linear-gradient(0deg, #13110f, transparent 60%); } .jfall.def::after { background: radial-gradient(circle at 50% 70%, #b58a3a44, transparent 60%), linear-gradient(0deg, #13110f, transparent 60%); }
 .jspr { position: absolute; left: 50%; bottom: 0; height: 92%; transform: translateX(-50%); filter: drop-shadow(0 0 12px #fff8); }
-.jobcut .cbar { border-color: #ffd98a !important; box-shadow: 0 0 40px #ffb54788; } .jobcut.def .cbar { box-shadow: 0 0 40px #5fc8ff88; }
+.jobcut .cbar { border-color: #ffd98a !important; box-shadow: 0 0 40px #ffb54788; } .jobcut.def .cbar { box-shadow: 0 0 40px #b58a3a88; }
 .jobcut .jbg { position: absolute; left: 8%; bottom: 0; width: 240px; height: 220px; overflow: hidden; border-radius: 12px; animation: cutimg 2.4s ease forwards; } .jobcut .jbg .jfall { border-radius: 12px; }
 .jobcut .ctx b { font-size: 2.6rem; color: #ffe9a8; } .jobcut .ctx em { display: block; font-style: normal; font-size: .95rem; color: #ffd98a; margin-top: 4px; font-family: inherit; }
 @media (max-width: 700px) { .jpicks { grid-template-columns: 1fr; } .jpk .jart { height: 130px; } .jobcut .jbg { width: 140px; height: 140px; } .jobcut .ctx b { font-size: 1.8rem; } }
@@ -220,7 +220,7 @@ h3 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; margin: 
 .bar.hp.low > i { animation: hplow 0.8s ease-in-out infinite alternate; }
 @keyframes hplow { from { filter: brightness(1); } to { filter: brightness(1.5) saturate(1.3); } }
 .bar > span { position: absolute; inset: 0; font-size: 0.72rem; text-align: center; line-height: 14px; text-shadow: 0 1px 2px #000; }
-.bar.xp { height: 6px; background: #24201c; } .bar.xp > i { background: linear-gradient(90deg, #cc8ea8, #e2bdcc); }
+.bar.xp { height: 6px; background: #24201c; } .bar.xp > i { background: linear-gradient(90deg, #b8864b, #e6c27a); }
 .stage { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); text-align: center; font-family: var(--display); font-size: 1.15rem; background: rgba(12,11,10, 0.7); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; white-space: nowrap; }
 .bossbar { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); width: min(620px, 60vw); text-align: center; font-family: var(--display); }
 .bossbar .bar { height: 16px; border: 1px solid #ff6a5a; } .bossbar .bar > i { background: linear-gradient(#ff5a4d, #8a1a14); }
@@ -273,11 +273,18 @@ h3 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; margin: 
 .story .pic { aspect-ratio: 3 / 4; border-radius: 14px; background: center / cover; border: 1px solid var(--line); }
 .story p { white-space: pre-line; line-height: 1.8; font-size: 1.05rem; }
 @media (max-width: 700px) { .story { grid-template-columns: 1fr; } .story .pic { max-height: 240px; aspect-ratio: auto; height: 240px; } }
-.res { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 14px 0; }
-.res div { background: #1a1714; border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
-.res b { display: block; font-family: var(--display); font-size: 1.6rem; color: var(--gold2); font-weight: 400; }
+/* 12-10 슬롭 관문(GPT 양산형 6.5): 네모 카드 4개 반복 → 한 장짜리 기록판(위아래 먹선, 칸 사이 가는 먹 획, 칸마다 테두리·둥근 모서리 없음) */
+.res { display: flex; flex-wrap: wrap; justify-content: center; margin: 12px auto; padding: 8px 4px; max-width: 900px; border-top: 2px solid rgba(20,14,10,.9); border-bottom: 2px solid rgba(20,14,10,.9); background: linear-gradient(180deg, rgba(58,46,32,.35), rgba(30,24,18,.35)); box-shadow: 0 -1px 0 rgba(200,170,120,.18) inset, 0 1px 0 rgba(200,170,120,.12) inset; }
+.res div { flex: 1 1 120px; padding: 6px 10px; text-align: center; color: var(--dim); font-size: .92rem; }
+.res div + div { border-left: 1px solid rgba(200,170,120,.22); }
+.res b { display: block; font-family: var(--display); font-size: 1.6rem; color: #ead9b8; font-weight: 400; }
 .center { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 #toasts { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+body:has(.dock) #toasts:not(:empty) { top: auto; bottom: 96px; left: 14px; transform: none; align-items: flex-start; } /* 12-11 ⑦ 메인 알림은 아래 메뉴 위로(가운데 카드 가리지 않게) */
+.dock .sub.lock { display: none; } /* 12-11 ⑦ Gemini: 처음 하는 사람에게 잠긴 아래 메뉴는 숨김(열리면 나타나고 "새로 열렸어요" 알림) */
+/* 12-10 POC 첫 플레이: 결과·안내 창이 열려 있을 때 알림이 가운데 글·버튼을 가림 → 오른쪽 위 구석에 작게 */
+body:has(#modal:not([hidden])) #toasts { left: auto; right: 10px; top: 8px; transform: none; align-items: flex-end; }
+body:has(#modal:not([hidden])) #toasts .toast { font-size: 12px; padding: 5px 10px; max-width: 300px; opacity: .92; }
 .toast { background: rgba(18,15,13, 0.95); border: 1px solid var(--gold); color: var(--gold2); padding: 8px 16px; border-radius: 999px; font-family: var(--display); font-size: 1.05rem; animation: tin 0.3s both; box-shadow: 0 6px 20px #000a; }
 @keyframes tin { from { transform: translateY(-10px); opacity: 0; } }
 .howto h3 { margin-top: 16px; }
@@ -313,6 +320,9 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
 .touch .sk[data-s="E"] { right: 58px; bottom: 120px; }
 .touch .sk[data-s="R"] { right: 0; bottom: 140px; width: 64px; height: 64px; }
 .touch .sk[data-s="A"] { right: 178px; bottom: 30px; }
+/* 12-04 Gemini 34차: 보이는 크기는 그대로, 누르는 자리만 살짝 넓게(가장 가까운 두 버튼 사이 8.6px → 3px씩·공격 6px, 2.6px 이상 남김(35차)) */
+.touch .sk::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; }
+.touch .atk::after { inset: -6px; }
 @media (pointer: coarse) { .tr .pill.coin { display: none; } .tr { gap: 4px; } }
 #login { overflow-y: auto; padding: 12px 0; }
 #login .box { margin: auto; }
@@ -409,14 +419,14 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
 .grhead { font-family: var(--display); font-size: 1.15rem; padding: 4px 2px 2px; margin-top: 4px; border-bottom: 1px solid; display: flex; gap: 8px; align-items: baseline; }
 .grhead:first-child { margin-top: 0; }
 .cutin { position: fixed; left: 0; right: 0; top: 30%; height: 150px; z-index: 30; pointer-events: none; animation: cutin 2.2s ease forwards; }
-.cutin .cbar { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #0b0710ee 18%, #1a0d14ee 50%, #0b0710ee 82%, transparent); border-top: 2px solid #b8873a; border-bottom: 2px solid #b8873a; }
-.cutin.big .cbar { border-color: #ff5a5a; box-shadow: 0 0 40px #ff3b3088; }
+.cutin .cbar { position: absolute; inset: 0; background: var(--hanji), linear-gradient(90deg, transparent, #120e0bf0 16%, #1c1511f2 50%, #120e0bf0 84%, transparent); border: 0; -webkit-mask-image: var(--brushband); mask-image: var(--brushband); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; } /* 12-03 3차: 디지털 그라데이션 사각형 → 한지 결 + 붓으로 찢긴 가장자리 */
+.cutin.big .cbar { box-shadow: none; background: var(--hanji), linear-gradient(90deg, transparent, #2a120cf0 16%, #3a1710f2 50%, #2a120cf0 84%, transparent); } /* 12-03 3차: 네온 빨강 빛 번짐 → 주홍 */
 .cutin img { position: absolute; left: 14%; bottom: -10px; height: 190px; filter: drop-shadow(0 6px 16px #000); animation: cutimg 2.2s ease forwards; }
 .cutin .ctx { position: absolute; left: 34%; top: 32px; color: #ffe2a0; font-family: var(--display); text-shadow: 0 2px 6px #000; }
 .cutin .ctx small { display: block; font-size: 1rem; color: #e8dcc4; letter-spacing: .1em; }
 .cutin .ctx b { font-size: 3rem; font-weight: 400; }
 .cutin.big .ctx b { color: #ff8a6a; }
-/* 11-17 하이엔드 보스 등장: 영화 화면비 띠 + 붓글씨 이름 + 먹물 번짐 */
+/* 11-17 하이엔드 우두머리 등장: 영화 화면비 띠 + 붓글씨 이름 + 먹물 번짐 */
 .lbox { position: fixed; left: 0; right: 0; height: 11vh; background: #000; z-index: 29; pointer-events: none; animation: lbox 2.6s cubic-bezier(.3,.7,.2,1) forwards; box-shadow: 0 0 40px #000; }
 .lbox.t { top: 0; transform-origin: top; } .lbox.b { bottom: 0; transform-origin: bottom; } .lbox.mini { height: 7vh; }
 @keyframes lbox { 0% { transform: scaleY(0); } 14% { transform: scaleY(1); } 82% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
@@ -468,14 +478,14 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
 .talk b{color:var(--gold2)}.talk .tr{float:right;font-size:.75rem;color:#ffb35a}.talk .tw{margin:6px 0 0;line-height:1.7;color:#f0e4cf;min-height:3.4em;cursor:pointer}
 
 /* 11-18 1.7.1 오늘의 괴담 */
-.dailyc{display:flex;min-height:84px;box-sizing:border-box;flex:none;gap:12px;align-items:center;width:min(1100px,100%);margin:0 auto 10px;padding:8px 12px;border:1px solid #b77a93;border-radius:14px;background:linear-gradient(100deg,rgba(66,54,44,.92),rgba(24,20,16,.95));color:var(--ink);cursor:pointer;text-align:left;position:relative;overflow:hidden;font:inherit}
+.dailyc{display:flex;min-height:84px;box-sizing:border-box;flex:none;gap:12px;align-items:center;width:min(1100px,100%);margin:0 auto 10px;padding:8px 12px;border:1px solid #b8864b;border-radius:14px;background:linear-gradient(100deg,rgba(66,54,44,.92),rgba(24,20,16,.95));color:var(--ink);cursor:pointer;text-align:left;position:relative;overflow:hidden;font:inherit}
 .dailyc::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 50%,rgba(216,169,189,.25),transparent 40%);pointer-events:none}
 .dailyc:hover{border-color:#e0baca;box-shadow:0 0 18px rgba(210,155,178,.35)}
-.dailyc .dimg{width:64px;height:64px;flex:none;border-radius:10px;background-size:cover;background-position:center top;border:1px solid #b77a93}
+.dailyc .dimg{width:64px;height:64px;flex:none;border-radius:10px;background-size:cover;background-position:center top;border:1px solid #b8864b}
 .dailyc .dtx{flex:1;display:flex;flex-direction:column;gap:2px}.dailyc .dtx b{font-family:var(--display);font-size:1.15rem;color:#edd8e1}.dailyc em{font-style:normal;color:var(--gold2)}
 .dailyc .drules{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.78rem}.dailyc .drules i{font-style:normal}.dailyc .drules .good{color:#b3d0a2}.dailyc .drules .bad{color:#ff9a8a}
 .dailyc .dsc{text-align:center;font-size:.8rem;color:#edd8e1}.dailyc .dsc b{font-size:1.1rem;color:var(--gold2)}
-.dres{text-align:center;margin:4px auto 8px;padding:6px 10px;border:1px solid #b77a93;border-radius:10px;background:rgba(99,81,66,.35);max-width:560px}.dres b{color:var(--gold2);font-size:1.2rem}
+.dres{text-align:center;margin:4px auto 8px;padding:6px 10px;border:1px solid #b8864b;border-radius:10px;background:rgba(99,81,66,.35);max-width:560px}.dres b{color:var(--gold2);font-size:1.2rem}
 
 /* 11-18 1.7.2 도감 이야기 */
 .lorebox{display:flex;gap:18px;align-items:flex-start;max-width:760px}.lorebox>img{width:200px;max-height:240px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
@@ -489,7 +499,7 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
 #combo.on{opacity:1;transform:none}#combo b{font-family:var(--display);font-size:3.2rem;line-height:1;color:var(--cc);text-shadow:0 0 18px var(--cc),0 3px 0 #000,0 0 2px #000;transition:transform .12s}
 #combo.pop b{transform:scale(1.25)}#combo span{font-family:var(--display);font-size:1.1rem;color:#fff;text-shadow:0 2px 4px #000;letter-spacing:.08em}
 #combo i{display:block;height:4px;border-radius:2px;background:var(--cc);box-shadow:0 0 8px var(--cc);margin-top:4px;width:0;max-width:120px}
-@media (max-width:640px),(max-height:500px){#combo{top:84px;right:auto;left:14px;align-items:flex-start}#combo b{font-size:2.2rem}#combo span{font-size:.9rem}}
+@media (max-width:640px),(max-height:500px){#combo{top:136px;right:auto;left:14px;align-items:flex-start}#combo b{font-size:2.2rem}#combo span{font-size:.9rem}}
 
 /* 11-18 멈추지 않는 안내 카드 */
 #tipcard{position:fixed;left:16px;bottom:120px;max-width:340px;padding:12px 14px 14px;border:1px solid #b8864b;border-radius:12px;background:linear-gradient(160deg,rgba(46,32,22,.95),rgba(18,13,12,.96));color:#efe3cc;z-index:40;opacity:0;transform:translateX(-30px);transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -528,7 +538,7 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
 .storec{display:flex;gap:12px;align-items:center;width:min(1100px,100%);margin:0 auto 10px;padding:6px 12px;min-height:70px;box-sizing:border-box;border:1px solid #b8864b;border-radius:14px;background:linear-gradient(100deg,rgba(70,46,24,.92),rgba(20,14,12,.95));cursor:pointer}
 .storec:hover{border-color:#ffd27a;box-shadow:0 0 16px rgba(255,190,90,.3)}.storec img{height:62px;flex:none}.storec .stx{flex:1;display:flex;flex-direction:column;gap:3px}.storec b{color:#ffe08a;font-family:var(--display);font-size:1.05rem}.storec span{font-size:.8rem;color:#c9b9a0}
 .storec .sgo{text-align:center;color:#ffb35a;font-family:var(--display);font-size:1.1rem}.storec .sgo small{font-size:.75rem;color:#ffe08a}
-.fest{width:min(1100px,100%);margin:0 auto 8px;padding:6px 12px;box-sizing:border-box;text-align:center;border-radius:10px;background:linear-gradient(90deg,rgba(120,40,90,.6),rgba(200,90,40,.6),rgba(120,40,90,.6));border:1px solid #ff9ad0;font-size:.9rem}.fest b{color:#ffe08a}
+.fest{width:min(1100px,100%);margin:0 auto 8px;padding:6px 12px;box-sizing:border-box;text-align:center;border-radius:10px;background:linear-gradient(90deg,rgba(90,40,30,.6),rgba(200,90,40,.6),rgba(90,40,30,.6));border:1px solid #e0a85a;font-size:.9rem}.fest b{color:#ffe08a}
 /* 11-19 작은 가로 폰(높이 500 이하) 다듬기 */
 #mbox .center:has(#again){position:sticky;bottom:-6px;z-index:3;padding:10px 0 4px;background:linear-gradient(rgba(18,16,15,0),rgba(18,16,15,.96) 35%)}
 @media (max-height:500px){
@@ -536,17 +546,18 @@ table.rt { border-collapse: collapse; font-size: 0.9rem; } table.rt td { border:
   .picks{gap:6px}.pk{padding:6px 5px!important}.pk .ico img,.pk .ico canvas{width:44px!important;height:44px!important}.pk p,.pk div{font-size:.72rem}
   .talk img{width:58px}.talk .tw{min-height:2.2em;font-size:.82rem}.soulgain{font-size:1.2rem}.soulgain b{font-size:1.4rem}.goals .goal{padding:4px 8px;margin:3px 0}
 }
-@media (pointer:coarse){#tipcard{left:10px!important;right:auto!important;top:62px!important;bottom:auto!important;width:min(340px,40vw);max-width:none;padding:8px 10px 10px;opacity:0;transform:translateX(-20px)}#tipcard.on{transform:none;opacity:.94}#tipcard p{font-size:.8rem}}
+@media (pointer:coarse){#tipcard{left:50%!important;right:auto!important;top:74px!important;bottom:auto!important;width:min(500px,54vw);max-width:none;padding:6px 28px 8px 12px;opacity:0;transform:translate(-50%,-10px)}#tipcard.on{transform:translate(-50%,0);opacity:.94}#tipcard>b{display:inline;margin:0 8px 0 0;font-size:.82rem}#tipcard p{display:inline;font-size:.76rem;line-height:1.45}}
 @media (max-height:500px){.jpk .jart{height:24vh}.jpicks{gap:8px;margin-top:4px}.jpk .jtx{padding:6px 10px!important;font-size:.78rem}#mbox h2{margin:2px 0 4px;font-size:1.15rem}#mbox>p.muted{margin:2px 0}} /* 11-19 작은 가로 폰 전직 창 */
 html.bigtxt{font-size:18px!important}@media (max-height:520px){html.bigtxt{font-size:15.5px!important}} /* 11-19 글자 크게 설정 */
 .top h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} /* 11-19 제목 꺾임 방지 */
 /* 11-19 사용자: 전직 선택창 그림이 잘림 → 세로 그림(3:4)을 왼쪽에 통째로, 설명은 오른쪽 */
 .jpk{flex-direction:row!important;align-items:stretch}
-.jpk .jart{flex:none;height:250px!important;width:auto;aspect-ratio:3/4;background:#0e0c0a}
+.jpk .jart{flex:none;height:222px!important;width:auto;aspect-ratio:3/4;background:#1a1510;position:relative}.jpk .jart::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 26px 12px #1a1510;background:linear-gradient(90deg,transparent 70%,#1a1510)} .jpk .jart .jimg{filter:brightness(.9) sepia(.12)} /* 12-12 아트부 재채점 8.1: 초상 둘레 밝은 한지 여백을 먹빛으로 누르고 초상 폭 약 11% 줄임 */
 .jpk .jart .jimg{object-fit:contain}
 .jpk .jtx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-@media (max-height:500px){.jpk .jart{height:46vh!important}.jpicks{grid-template-columns:1fr 1fr!important}.jpk .jtx{font-size:.74rem}}
-.jobcut .jbg{width:180px!important;height:240px!important}.jobcut .jbg .jimg{object-fit:contain}
+@media (max-height:500px){.jpk .jart{height:41vh!important}.jpicks{grid-template-columns:1fr 1fr!important;gap:11px!important}.jpk .jtx{font-size:.82rem}}
+.jobcut .jbg{width:132px!important;overflow:visible!important;top:-12px!important;bottom:auto!important;height:calc(100% + 24px)!important;border-radius:0!important}.jobcut .jbg .jimg,.jobcut .jbg .jfall{object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
+.jobcut{top:max(52px,12%)!important}.jobcut .jbg{left:max(20px,4%)!important}@media (max-height:520px){.jobcut{top:64px!important;height:110px!important}.jobcut .jbg{height:136px!important;width:104px!important}.jobcut .ctx{left:calc(max(20px,4%) + 178px)!important;top:12px!important;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px rgba(0,0,0,.8)!important}.jobcut .ctx small{font-size:1rem!important}.jobcut .ctx b{font-size:1.85rem!important}.jobcut .ctx em{font-size:1rem!important}} /* 12-12 Gemini 9차 띠 8.2: 관문 띠 아래로·초상 136px·글자 13/24/13px */ /* 12-12 Fable 9차: 띠가 영웅을 덮음 → 위로, 그림은 띠 안 높이로 + 가장자리 먹 번짐(네모 스티커 없앰) */
 /* 11-19 레벨업 선택창 개편: 틀 없이 화면 위에 떠 있는 카드 · 등급 빛 · 차례로 등장 */
 #modal.lvmode{background:radial-gradient(ellipse at 50% 50%,rgba(28,24,20,.9),rgba(6,5,4,.96) 70%);backdrop-filter:blur(6px)}
 #modal.lvmode .mbox,.skin #modal.lvmode .mbox{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;filter:none!important;width:min(1240px,100%);padding:0 4px!important;overflow:visible}
@@ -609,6 +620,7 @@ html.bigtxt{font-size:18px!important}@media (max-height:520px){html.bigtxt{font-
 @media (max-width:760px),(max-height:560px){.shopgrid{gap:6px}.shopnpc{height:84px}.shophd{padding-bottom:6px}.shopsay p{font-size:.8rem}.shopit{padding:6px 8px;gap:8px}.shopit .sic{width:44px;height:44px}.shopit .sic img{width:40px;height:40px}.shopit .stx b{font-size:.95rem}.shopit .stx p{font-size:.72rem}.shopit .btn{min-width:64px;padding:6px 8px}}
 @media (max-width:560px){.shopgrid{grid-template-columns:1fr}}
 @media (max-height:440px){.shopw{gap:5px}.shophd{padding-bottom:3px}.shopnpc{height:52px}.shopsay{padding:4px 10px}.shopsay p{font-size:.72rem;margin:0}.shopgold{padding:2px 10px}.shopgold b{font-size:1.1rem}.shopit{padding:3px 8px}.shopit .sic{width:34px;height:34px}.shopit .sic img{width:30px;height:30px}.shopit .stx p{display:none}.shopft{position:sticky;bottom:0;padding-top:4px;background:linear-gradient(rgba(18,16,15,0),rgba(18,16,15,.96) 40%)}}
+.shopit .stx small{font-size:.82rem;letter-spacing:.02em;color:color-mix(in srgb,var(--sc) 55%,#ece2cc)} /* 12-03 3차 Gemini: 폰에서 분류 글자가 8px 정도로 작고 어두움 → 조금 키우고 한지색 쪽으로 */
 /* ===================== 11-19 2.1 먹·한지 테마 (사용자: "중국 양산형·2010년대 게임 느낌", "텍스트가 너무 기본") =====================
    금박 단청 틀·번쩍이는 버튼 그림을 걷어내고: 먹빛 바탕 + 한지색 글 + 주홍 한 가지 강조, 얇은 선, 여백.
    글꼴: 제목 송명(Song Myung) · 버튼·이름 함렛(Hahmlet) · 본문 고운돋움 · 이야기 고운바탕 (모두 OFL, 직접 담아 인터넷 없이도 같은 글꼴) */
@@ -684,6 +696,7 @@ h3{font-family:var(--display);font-weight:600;color:var(--gold2)}
 .hub .sub:hover{background:rgba(255,255,255,.05)!important;color:var(--paper)!important}.hub .sub:hover .uiic{transform:translateY(-3px) scale(1.06)}
 .hub .sub em{position:absolute;top:2px;right:12px;font-style:normal;font-size:.62rem;color:var(--paper2);background:rgba(0,0,0,.6);border-radius:6px;padding:0 4px}
 .hub .sub .dot{position:absolute;top:6px;right:18px}
+.sub em + .dot{right:auto;left:18px}
 .hub .sub .lkb{display:none}
 .hubver{position:absolute;right:14px;bottom:4px;z-index:4;margin:0;font-size:.68rem;color:rgba(236,226,204,.35)}
 /* 메인 카드들 (오늘의 괴담·주막 창고·축제·토벌령): 새 그림을 배경으로 */
@@ -799,6 +812,7 @@ h3{font-family:var(--display);font-weight:600;color:var(--gold2)}
 .pzbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pzbtns .btn{flex:1;min-width:140px}.pzhint{margin:6px 0;font-size:.8rem}
 .pzsnd{margin-top:8px;color:var(--dim)}.pzsnd summary{cursor:pointer;color:var(--paper)}
 @media (max-width:900px),(max-height:560px){.pzw{grid-template-columns:200px 1fr;min-height:0}.pzhero{min-height:110px}.pzid h2{font-size:1.25rem}.pzst{grid-template-columns:1fr;margin:8px 10px}.pzst dt,.pzst dd{font-size:.72rem}.pzr{padding:10px 12px}.pzgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.pzb img{width:42px;height:42px}.pzn{font-size:.62rem}.pzbtns .btn{min-width:100px;padding:8px!important}}
+.pzid{background:linear-gradient(180deg,transparent,rgba(14,10,8,.88) 45%);padding-top:10px}.pzid small,.pzid h2{text-shadow:0 1px 0 #000,0 0 8px #000}.pzst dt{color:#c9bca2!important} @media (max-width:900px),(max-height:560px){.pzst dt,.pzst dd{font-size:.8rem!important}} /* 12-03 4차 Gemini: 멈춤 화면 능력치 글자 작고 흐림·관문 글자가 초상화 위에 떠 읽기 어려움 */
 /* 11-20 괴이한 방 장면 그림 */
 .skin #modal.evmode .mbox,#modal.evmode .mbox{width:min(760px,94vw)!important;max-width:none!important;padding:0!important;overflow:hidden;background:#100d0b!important;border:1px solid var(--hair2)!important}
 #modal.evmode .evbox{padding:0 0 18px}
@@ -811,6 +825,8 @@ h3{font-family:var(--display);font-weight:600;color:var(--gold2)}
 #modal.evmode .evc:hover:not([disabled]){border-color:var(--ju)!important;background:linear-gradient(90deg,rgba(200,67,42,.3),rgba(0,0,0,.25))!important}
 #modal.evmode .evc b{font-family:var(--display);font-size:1rem;color:var(--paper)}#modal.evmode .evc span{font-size:.8rem;color:var(--amber)}
 @media (max-height:560px){#modal.evmode .evart{height:110px}#modal.evmode .evtext{font-size:.85rem;line-height:1.5;padding:0 16px}#modal.evmode .evch{padding:4px 16px 0;gap:5px}#modal.evmode .evc{padding:6px 12px!important}}
+#modal.evmode .evbox > h2:first-child{margin-top:16px}
+#hud .touch.seethru{opacity:.32!important}#hud .touch{transition:opacity .2s} /* 12-11 Fable: 그림(evart)이 없는 창은 제목을 그림에 겹치는 -14px 때문에 위 테두리에 잘림 */
 /* 11-20 그림 받는 방식 */
 .skin #modal.dlmode .mbox,#modal.dlmode .mbox{width:min(620px,94vw)!important;max-width:none!important}
 .dlw{text-align:center}.dlw h2{font-family:var(--title)!important;font-weight:400}
@@ -825,8 +841,16 @@ h3{font-family:var(--display);font-weight:600;color:var(--gold2)}
 @media (max-height:560px){.meter{padding:8px 10px!important}.mtr{grid-template-columns:90px 1fr 36px;font-size:.72rem;margin:2px 0}}
 /* 11-20 첫 판 길잡이 */
 #coach{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);z-index:30;max-width:min(680px,90vw);padding:10px 20px;border-radius:999px;background:rgba(14,11,9,.88);border:1px solid rgba(243,194,122,.45);color:var(--paper);font-family:var(--display);font-size:1.02rem;text-align:center;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#hud.firstrun .sk:is([data-s="Q"],[data-s="W"],[data-s="E"],[data-s="R"],[data-s="A"]){opacity:.32!important;filter:grayscale(.6)!important;transition:opacity .6s,filter .6s}#hud .sk{transition:opacity .6s,filter .6s}
 #coach.on,#coach.done{opacity:1;transform:translate(-50%,0)}#coach small{color:var(--amber);margin-right:6px;font-family:var(--body)}#coach.done b{color:#aecd9d}
 @media (max-height:560px){#coach{top:58px;font-size:.82rem;padding:6px 14px}}
+/* 12-12 제1차 부서회의 아트부 3순위: HUD·안내 띠 한지(아트 디렉터 사양, 블라인드 8.6 vs 지금 7.2) — 외곽 빛 없음, 글자 읽힘 우선 */
+#hstage{background:rgba(232,219,194,.84)!important;border:1.5px solid #2b2118!important;border-radius:4px!important;color:#1c150e!important;box-shadow:0 2px 4px rgba(15,10,6,.45)!important;text-shadow:none!important}#hstage *{color:#1c150e!important;text-shadow:none!important}
+#coach{background:rgba(238,226,202,.90)!important;border:2px solid #241a12!important;border-radius:6px!important;color:#18110b!important;box-shadow:0 3px 6px rgba(15,10,6,.5)!important;text-shadow:none!important}#coach *{text-shadow:none!important}#coach small{color:#8a5a12!important}#coach b{color:#18110b!important}#coach.done b{color:#3f6b2a!important}
+.hp-box{background:rgba(226,212,184,.86)!important;box-shadow:0 2px 5px rgba(15,10,6,.48)!important;border:2px solid #2b2118!important;border-radius:6px!important}.hp-box .nm,.hp-box .nm *{color:#1c150e!important;text-shadow:none!important}
+.hudbtns .pill{background:rgba(232,219,194,.84)!important;border:1.5px solid #2b2118!important;border-radius:4px!important;color:#1c150e!important;box-shadow:0 2px 4px rgba(15,10,6,.45)!important;text-shadow:none!important}.hudbtns .pill *{color:#1c150e!important;text-shadow:none!important}
+@media (max-height:560px){#coach{top:34px!important}} /* 아트부: 안내 띠가 전장 가운데를 가림 → 관문 띠 바로 아래로 */
+
 /* 11-20 금기 계약 */
 .taboo{margin:8px 0;padding:10px;border:1px solid rgba(200,67,42,.35);border-radius:8px;background:rgba(40,10,8,.35)}.taboo>b{font-family:var(--title);color:#ff8a7a}
 .tbl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.tbc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:6px;border:1px solid var(--hair2);background:rgba(0,0,0,.3);color:var(--dim);cursor:pointer;font-size:.82rem}
@@ -841,7 +865,7 @@ h3{font-family:var(--display);font-weight:600;color:var(--gold2)}
 .mttip{margin:8px 0 0;padding:8px 10px;border-radius:6px;background:rgba(243,194,122,.08);font-size:.86rem;line-height:1.5}.mttip b{color:var(--amber);margin-right:6px}
 /* 11-20 주간 순위표 */
 .brd{list-style:none;padding:0;margin:8px 0}.brd li{display:grid;grid-template-columns:40px 1fr 90px 60px;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--hair)}
-.brd li .rk{font-family:var(--title);color:var(--amber);text-align:center}.brd li:nth-child(-n+3) .rk{color:#ffd84a;font-size:1.2rem}.brd li .cc{color:var(--dim);font-size:.82rem}.brd li b{text-align:right;color:var(--paper)}
+.brd li .rk{font-family:var(--title);color:var(--amber);text-align:center}.brd li:nth-child(-n+3) .rk{color:#ffd84a;font-size:1.2rem}.brd li .cc{color:var(--dim);font-size:.82rem}.brd li b{text-align:right;color:var(--paper)}.brdghost li:not(.me){opacity:.55}.brdghost li .ink{display:block;height:9px;width:62%;border-radius:6px;background:linear-gradient(90deg,rgba(20,14,10,.55),rgba(20,14,10,.18) 70%,rgba(20,14,10,0));filter:blur(.4px)}.brdghost li:nth-child(2n) .ink{width:44%}.brdghost li.me{border-top:1px solid rgba(201,74,46,.5);background:rgba(201,74,46,.08)}.brdghost li.me .rk{color:#c94a2e}.brdmsg{text-align:center;margin-top:10px}
 .brd li.me{background:rgba(200,67,42,.18);border-radius:6px}
 /* 11-20 레벨업 넘기기 · 상점 찜 */
 .lvre{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.lvskip{opacity:.8}
@@ -877,7 +901,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:#
 #mbox .center:has(#again){background:#141010!important;border-top:1px solid var(--hair);box-shadow:0 -14px 18px #141010;margin-top:10px}
 /* 11-20 폰에서 탭 이름이 세로로 쪼개지던 것 → 한 줄, 옆으로 밀기 */
 .tabs{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs .tab{flex:0 0 auto!important;white-space:nowrap}
-/* 11-20 2.7.12: 스킬 칸 키 글자(좌클릭·Space)가 그림과 겹치거나 잘림 → 어두운 바탕, 긴 글자는 작게 가운데 */
+/* 11-20 2.7.12: 기술 칸 키 글자(좌클릭·Space)가 그림과 겹치거나 잘림 → 어두운 바탕, 긴 글자는 작게 가운데 */
 .sk .key{z-index:3;background:#0b0806cc;border-radius:5px;padding:0 4px;line-height:1.3;pointer-events:none}
 .sk .key.long{font-size:.6rem;left:50%;transform:translateX(-50%);top:2px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:clip}
 /* 11-20 2.7.13: 가로 폰 메인에서 토벌령 칸이 아래 메뉴줄 밑에 깔림 → 낮은 화면에선 숨김(오늘 할 일·임무에서 봄) */
@@ -908,8 +932,8 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:#
 .setc input[type=checkbox]:focus-visible{outline:2px solid #f3c27a;outline-offset:2px}
 .setc p.rg{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.setc p.rg .rl{min-width:7.5em}
 .setc input[type=range]{appearance:none;-webkit-appearance:none;flex:1;min-width:120px;max-width:260px;height:6px;border-radius:6px;background:linear-gradient(90deg,#3a2a20,#5a4330);border:1px solid rgba(243,194,122,.25);margin:0}
-.setc input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff1cf,#e2a85a 60%,#9a5a24);border:1px solid #2a1a10;box-shadow:0 1px 4px #000;cursor:pointer}
-.setc input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff1cf,#e2a85a 60%,#9a5a24);border:1px solid #2a1a10;cursor:pointer}
+.setc input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border:0;background:radial-gradient(circle at 42% 40%,#2a1d14 0 45%,rgba(42,29,20,.7) 55%,transparent 66%);border-radius:44% 56% 52% 48%/50% 44% 56% 50%;box-shadow:0 0 0 2px rgba(232,194,122,.55);cursor:pointer} /* 12-03 3차: 금빛 구슬 → 먹 점(다른 슬라이더와 같게) */
+.setc input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;background:radial-gradient(circle at 42% 40%,#2a1d14 0 45%,rgba(42,29,20,.7) 55%,transparent 66%);border-radius:44% 56% 52% 48%/50% 44% 56% 50%;box-shadow:0 0 0 2px rgba(232,194,122,.55);cursor:pointer}
 
 /* 11-21 한국어 낱말 중간 줄바꿈 막기 */
 .muted,.card p,.lgbox p,.lgbox small{word-break:keep-all;overflow-wrap:break-word}
@@ -929,7 +953,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:#
 
 .fbcats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 
-/* 11-21 빈 액티브 칸: 점 대신 점선 빈칸 */
+/* 11-21 빈 품속 물건 칸: 점 대신 점선 빈칸 */
 .sk.empty{border-style:dashed!important;opacity:.55}
 
 /* 11-21 영어: 긴 글로 잘리는 곳 */
@@ -938,7 +962,7 @@ html[lang=en] .mpc b{font-size:1rem}
 html[lang=en] .modes .mode span{font-size:.72em}
 html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 
-/* 11-21 B3 보스 등장 세계관 한 줄 */
+/* 11-21 B3 우두머리 등장 세계관 한 줄 */
 .cutin .ctx .clore{display:block;margin-top:6px;font-style:normal;font-family:var(--body);font-size:.92rem;color:#e8d8b8;max-width:52vw;opacity:0;animation:clore 3s ease forwards;text-shadow:0 2px 6px #000;word-break:keep-all}
 @keyframes clore{0%,18%{opacity:0;transform:translateY(4px)}30%,85%{opacity:1;transform:none}100%{opacity:0}}
 @media (max-height:560px){.cutin .ctx .clore{font-size:.72rem;max-width:58vw}}
@@ -1130,6 +1154,7 @@ html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 /* ===================== 12-01 3.6.3 이질감 없애기 (사용자: "전체적으로 수정해서 게임에 이질감이 없게") =====================
    메인·이야기 화면(수묵·한지·주홍)에 강화 카드·상점·뽑기·판 안 화면을 맞춤: 보라 바탕·하늘색 빛 테두리 → 먹 바탕 + 한지 결 + 금·주홍 한 가지 강조 */
 :root{--bg:#0e0b09;--bg2:#17120f;--gem:#a9c7bd;--xp:#8fb0a2;--good:#a3c28d;
+  --brushband:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20150%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22r%22%20x%3D%22-5%25%22%20y%3D%22-20%25%22%20width%3D%22110%25%22%20height%3D%22140%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.012%20.09%22%20numOctaves%3D%224%22%20seed%3D%227%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20scale%3D%2226%22%2F%3E%3C%2Ffilter%3E%3Crect%20x%3D%2210%22%20y%3D%2216%22%20width%3D%22980%22%20height%3D%22118%22%20fill%3D%22%23fff%22%20filter%3D%22url(%23r)%22%2F%3E%3C%2Fsvg%3E");
   --hanji:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .35' numOctaves='3' seed='12'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .88 0 0 0 0 .78 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* 레벨 업 강화 카드: 먹 바탕 + 한지 결, 등급색은 위 띠·아이콘 둘레에만 */
 #modal.lvmode{background:radial-gradient(ellipse at 50% 45%,rgba(30,22,16,.88),rgba(6,5,4,.96) 70%)}
@@ -1176,6 +1201,7 @@ html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 .hp-box{background:var(--hanji),rgba(16,12,10,.82)!important;border-color:rgba(236,226,204,.2)!important}
 .sub em.free{background:#a3321e!important;color:#fff6ea!important;border-color:#e6b560!important} /* 12-01 메뉴 '무료' 표시: 초록 → 주홍·금 */
 /* 12-01 큰 지도 닫기: 폰에서 아래 '닫기'가 화면 밖 → 오른쪽 위 ✕ (창을 내려도 따라옴) */
+.maplg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:8px auto 0;max-width:900px;font-size:.78rem;color:#d8ccb4}.maplg span{display:inline-flex;align-items:center;gap:5px}.maplg i{width:24px;height:24px;border-radius:50%;border:2px solid #8a7a6a;background:radial-gradient(#3a2f24,#1c1612);display:inline-flex;align-items:center;justify-content:center;font-style:normal;overflow:hidden}.maplg i img{width:78%;height:78%;object-fit:contain}.maplg i.q{font-family:var(--display);color:#ece2cc;font-size:.85rem} /* 12-03 4차 지도 풀이 */
 .mapx{position:sticky;top:0;float:right;z-index:5;width:44px;height:44px;margin:-4px -4px 0 0;border-radius:50%;border:1px solid var(--hair2);background:rgba(12,10,9,.75);color:var(--paper);font-size:1.25rem;line-height:1;cursor:pointer;touch-action:manipulation}
 .mapx:hover,.mapx:active{background:var(--ju);color:#fff}
 /* 12-01 뽑기·영웅 목록 버벅임: 카드 수십 장이 동시에 확대·빛줄기(화면 섞기)·그림자 필터 흔들림·불티를 돌리던 것 → 목록 카드는 멈춘 그림, 올려 둔 카드만 움직임 */
@@ -1200,6 +1226,9 @@ html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 .pzdet,.pzdet .muted,.pzr .muted,.pzact .muted{color:#d8ccb4!important}
 .lvdesc{font-size:1.1rem!important;font-weight:500}.lvdesc .lore{font-size:.92rem;color:#bfb29a!important}
 @media (max-width:900px),(max-height:560px){.lvdesc{font-size:.88rem!important}.lvdesc .lore{font-size:.74rem}}
+/* 12-10 POC 첫 플레이(GPT·Gemini): 폰에서 카드 글씨가 작음 → 효과 줄(실제로 고르는 이유)을 크게·굵게, 이야기 줄은 그대로 */
+@media (max-width:900px),(max-height:560px){.lvdesc{font-size:1.1rem!important;font-weight:600;color:#fff4dc}.lvdesc .lore{display:none}#coach{font-size:.98rem!important;padding:7px 16px!important}}
+/* 12-10 POC 3회차(GPT·Gemini): 폰에서 카드가 길고 위 안내 줄이 작음 → 폰은 이야기 줄 숨기고 효과만, 안내 줄 키움 */
 /* 12-01 파란 버튼(저장 후 나가기 등) → 먹 바탕 + 쪽빛 테두리 */
 .skin .btn.blue,.btn.blue{background:linear-gradient(180deg,#2a2722,#1a1714)!important;border-color:#7fa6bf!important;color:#e6edf0!important}
 
@@ -1209,13 +1238,14 @@ html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 .setc input[type=checkbox]::after{content:"끔";left:0;top:0;width:100%;height:100%;border-radius:3px;background:none;display:flex;align-items:center;justify-content:center;font:600 .78rem var(--display,serif);color:#8a7c6a;transform:none!important;box-shadow:none!important}
 .setc input[type=checkbox]:checked{background:#a8341f;border-color:#d9a05a;box-shadow:inset 0 0 0 2px rgba(246,227,192,.35)}
 .setc input[type=checkbox]:checked::after{content:"켬";color:#f6e3c0;background:none}
-/* 12-02 Gemini 7·8차: 보스 체력바 — 금테·먹 바탕·붓 결 */
+/* 12-02 Gemini 7·8차: 우두머리 체력바 — 금테·먹 바탕·붓 결 */
 .bossbar .bar{height:15px;border:1.5px solid #c9a35a;border-radius:2px;background:#140e0b;box-shadow:0 0 0 2px #120c09,0 2px 6px rgba(0,0,0,.6)}
 .bossbar .bar > i{background:linear-gradient(180deg,#d0502f 0%,#a8341f 55%,#6e1d12 100%);-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 10px),rgba(0,0,0,.55) 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 10px),rgba(0,0,0,.55) 100%)}
 .bossbar .bar::before,.bossbar .bar::after{content:"";position:absolute;top:50%;width:9px;height:9px;background:#c9a35a;transform:translateY(-50%) rotate(45deg);z-index:2}
 .bossbar .bar::before{left:-7px}.bossbar .bar::after{right:-7px}
 
 /* 12-02 Gemini 9차: 작은 UI 를 먹·인주·한지로 */
+.ch .enhok{position:absolute;right:6px;top:44px;font-size:.68rem;padding:1px 6px;border-radius:3px;background:#1d1812;color:#e6c27a;border:1px solid #c9a24a;font-weight:700;pointer-events:none}
 .ch .rec{background:#a8341f!important;color:#f6e3c0!important;border:1px solid #d9a05a!important;box-shadow:none!important;border-radius:3px!important;font-weight:700}
 .dot{background:#c8432a!important;box-shadow:0 0 0 1.5px rgba(20,14,10,.85),0 0 5px rgba(200,67,42,.45)!important}
 .rdot,.ntc .ndot,#noticeb .ndot{background:#c8432a!important;box-shadow:0 0 0 1.5px rgba(20,14,10,.85)!important}
@@ -1238,10 +1268,10 @@ html[lang=en] .dailyc .dsc b{font-size:.9rem!important;white-space:nowrap}
 .shopit{position:relative}
 #mbox{position:relative;background-image:var(--hanji),linear-gradient(180deg,#201914,#120e0b 80%)!important}
 .lvc{background:var(--hanji),var(--hanji),radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--rc) 16%,transparent),transparent 62%),linear-gradient(180deg,#241c16,#130f0b 78%)!important;border-radius:6px!important}
-/* 보스 등장 띠: 딱딱한 선 → 위아래 먹 번짐 가장자리 */
-.cutin .cbar{border:0!important;background:linear-gradient(90deg,transparent,rgba(14,9,7,.94) 16%,rgba(24,12,9,.96) 50%,rgba(14,9,7,.94) 84%,transparent)!important;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 84%,transparent 100%)}
-.cutin .cbar::before{content:"";position:absolute;left:12%;right:12%;top:14%;height:3px;background:linear-gradient(90deg,transparent,#a8341f 20%,#c9a35a 50%,#a8341f 80%,transparent);opacity:.8}
+/* 우두머리 등장 띠: 딱딱한 선 → 위아래 먹 번짐 가장자리 */
+.cutin .cbar{border:0!important;background:var(--hanji),linear-gradient(90deg,transparent,rgba(14,9,7,.94) 16%,rgba(24,12,9,.96) 50%,rgba(14,9,7,.94) 84%,transparent)!important;
+  -webkit-mask-image:var(--brushband);mask-image:var(--brushband);-webkit-mask-size:100% 100%;mask-size:100% 100%} /* 12-03 4차: 예전 덮어쓰기 규칙이 3차 붓 띠를 지우고 있었음 → 한지 결 + 붓 가장자리 */
+.cutin .cbar::before{content:none} /* 12-03 4차: 자로 그은 금·주홍 선 뺌 */
 .cutin.big .cbar{box-shadow:none!important}
 /* 연격: 먹 얼룩 위 금·주홍 숫자 */
 #combo::before{content:"";position:absolute;right:-14px;top:-10px;width:120px;height:96px;z-index:-1;background:radial-gradient(ellipse at 60% 45%,rgba(12,8,6,.72),rgba(12,8,6,.35) 55%,transparent 72%);filter:blur(2px)}
@@ -1298,7 +1328,7 @@ input[type=checkbox]:not(.setc input):checked::after{content:"";position:absolut
 
 /* 12-02 Gemini 13차 */
 .ntc .nty{border-radius:2px!important;font-family:"Hahmlet",serif;box-shadow:inset 0 0 0 1px rgba(246,227,192,.45)}.ntc .t-업데이트{background:#5a4128!important}.ntc .t-안내{background:#3b3a2c!important}.ntc .t-이벤트{background:#8a6a2a!important}
-.slot,.sk.empty{background:linear-gradient(rgba(201,163,90,.07) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(201,163,90,.07) 1px,transparent 1px) 0 0/14px 14px,rgba(16,12,9,.5)!important}
+.slot,.sk.empty{background:var(--hanji),radial-gradient(circle at 50% 42%,rgba(236,226,204,.08),rgba(16,12,9,.62) 72%)!important;box-shadow:inset 0 2px 10px rgba(0,0,0,.55)} /* 12-03 4차 Gemini: 모눈종이(와이어프레임) 빈 칸 → 움푹 파인 한지 칸 */
 .joy{border-color:transparent!important;background:var(--je,none) center/100% 100% no-repeat,radial-gradient(circle,rgba(12,10,9,.18) 0 60%,rgba(12,10,9,.36) 61% 100%)!important;box-shadow:0 4px 18px rgba(0,0,0,.35)!important}
 
 /* 12-02 Gemini 14차 마감: 알림 점 = 붓으로 콕 찍은 인주 점 */
@@ -1319,9 +1349,250 @@ input[type=range]{accent-color:#a8341f}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border:0;background:radial-gradient(circle at 42% 40%,#2a1d14 0 45%,rgba(42,29,20,.7) 55%,transparent 66%);border-radius:44% 56% 52% 48%/50% 44% 56% 50%;box-shadow:0 0 0 2px rgba(232,194,122,.55);cursor:pointer}
 .ntc .nview ul{list-style:none;padding-left:1.1em}.ntc .nview li{position:relative}.ntc .nview li::before{content:"";position:absolute;left:-1em;top:.62em;width:6px;height:6px;background:#a8341f;border-radius:46% 54% 40% 60%/55% 45% 55% 45%;transform:rotate(-15deg)}
 .cutin .ctx small{color:#f3e6cc!important;text-shadow:0 1px 0 #000,0 0 6px #000,0 0 12px rgba(0,0,0,.9)!important;font-weight:600}
+/* 12-04: 폰 결과 화면 — 혼불·다음 목표가 아래 버튼에 가리지 않게 한 줄로 */
+@media (max-height: 520px) { .soulbox{margin:4px auto 0} .soulbox .soulgain{display:inline-block;font-size:1.05rem} .soulbox .soulgain b{font-size:1.25rem} .soulbox .soulparts{display:inline-block;margin-left:10px} .nextgoal{margin-top:0!important} }
+
+/* 12-04 Gemini 46차: 아래 줄 아이콘 중 지금 받거나 올릴 수 있는 곳(빨간 점)만 금빛으로 숨 쉬듯 — 13개 중 눌러야 할 곳이 바로 보이게 */
+button.sub:has(> .dot) .ic { animation: subbreath 2.4s ease-in-out infinite; border-radius: 50%; }
+@keyframes subbreath { 0%, 100% { filter: drop-shadow(0 0 0 rgba(232,180,74,0)); } 50% { filter: drop-shadow(0 0 7px rgba(232,180,74,.75)); } }
+@media (prefers-reduced-motion: reduce) { button.sub:has(> .dot) .ic { animation: none; filter: drop-shadow(0 0 5px rgba(232,180,74,.6)); } }
+.evbox .evlast{margin:8px 0 0;font-size:.78rem;color:var(--muted,#b8a98a);text-align:center;opacity:.85}
+.homeclm{display:none;color:var(--gold2)}@media (max-height:560px){#modal .goals,#modal .unclm{display:none}.homeclm{display:inline}} /* 12-04 Gemini 72차: 폰 가로에선 혼불 아래 '다음' 한 줄만, 목표 목록은 접음 */
+#cdet #go.gostick{margin-top:12px}@media (max-height:560px){#cdet #go.gostick{position:sticky;bottom:4px;z-index:6;box-shadow:0 -10px 22px 6px rgba(10,8,6,.85)}}
+@media (max-height:560px){.touch [data-s="R"],.skills [data-s="R"]{translate:0 -17px}} /* 12-04 Gemini 81차: 폰에서 기술 3과 궁극기가 맞닿아(-1px) 잘못 누름 → 띄움 */
+.slots .slot .slotfx{display:block;font-size:.66rem;line-height:1.25;color:var(--gold2);opacity:.9;padding:0 4px;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;word-break:keep-all}
+/* 12-05 시험: 스킬 버튼 수묵풍 (body.inkbtn 일 때만, .soft 는 색 절반 남긴 B안). Gemini 인게임 검수 "금테·불꽃 아이콘 버튼 묶음 = 양산형 모바일 ARPG" → 금테·빛 빼고 가는 붓 원(엔소) + 먹 원판 + 아이콘 먹빛 */
+body.inkbtn .touch .sk:not(.empty),body.inkbtn .touch .atk{background:radial-gradient(circle,rgba(16,12,9,.72) 0 60%,rgba(16,12,9,.25) 70%,transparent 74%)!important;border:0!important;box-shadow:none!important;opacity:1!important}
+body.inkbtn .touch .sk.empty{border:0!important;box-shadow:none!important;background:radial-gradient(circle,rgba(236,226,204,.06) 0 55%,transparent 72%)!important}
+body.inkbtn .touch .sk::before,body.inkbtn .touch .atk::before{content:"";position:absolute;inset:-2px;background:var(--enso) center/100% 100% no-repeat;opacity:.5;pointer-events:none;z-index:2}
+body.inkbtn .touch .sk.empty::before{opacity:.22}
+body.inkbtn .touch .sk.ult::before,body.inkbtn .touch .atk::before{background:#b4442a;-webkit-mask:var(--enso) center/100% 100% no-repeat;mask:var(--enso) center/100% 100% no-repeat;opacity:.85}
+body.inkbtn .touch .atk::before{inset:-4px;transform:rotate(140deg);opacity:.7}
+body.inkbtn .touch .sk .ic img,body.inkbtn .touch .atk img{border:0!important;box-shadow:none!important;filter:grayscale(.92) sepia(.25) contrast(1.2) brightness(.88);-webkit-mask:radial-gradient(circle,#000 50%,transparent 70%);mask:radial-gradient(circle,#000 50%,transparent 70%)}
+body.inkbtn.soft .touch .sk .ic img,body.inkbtn.soft .touch .atk img{filter:saturate(.45) sepia(.2) contrast(1.1) brightness(.9)}
+body.inkbtn .touch .sk .ic img{width:50px!important;height:50px!important}
+body.inkbtn .touch .sk.ult .ic img{filter:grayscale(.5) sepia(.4) contrast(1.2) brightness(.95)}
+body.inkbtn .touch .sk .cdv{inset:4px}
+body.inkbtn .touch .sk .key{background:none;color:#e8dcc4;text-shadow:0 0 3px #000,0 0 6px #000;font-weight:700}
+body.inkbtn:not(.soft) .touch .sk .ic img{filter:grayscale(.85) sepia(.25) contrast(1.25) brightness(1.02)} /* Gemini 다듬기: 쓸 수 있을 땐 밝게, 아주 옅게 기술 색 남겨 1·2·3 구분 */
+body.inkbtn .touch .sk:has(.cdt:not(:empty)) .ic img{filter:grayscale(1) contrast(.9) brightness(.45)!important} /* 기다리는 중엔 확 어둡게 */
+body.inkbtn .touch .sk:has(.cdt:not(:empty))::before{opacity:.22}
+/* 12-10 HUD 한지 인장 단추 (변수는 --skhanji: 이미 있는 한지 무늬 --hanji 22곳과 겹치면 안 됨) (슬롭 관문 GPT·Gemini "검은 원판+붉은 링=2010년대 무협 양산형") — 크기·위치·터치 영역은 그대로, 그림만: 한지 원판 + 먹 테두리, 큰 공격·궁극기는 주홍 붓 테. 아이콘은 가운데 72% 를 한지에 먹처럼(multiply). 쿨다운은 먹 sweep + 주홍 끝선, 숫자는 명조 한지색 */
+body.hanjibtn .touch .sk:not(.empty),body.hanjibtn .touch .atk{background:var(--skhanji) center/100% 100% no-repeat!important;filter:brightness(.8) sepia(.12) drop-shadow(0 2px 2px rgba(0,0,0,.45))}/* 12-14 전반 리터치(Gemini 7위): 한지 버튼이 밝은 크림색이라 전투 시선을 끎 → 명도 한 단계 낮춤(한지 결은 그대로) */
+body.hanjibtn .touch .sk.ult:not(.empty),body.hanjibtn .touch .atk{background-image:var(--skhanjiju)!important}
+body.hanjibtn .touch .atk{background-color:transparent!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+body.hanjibtn .touch .sk::before,body.hanjibtn .touch .atk::before{display:none}
+body.hanjibtn .touch .sk .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+body.hanjibtn .touch .sk .ic img{width:72%!important;height:72%!important;mix-blend-mode:multiply;filter:grayscale(.9) sepia(.35) contrast(1.15) brightness(1.25)!important;-webkit-mask:radial-gradient(circle,#000 55%,transparent 71%);mask:radial-gradient(circle,#000 55%,transparent 71%)}
+body.hanjibtn .touch .atk img{width:74%!important;height:74%!important;margin:13%;mix-blend-mode:multiply;filter:grayscale(.85) sepia(.4) contrast(1.15) brightness(1.2)!important;-webkit-mask:radial-gradient(circle,#000 55%,transparent 71%);mask:radial-gradient(circle,#000 55%,transparent 71%)}
+body.hanjibtn .touch .sk:has(.cdt:not(:empty)) .ic img{filter:grayscale(1) contrast(.8) brightness(1.05)!important;opacity:.55}
+body.hanjibtn .touch .sk[data-s="A"] .ic img{mix-blend-mode:normal;filter:sepia(.25) saturate(.85) drop-shadow(0 1px 1px rgba(26,18,12,.6))!important;-webkit-mask:none;mask:none;width:64%!important;height:64%!important} /* 품속 물건은 투명 바탕 색 그림 — 먹 처리하면 하얗게 날아감 */
+body.hanjibtn .touch .sk .cdv{inset:12%;border-radius:50%;background:conic-gradient(rgba(30,22,16,.66) calc(var(--p) - 7%),rgba(120,44,30,.5) calc(var(--p) - 1%),transparent var(--p));mix-blend-mode:multiply;-webkit-mask:radial-gradient(circle,#000 62%,rgba(0,0,0,.7) 70%,transparent 72%);mask:radial-gradient(circle,#000 62%,rgba(0,0,0,.7) 70%,transparent 72%)}
+/* 12-10 블라인드 A/B(a24): GPT·Gemini 둘 다 새 HUD 선택, 남은 하나 = 쿨다운 숫자 대비 → 판 어둡게(.66)·숫자 한지색+먹 외곽 2px */
+body.hanjibtn .touch .sk .cdt{font-family:"Song Myung","Hahmlet",serif;font-weight:400;font-size:1.45rem;color:#f1e6cc;-webkit-text-stroke:2px #1a120c;paint-order:stroke fill;paint-order:stroke fill;text-shadow:none}
+body.hanjibtn .touch .sk .key:not(.long){display:none}
+body.hanjibtn .touch .sk .key.long{background:rgba(26,18,12,.82);color:#efe2c6;border-radius:3px;top:auto;bottom:-14px}
+body.hanjibtn .touch .sk .key.sknm{max-width:none;font-size:.58rem;padding:0 3px;opacity:.92} /* 12-11 ⑥ 기술 이름표 */
+body.hanjibtn .touch .sk[data-s="Q"] .key.sknm{bottom:auto;top:50%;left:auto;right:calc(100% + 3px);transform:translateY(-50%)} /* 화면 아래 끝 버튼은 이름을 왼쪽으로(위는 2번 이름과 겹침) */
+.touch .sk[data-s="R"]{width:70px!important;height:70px!important} /* 12-11 ⑥ 위계: 비기를 기술보다 크게(기본공격 100 · 비기 70 · 기술 58) */
+.skhint{position:absolute;z-index:40;pointer-events:none;white-space:nowrap;background:rgba(20,14,10,.9);color:#efe2c6;border-left:2px solid #c8462c;padding:4px 9px;font-size:.78rem;border-radius:3px;animation:skhint 2.2s ease forwards}.skhint b{color:#f3d9a4;font-weight:700}
+@keyframes skhint{0%{opacity:0;transform:translateY(4px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+body.hanjibtn .touch .atk:active,body.hanjibtn .touch .sk:active{transform:scale(.96)}
+body.hanjibtn .sk.ready{animation:skreadyhj .6s ease-out}
+@keyframes skreadyhj{0%{box-shadow:0 0 0 0 rgba(200,160,77,.55)}100%{box-shadow:0 0 0 12px rgba(200,160,77,0)}}
+/* 12-06 벤치마크 2번 "배지·알림이 양산형 문법": 붉은 점 작게·숨쉬기 움직임 끔, 무료·추천·강화 가능 표시는 먹 바탕 + 옅은 주홍/금 글씨(조건은 그대로) */
+.dot{width:7px!important;height:7px!important}
+.rdot,.ntc .ndot,#noticeb .ndot{width:6px!important;height:6px!important}
+button.sub:has(> .dot) .ic{animation:none!important;filter:none!important}
+.sub em.free{font-size:.56rem!important;padding:0 3px!important;background:rgba(20,14,10,.8)!important;color:#e6b97a!important;border:1px solid rgba(200,67,42,.65)!important;box-shadow:none!important}
+.ch .rec{background:rgba(20,14,10,.8)!important;color:#e09a6a!important;border:1px solid rgba(168,52,31,.7)!important;font-weight:600}
+.ch .enhok{background:rgba(20,14,10,.72)!important;color:#d9bf8a!important;border-color:rgba(201,162,74,.45)!important;font-weight:600}
+/* 12-06 벤치마크 4번 "작은 회색 글씨가 어두운 바탕에서 안 읽힘": 흐린 글씨를 한지빛으로 밝힘(대비 약 7:1) */
+:root{--dim:#c3b8a5}
+/* 12-06 벤치마크 메뉴: 보부상 값 버튼 6개가 모두 진한 주홍이라 '사라, 사라' 양산형 → 먹 바탕+주홍 테두리, 고른 물건만 채움 */
+.shopit .btn.gold{background:rgba(20,14,10,.78)!important;color:#f0c9a8!important;border:1px solid rgba(200,67,42,.8)!important;box-shadow:none!important}
+.shopit.on .btn.gold{background:#a8341f!important;color:#f6e3c0!important}
+/* 영웅 카드 '강화 가능'이 얼굴 위에 놓임 → 이름 위 오른쪽 구석에 작게 */
+.ch .enhok{top:auto!important;bottom:34px!important;right:4px!important;left:auto!important;font-size:.56rem!important;padding:0 4px!important;transform:none!important}
+
+/* 12-06 세 AI 슬롭·양산형 검수(GPT 7.0/7.5, Gemini 7.5/8.0) 공통 지적 → body.inkui: 금빛 번짐·발광 테두리 빼고 먹선, 카드마다 붙은 글 배지 → 먹점, 하단 아이콘 채도 낮춤 */
+body.inkui .item.eq{border-color:rgba(217,180,120,.7)!important;box-shadow:inset 0 0 0 1px rgba(217,180,120,.22)!important}
+body.inkui .pickup{border-color:rgba(201,162,74,.45)!important;box-shadow:none!important;background:linear-gradient(100deg,rgba(46,34,22,.92),rgba(20,15,12,.94))!important}
+body.inkui .pickup .pimg{border-color:rgba(201,162,74,.45)!important}body.inkui .pickup b{color:#e3c58c!important}
+body.inkui .ch .enhok{font-size:0!important;width:8px!important;height:8px!important;padding:0!important;border-radius:50%!important;background:#b8402f!important;border:1px solid rgba(20,10,8,.8)!important}
+body.inkui .dock .sub img,body.inkui .dock .sub .uiic{filter:saturate(.5) sepia(.2) brightness(.95) contrast(1.05)}
+body.inkui .dock .sub:hover img,body.inkui .dock .sub:active img{filter:none}
+body.inkui .mode.starthere{animation:none!important;box-shadow:0 0 0 1px rgba(255,210,122,.6)!important}
+body.inkui .lootc,body.inkui .acard.full .aic{box-shadow:none!important}
+/* 12-10 전투 화면 관문(Gemini 2순위·GPT 3순위): 체력판 매끈한 둥근 판·쨍한 빨강 → 낡은 족자 띠·탁한 주홍, 광택 없음 */
+.hp-box,body .hp-box{border-radius:3px!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(26,18,12,.9),inset 0 0 14px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.45)!important;border-left:5px solid #2a1d14!important;border-right:5px solid #2a1d14!important}
+.hp-box .face{border-radius:2px!important}
+.bar.hp{border-radius:1px!important;border:1px solid rgba(26,18,12,.85)!important}
+.bar.hp>i,body .bar.hp>i{background:linear-gradient(90deg,#7f2618,#a3341f 65%,#b8452c)!important}
+.bar.hp+.bar,.hp-box .bar:not(.hp){border-radius:1px!important}
+.hp-box .bar:not(.hp)>i{border-radius:0!important}
+/* 12-10 메뉴 관문(GPT P0·Gemini 1순위): 반투명 금테 둥근 상자 반복 → 마른 붓 먹 테두리 + 닳은 한지 가장자리 */
+body.inkframe .card,body.inkframe .dailyc,body.inkframe .storec,body.inkframe button.mode,body.inkframe .pickup,body.inkframe .banner,body.inkframe .hdc,body.inkframe .setg{border:6px solid transparent!important;border-image:var(--inkframe) 56 / 9px / 3px stretch!important;border-radius:0!important;background-clip:padding-box!important;box-shadow:none!important}
+body.inkframe .item,body.inkframe .anim-card,body.inkframe .taboo,body.inkframe .ctabs,body.inkframe .slots>*,body.inkframe .slots button,body.inkframe .ch,body.inkframe .gcard{border-radius:3px!important} /* 12-10 메뉴 관문: 둥근 모서리 반복 줄임 */
+body.inkframe .tabs>*,body.inkframe .back,body.inkframe .mclose{border-radius:3px!important}
+/* 12-10 메뉴 관문 2차(Gemini 2순위): 광택 그라데이션 붉은 단추 → 평평한 주홍 인주 바탕 + 한지 결, 먹 테두리 */
+body.inkframe .btn.gold,body.inkframe .btn.red{border-image:none!important;border:2px solid #2a1810!important;border-radius:2px!important;background:var(--hanji),#a8381f!important;background-blend-mode:multiply!important;color:#f6ecd8!important;text-shadow:0 1px 0 rgba(20,10,6,.6)!important;box-shadow:inset 0 0 0 1px rgba(246,227,192,.18),0 2px 3px rgba(0,0,0,.45)!important}
+body.inkframe .mote,body.inkframe .anim-card .shine{display:none!important} /* 12-10 메뉴 관문: 카드 위 의미 없는 반짝이 빼기 */
+/* 12-10 전투 관문 6차(GPT): 조작 원 회색 유리판 → 먹 고리만, 손잡이 빛번짐 → 먹 */
+.joy{background:var(--je,none) center/100% 100% no-repeat!important;box-shadow:none!important}.joy i{box-shadow:0 0 0 2px rgba(12,10,9,.55),0 2px 4px rgba(0,0,0,.5)!important}.joy i::after{box-shadow:none!important}
+
+/* 12-10 POC 3회차: 오른손 버튼 — 1안(GPT 배치)은 GPT 예전 쪽·Gemini 새 쪽으로 갈림, 공통 지적 '공격·구르기 붙음' → 예전 배치 유지 + 떠 있던 구르기만 빈자리로(모든 버튼 10px 이상), 품속 작게, 대기 숫자 또렷하게 */
+body .touch .sk[data-s="D"]{right:185px!important;bottom:95px!important;width:70px!important;height:70px!important}
+body .touch .sk[data-s="A"]{right:252px!important;bottom:8px!important;width:48px!important;height:48px!important} /* 12-12 제1차 부서회의: 베어 가르기 이름표가 품속 칸에 가려 왼쪽으로 38px */
+/* 12-12 제1차 부서회의(아트부 요청): 오른손 기술 버튼 이름표가 이웃 버튼에 걸림 → 간격 넓히고 철벽 자세 이름은 위로 */
+@media (pointer: coarse){body .touch .sk[data-s="W"]{bottom:76px!important}body .touch .sk[data-s="E"]{right:66px!important;bottom:130px!important}body .touch .sk[data-s="R"]{bottom:162px!important}body.hanjibtn .touch .sk[data-s="E"] .key.sknm{bottom:calc(100% + 1px)!important;top:auto!important}}
+body .touch .sk[data-s="A"] .ic img{width:40px!important;height:40px!important}
+body .touch .sk[data-s="D"] .key{font-family:var(--display)!important;background:none!important;border:0!important;color:#f3e3c0!important;text-shadow:0 0 3px #000,0 1px 4px #000!important;font-size:.8rem!important}
+body .touch .sk .cdt{text-shadow:0 0 3px #000,0 0 6px #000,0 0 10px rgba(0,0,0,.8)!important;font-weight:800!important}
+/* 12-10 POC 4회차(Gemini): 결과 화면 '한마디' 단추가 손가락에 작음 → 폰에서 높이 30px 이상 */
+@media (pointer:coarse){#qfb button{min-height:30px!important;padding:0 10px!important;font-size:.78rem!important;line-height:30px!important;margin:0 2px!important}}
+/* 12-10 사용자: 게임의 중심은 스토리 모드, 무한의 방은 외전 → 본편 줄을 크게·금 테두리, 외전은 한 단계 낮게 */
+.modes .mode[data-main]{border-color:var(--amber,#e6b560)!important;box-shadow:0 0 0 1px rgba(230,181,96,.55),0 0 14px rgba(230,181,96,.22)!important;min-height:calc(100% / 4.2)}
+.modes .mode[data-main] b{font-size:1.12em;color:#f3d9a0}
+.modes .mode[data-m="endless"] b{opacity:.92}
+/* 12-10 세 AI 절충안: 우두머리 봉인 칸 · 도감 붉은 도장 · 카드 오방 부적 표시 */
+#hseal{font-family:var(--display);font-size:.82rem;color:#f3e3c0;text-align:center;margin:2px 0 3px;text-shadow:0 0 3px #000,0 1px 3px #000;min-height:0}#hseal:empty{display:none}#hseal{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.92rem;margin:3px 0 4px}#hseal .sp{display:inline-flex;gap:5px}#hseal .sp{gap:6px}#hseal .sp i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(215,190,145,.72);background:radial-gradient(circle at 50% 40%,rgba(70,54,40,.95),rgba(22,16,11,.95));box-shadow:0 0 0 1px rgba(0,0,0,.8),inset 0 2px 4px rgba(0,0,0,.9);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-family:"Gowun Batang",serif;font-weight:800;font-size:1.15rem;color:#fff1dc;transform:rotate(-4deg)}#hseal .sp i.on{border:2px solid #d9c49a;background:radial-gradient(circle at 42% 38%,#e6d3ab 0 16%,#7a2414 19% 24%,#b13a22 27% 100%);box-shadow:0 0 6px rgba(180,60,30,.55),inset 0 -2px 4px rgba(40,8,4,.55),inset 0 0 0 2px rgba(230,200,160,.2);animation:sealpop .35s ease-out}@keyframes sealpop{0%{transform:rotate(-4deg) scale(1.8);opacity:.2}100%{transform:rotate(-4deg) scale(1);opacity:1}}
+.item[data-lore]{position:relative}.sealst{position:absolute;right:6px;top:6px;z-index:3;font-family:var(--display);font-size:.78rem;color:#f6e6d0;background:#a8321f;border:2px solid #7a2214;border-radius:4px;padding:1px 5px;transform:rotate(-8deg);box-shadow:0 1px 3px rgba(0,0,0,.5);letter-spacing:1px}
+.lvc .obg+.obg{top:40px}.lvc .obg::after{content:"";position:absolute;left:50%;top:-11px;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:linear-gradient(#8a2a18,#3a1a10);box-shadow:0 0 0 1px rgba(0,0,0,.5)}.lvc .obg::before{content:"";position:absolute;top:3px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2a1d12;box-shadow:0 0 0 1px rgba(255,230,190,.35),0 2px 2px rgba(0,0,0,.85),0 4px 6px rgba(0,0,0,.5)}.lvc .obg{position:absolute;left:12px;top:34px;z-index:3;width:44px;height:58px;display:flex;align-items:center;justify-content:center;font-family:"Gowun Batang",serif;font-weight:800;font-size:1.9rem;color:#fff4dc;text-shadow:0 0 3px #000,0 1px 2px #000;background:linear-gradient(118deg,rgba(255,240,210,.18) 0 18%,transparent 30% 52%,rgba(0,0,0,.22) 60%,transparent 72%),linear-gradient(180deg,transparent 70%,rgba(0,0,0,.28)),radial-gradient(circle at 30% 20%,rgba(255,240,210,.28),transparent 45%),repeating-linear-gradient(83deg,rgba(255,245,220,.16) 0 1px,transparent 1px 3px),repeating-linear-gradient(-7deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),repeating-linear-gradient(37deg,rgba(255,240,210,.08) 0 1px,transparent 1px 6px),radial-gradient(circle at 50% 55%,transparent 45%,rgba(20,12,6,.35) 100%),var(--oc);border:none;clip-path:polygon(4% 2%,30% 0,62% 3%,97% 1%,99% 34%,96% 70%,98% 97%,64% 99%,33% 96%,2% 99%,0 66%,3% 33%);filter:saturate(.8) brightness(.9) drop-shadow(3px 7px 4px rgba(0,0,0,.8)) drop-shadow(0 1px 1px rgba(0,0,0,.7));border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.45);transform:rotate(-4deg)}
+@media (max-width:900px),(max-height:560px){.lvc .obg{width:40px;height:52px;font-size:1.6rem;left:12px;top:32px}}
+.lvc .obh{margin:5px 0 0;padding:4px 6px;border-top:1px dashed rgba(200,170,120,.35);font-size:.78rem;line-height:1.3;text-align:left}.lvc .obh b{font-weight:700;font-size:.9rem;letter-spacing:0}.lvc .obh .obn{margin-left:6px;opacity:.85}.obh em{color:#ffe08a;font-style:normal}
+.lvc .obh .obr{display:block;margin-top:2px;opacity:.92}.lvc .obh .obr i{font-style:normal;font-weight:700}.lvc .obh .obr small{opacity:.78;font-size:.9em}.lvc .obh .obr.ok{color:#ffe08a}
+.obbar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px}.obbar span{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:4px;border:1px solid var(--oc);color:var(--oc);font-weight:700;background:rgba(0,0,0,.35);opacity:.65}.obbar span.on{opacity:1;box-shadow:inset 0 0 0 1px var(--oc)}.obbar b{color:#e8dcc4;margin-left:2px}.obbar small{width:100%;text-align:center;opacity:.75;font-size:.78rem;letter-spacing:0}
+@media (max-width:900px),(max-height:560px){.lvc .obh{font-size:.64rem;padding:2px 4px;margin-top:3px}.lvc .obh b{font-size:.74rem}.obbar{gap:5px;margin-top:2px}.obbar span{padding:0 5px;font-size:.8rem}.obbar small{font-size:.6rem}}
+/* 12-10 결과 창 슬롭 관문(GPT 웹 SLOP 7.5·MASS 6.5) 9개 지적 반영 — 결과 창에만(:has(#resdl)), 다른 창은 그대로 */
+#modal .mbox:has(#resdl){border:1px solid rgba(12,9,7,.95)!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px rgba(214,190,150,.10),0 20px 60px #000c!important;background:linear-gradient(180deg,#1c1814,#120f0c)!important}
+#modal .mbox:has(#resdl)::before{display:none!important}
+#modal .mbox:has(#resdl) .talk .tb{border:0;border-left:3px solid rgba(10,8,6,.95);border-radius:2px 6px 5px 3px;background:linear-gradient(170deg,rgba(74,60,42,.55),rgba(36,28,20,.7));box-shadow:inset 0 0 0 1px rgba(214,190,150,.12),inset 0 0 18px rgba(0,0,0,.35)}
+#modal .mbox:has(#resdl) .talk .tb::before{border-right-color:rgba(10,8,6,.95)}
+#modal .mbox:has(#resdl) .talk b{color:#e6d3ae}
+#modal .mbox:has(#resdl) .defeat p:first-child{font-family:var(--title),var(--display);font-weight:400!important;color:#c9442e!important;font-size:1.25rem!important;letter-spacing:.04em;text-shadow:0 0 1px rgba(120,20,10,.6)}
+#modal .mbox:has(#resdl) .dtip{color:#ecdcc0!important}
+#modal .mbox:has(#resdl) .dtip .dnx{display:inline-block;margin-right:6px;padding:0 6px;font-size:.78rem;line-height:1.5;color:#1a120a;background:#c9a45c;border-radius:2px;vertical-align:1px}
+#modal .mbox:has(#resdl) #qfb .btn.sm{border:0!important;border-image:none!important;background:rgba(236,220,192,.08)!important;border-radius:10px 10px 10px 2px!important;color:#e9dcc4!important;text-shadow:none!important}
+#modal .mbox:has(#resdl) .center .btn{border:1px solid rgba(214,190,150,.38)!important;border-image:none!important;border-radius:3px!important;background:linear-gradient(180deg,#191512,#100d0b)!important;color:#ecdcc0!important;text-shadow:none!important;box-shadow:none!important;filter:none!important}
+#modal .mbox:has(#resdl) .center .btn.gold{border-color:rgba(70,16,8,.9)!important;background:radial-gradient(120% 140% at 30% 40%,#c8462c,#9c311d 60%,#7a2414)!important;color:#fff3e2!important}
+/* 12-10 결과 창 GPT 2차(8.2·7.8) 남은 지적 2~5 */
+#modal .mbox:has(#resdl) .talk .tb{background:repeating-linear-gradient(97deg,rgba(236,220,192,.009) 0 2px,transparent 2px 9px),repeating-linear-gradient(8deg,rgba(236,220,192,.007) 0 1px,transparent 1px 6px),linear-gradient(170deg,rgba(74,60,42,.55),rgba(36,28,20,.7))}
+#modal .mbox:has(#resdl) #qfb .btn.sm{border-radius:2px!important;background:transparent!important;border-bottom:1px solid rgba(236,220,192,.28)!important}
+#modal .mbox:has(#resdl) #qfb .btn.sm:active,#modal .mbox:has(#resdl) #qfb .btn.sm:focus{border-bottom:2px solid #c8462c!important}
+#modal .mbox:has(#resdl) .res div+div{border-left-color:rgba(200,170,120,.12)}
+#modal .mbox:has(#resdl) .res div:first-child{flex-grow:1.6}
+#modal .mbox:has(#resdl) .res div:first-child b{font-size:2rem;color:#f1e2c2}
+#modal .mbox:has(#resdl) .res div:not(:first-child) b{font-size:1.35rem;color:#cdbb98}
+#modal .mbox:has(#resdl) .center .btn:not(.gold){border-color:rgba(214,190,150,.22)!important}
+.lvfeel { margin: 4px 0 0; font-size: .78rem; color: #e9c98a; } .lvfeel b { color: #ffe3a6; font-weight: 700; }
+/* 12-12 Fable F13: 폰 글자 7.3~9.9px → 11px 이상(터치 화면만) */
+@media (pointer: coarse){.mode>span,.mode small,.sub em.free,.dl,.hubver,#hhpt,#hstage,.storec .stx span,.sk .key.long,.touch .key.long,.pill,.hg,.dsc,body.hanjibtn .touch .sk .key.sknm{font-size:11px!important;line-height:1.25}.hub small,.hub span small,#hud small{font-size:11px!important}.storec .stx span,.mode>span{word-break:keep-all}}
+/* 12-14 리터치(Gemini 바닥 블라인드 처방 "스킬 이름 작은 글자 뭉개짐"): 폰 기술 이름 11→12px·굵게·먹색 테두리 그림자 */
+@media (pointer: coarse){body.hanjibtn .touch .sk .key.sknm{font-size:12px!important;font-weight:700!important;text-shadow:0 0 2px #120e0a,0 0 2px #120e0a,0 1px 3px rgba(0,0,0,.85)!important}}
+/* 12-12 Fable F13: 폰 누르는 곳 40px 이상 — 모양은 그대로, 눌리는 범위만 넓힘 */
+@media (pointer: coarse){#mailb,#noticeb,#logout,#alock{position:relative;z-index:6}#menu.hub .top{position:relative;z-index:7}#mailb::after,#noticeb::after,#logout::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}#alock::after{content:"";position:absolute;inset:-9px}#hp{position:relative}#hp::after{content:"";position:absolute;left:-2px;right:-2px;top:-6px;bottom:-6px}#vn .vnctl button{position:relative}#vn .vnctl button::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}}
+/* 12-14 리터치 7번(도감 빈칸이 검은 네모 줄): 못 만난 요괴 칸 = 흐린 한지 위 먹 실루엣. 칸 전체 0.35 흐림 대신 종이는 또렷이, 그림자만 먹빛 */
+.item.off[data-lore],.item.off[data-lmob]{opacity:1;background:linear-gradient(180deg,rgba(214,198,168,.16),rgba(176,156,124,.10)),#1b1713;border-color:rgba(196,170,128,.28)}
+.item.off[data-lore] img,.item.off[data-lmob] img{filter:brightness(0) opacity(.62) drop-shadow(0 0 6px rgba(214,198,168,.22))!important}
+.item.off[data-lore] b,.item.off[data-lmob] b{color:#8a7458!important}.item.off[data-lore] .muted,.item.off[data-lmob] .muted{opacity:.7}
+/* 12-14 리터치 10번: 빈 친구 칸 한지 안내 · 이동 패드 테두리 톤 낮춤(전투 시선 덜 뺏게) */
+.frw{align-items:stretch}.frlist{display:flex;flex-direction:column}
+.frempty{flex:1;margin:6px 0 2px;padding:16px 18px;border-radius:3px;background:linear-gradient(180deg,rgba(214,198,168,.13),rgba(176,156,124,.07)),#1b1713;border:1px solid rgba(196,170,128,.24);color:#d8c9ad;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.frempty b{font-family:var(--title,serif);font-size:1.02rem;color:#e6d3ae}
+.frempty ol{margin:0;padding-left:1.3em;line-height:1.6;font-size:.9rem;color:#c9b994}.frempty li{margin:2px 0}
+.frempty .btn{align-self:flex-start}
+.joy{border-color:rgba(236,226,204,.26)!important}
+.joy::before{opacity:.2!important;filter:sepia(1) saturate(.45) brightness(.88)!important}
+.joy i{border-color:rgba(236,226,204,.44)!important;box-shadow:0 0 0 3px rgba(12,10,9,.5),0 0 10px rgba(240,180,90,.16),inset 0 0 10px rgba(0,0,0,.6)!important}
+/* 12-15 14차 회의 1순위 HUD 틀 수묵화(GPT "구조적 문제") — 네 귀퉁이 검은 사각 상자(2010년대 모바일 틀) → 먹 번짐 바탕·주홍 붓 체력·한지 인장 멈춤 단추. 크기·위치·터치 영역 그대로, 끄기 window.__noHudInk */
+body.hudink .hp-box,body.hudink #hud .hp-box{background:radial-gradient(ellipse 62% 78% at 34% 50%,rgba(18,13,9,.78) 0%,rgba(18,13,9,.6) 48%,rgba(18,13,9,.22) 78%,rgba(18,13,9,0) 100%)!important;border:0!important;border-left:0!important;border-right:0!important;box-shadow:none!important;border-radius:0!important;padding-right:26px!important}
+body.hudink .hp-box .face{border-radius:3px!important; /* Gemini 블라인드 둘째: 둥근 초상은 원형 기술 버튼과 겹쳐 현대 모바일 느낌, 네모 먹 액자가 더 조선 수묵 */border:0!important;box-shadow:0 0 0 2px rgba(28,20,14,.95),0 0 0 3.5px rgba(214,196,160,.55),0 2px 5px rgba(0,0,0,.6)!important;background-color:#d9c9a8!important}
+body.hudink .bar.hp{border:0!important;border-radius:2px 7px 7px 2px/2px 5px 5px 2px!important;background:rgba(20,14,10,.72)!important;box-shadow:inset 0 0 0 1px rgba(10,7,5,.9),0 1px 0 rgba(214,196,160,.18)!important;overflow:hidden}
+body.hudink .bar.hp>i{background:linear-gradient(180deg,#b84a2e 0%,#9c3322 55%,#7a2418 100%)!important;border-radius:0 6px 6px 0/0 4px 4px 0!important;-webkit-mask:linear-gradient(90deg,#000 0,#000 calc(100% - 6px),rgba(0,0,0,.55) 100%);mask:linear-gradient(90deg,#000 0,#000 calc(100% - 6px),rgba(0,0,0,.55) 100%)}
+body.hudink .hp-box .nm,body.hudink .hp-box .nm *{color:#eadfc8!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8)!important} /* 먹 바탕이 되며 옛 한지용 먹색 이름이 희미하게 비침 → 한지빛 글자 */
+body.hudink .bar.hp>b.lag{background:rgba(226,206,170,.55)!important}
+body.hudink .bar.hp #hhpt{color:#f1e6cf!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)!important;font-family:var(--display)!important;letter-spacing:.02em}
+body.hudink .bar.xp{background:rgba(20,14,10,.6)!important;border-radius:2px!important;box-shadow:inset 0 0 0 1px rgba(10,7,5,.8)!important}body.hudink .bar.xp>i{background:linear-gradient(90deg,#8f8a6a,#c7b98a)!important}
+body.hudink #mini{background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(18,13,9,.62) 0%,rgba(18,13,9,.42) 60%,rgba(18,13,9,0) 100%)!important;border:0!important;border-radius:50%/42%!important;box-shadow:none!important}
+body.hudink.hanjibtn #hud #hp{background:var(--skhanji) center/100% 100% no-repeat!important;border:0!important;border-radius:50%!important;box-shadow:none!important;filter:brightness(.8) sepia(.12) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+body.hudink .hudbtns .pill{border-radius:2px 10px 2px 10px!important;border:0!important;box-shadow:inset 0 0 0 1.5px rgba(43,33,24,.85),0 2px 3px rgba(0,0,0,.45)!important}
+/* 12-18 14차 남은 처방: 폰에서 체력 숫자·작은 지도가 작음 → 숫자 13px·막대 18px, 작은 지도 칸은 ui.js drawMini 에서 키움 */
+@media (pointer: coarse){body.hudink .bar.hp{height:18px!important}body.hudink .bar.hp #hhpt{font-size:13px!important;line-height:18px!important}body.hudink #mini{width:112px!important;height:78px!important}}
+/* 12-19 Gemini 재채점(소지품 5.2·임무 5.4·시즌 5.6·도감 5.8·설정 6.0): 화면마다 다른 수묵 배경 · 한눈에 보이는 짜임 · 명암 대비 */
+.screen.scbg{background:linear-gradient(180deg,rgba(13,10,8,.5) 0%,rgba(13,10,8,.74) 45%,rgba(13,10,8,.84) 100%),var(--scbg) center 40%/cover no-repeat,#14100d!important}
+.screen.scbg .frbanner{display:none!important}
+.screen.scbg .card,.skin .screen.scbg .card{background:rgba(20,15,11,.78)!important}
+.screen.scbg .prog{height:9px;background:rgba(236,226,204,.16);box-shadow:inset 0 0 0 1px rgba(236,226,204,.18)}
+.screen.scbg .muted{color:#c9bca2}
+.bagtop{display:flex;gap:14px;align-items:stretch;margin-bottom:8px}.bagtop .slots{margin:0;flex:none}
+.bagsum{flex:1;min-width:0;padding:8px 14px;border-left:3px solid #b8462c;background:linear-gradient(90deg,rgba(20,15,11,.8),rgba(20,15,11,.25));font-size:.82rem;line-height:1.45;display:flex;flex-direction:column;gap:2px;justify-content:center}
+.bagsum b{font-family:var(--display);font-size:1rem;color:#f1e2c2}.bagsum div>span{color:var(--gold2)}
+.slot .slotem{font-style:normal;font-size:1.5rem;opacity:.75}.slot .slotem img{width:30px;height:30px}
+.bagbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.bagbar .tabs,.bagbar .bagby{margin:0}
+.bntrow{display:flex;gap:10px;margin-top:8px}.bntcell{flex:1;min-width:0;display:flex;align-items:center;gap:10px}.bntcell.ok{opacity:.6}
+.bnthj{flex:none;width:78px;height:78px;display:flex;align-items:center;justify-content:center;background:var(--skhanji) center/100% 100% no-repeat}.bnthj img{max-width:54px;max-height:56px;object-fit:contain}.bnthj img.unk{filter:brightness(0) opacity(.82)}
+.bntnm{font-size:.92rem;color:#f1e2c2;text-align:left}.bntnm .muted{font-size:.78rem}
+.misg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:8px}.misg>p{grid-column:1/-1;margin:2px 0}
+.misg .btn:disabled{opacity:1!important;filter:none!important;background:rgba(236,226,204,.07)!important;border-color:rgba(236,226,204,.22)!important;color:#d9c7a2!important}
+.stier,.skin .stier{background:rgba(22,17,13,.82)}.stier.lock{opacity:1}.stier.lock b{color:#b9a98c}.stier.lock span{color:#bfb198}.stier.lock .sic img{opacity:.8}
+.stier.nxt{border:2px solid #c8462c;background:linear-gradient(170deg,rgba(120,44,28,.5),rgba(22,17,13,.9))}.stier.nxt b{color:#ffe3a6}.stier.nxt::after{content:"다음";position:absolute;top:6px;right:8px;font-size:.72rem;color:#ffd9a0}
+html[lang=en] .stier.nxt::after{content:"Next"}
+.dxtop{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 4px}.dxcnt{flex:1;max-width:520px}.dxcnt b{font-family:var(--display);font-size:1.6rem;color:#f1e2c2}.dxcnt small{display:block;margin-top:4px}
+.item.off[data-lore],.item.off[data-lmob]{background:linear-gradient(180deg,rgba(206,188,152,.5),rgba(150,130,98,.34)),#1b1713}
+.item.off[data-lore] img,.item.off[data-lmob] img{filter:brightness(0) opacity(.86)!important}
+.item.off[data-lore] b,.item.off[data-lmob] b{color:#f1e2c2!important}.item.off[data-lore] .muted,.item.off[data-lmob] .muted{opacity:1;color:#e2d3b2}
+.setc{columns:2 340px;column-gap:18px}.screen.scbg .card.setc,.skin .screen.scbg .card.setc{background:none!important;border:0!important;border-image:none!important;padding:0!important}
+.screen.scbg .setc .setg{background:rgba(20,15,11,.8)}
+@media (max-height:560px){.slots .slot{width:78px;height:78px}.slots .slot img{width:44px;height:44px}.slots .slot .slotem img{width:26px;height:26px}
+.detail .big{max-height:132px!important;aspect-ratio:auto!important;height:132px}.detail .big .spr{width:84px;height:84px}
+#cdet #go.gostick{bottom:0;box-shadow:0 14px 0 2px #17120e,0 -8px 12px 4px #17120e}
+.stier{min-height:78px;padding:6px}.bnthj{width:66px;height:66px}.bnthj img{max-width:46px;max-height:48px}}
+@media (max-width:640px){.bagtop{flex-direction:column}.slots .slot{width:calc(25% - 8px)}.bntrow{flex-direction:column}.dxtop{flex-direction:column;align-items:stretch}}
+/* 12-19 둘째: 기술(얼굴 탭·네 칸 한눈에) · 도움말(조작 그림 + 갈래 카드) · 설정 줄 맞춤 */
+.facetabs{gap:6px!important;margin-bottom:4px!important}.tab.face{display:flex!important;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:4px 6px!important;font-size:.76rem!important;line-height:1.1}.tab.face img{width:38px;height:38px;object-fit:cover;object-position:50% 12%}
+.skgrid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important;gap:8px!important}.skgrid .card h3{margin:0 0 6px;font-size:1rem}
+.howto.htv3{max-width:1100px;margin:0 auto}
+.htpad{display:grid;grid-template-columns:minmax(300px,1.05fr) 1fr;gap:16px;align-items:center;margin:0 0 12px!important;padding:0!important;border:0!important}
+.padmap{position:relative;border-radius:6px;border:2px solid rgba(214,196,160,.5);overflow:hidden}.padmap img{display:block;width:100%;height:auto}
+.padmap i{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;line-height:22px;border-radius:50%;background:#b8462c;color:#fff3dc;text-align:center;font:700 .8rem/22px var(--display);font-style:normal;box-shadow:0 0 0 2px rgba(26,16,10,.85)}
+.padmap .pj{left:9%;top:52%}.padmap .pa{left:89%;top:70%}.padmap .s1{left:80%;top:80%}.padmap .s2{left:81.3%;top:58%}.padmap .s3{left:85.3%;top:42%}.padmap .pu{left:91.4%;top:24%}.padmap .pd{left:71%;top:50%}.padmap .pb{left:67%;top:80%}.padmap .pp{left:93.2%;top:10%}
+/* 뽑기: 제목·모은 수·등급을 한 줄로 */
+.banner{overflow:visible!important}.banner:has(>.gcount){display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.banner:has(>.gcount)>*{flex:1 0 100%}.banner>h3:has(+.gcount),.banner>h3+.gcount,.banner>.gcount+.grcount{flex:0 0 auto;margin:0!important}.banner>h3+.gcount b{font-size:1.5rem}.banner>h3+.gcount span{font-size:1rem}.banner>.gcount+.grcount{margin-left:auto!important}
+.tab.face img{transform:scale(1.55);transform-origin:50% 62%;object-fit:contain!important;margin:4px 0 5px}
+.padls{list-style:none;counter-reset:p;margin:0!important;padding:0!important;display:grid;gap:5px}.padls li{counter-increment:p;margin:0!important;display:grid;grid-template-columns:24px 78px 1fr;gap:8px;align-items:center;line-height:1.3!important;font-size:.86rem}.padls li::before{content:counter(p);width:22px;height:22px;border-radius:50%;background:#b8462c;color:#fff3dc;text-align:center;line-height:22px;font-weight:700;font-size:.8rem}.padls b{color:#f1e2c2}.padls span{color:#c9bca2}
+.htgrid{columns:2 320px;column-gap:12px}.htgrid .ht{break-inside:avoid;margin:0 0 12px!important}.htgrid h3{display:flex;align-items:center;gap:8px;margin:0 0 6px!important}.htgrid h3 img{width:30px;height:30px;object-fit:contain}.htgrid ul{margin:0;padding-left:1.1em}.htgrid li{font-size:.86rem;line-height:1.5}
+.setc p.rg:has(.rl){display:grid!important;grid-template-columns:128px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:40px}.setc p.rg:has(.rl) input{width:100%}
+/* 12-19 뽑기 단추는 늘 화면 아래에 */
+.banner>.row:has([data-p]){position:sticky;bottom:-30px;z-index:6;margin:8px -6px 0!important;padding:16px 6px 14px;background:linear-gradient(180deg,rgba(20,14,11,0),rgba(20,14,11,.97) 24%)}
+/* 12-19 Gemini 재채점(처음해보기 7.5): 폰에서 체력 칸이 작고, 첫 판 흐린 기술 버튼이 바닥에 묻히고, 아래 메뉴 그림이 작음 */
+@media (pointer: coarse){
+#hud .hp-box{transform:scale(1.14);transform-origin:left top}
+#hud #hhpt{font-size:12px!important;font-weight:700}
+#hud.firstrun .sk:is([data-s="Q"],[data-s="W"],[data-s="E"],[data-s="R"],[data-s="A"]){opacity:.55!important;filter:grayscale(.55) brightness(.9)!important}
+.dock .sub .ic img,.dock .sub .uiic{width:38px!important;height:38px!important}
+.dock .sub .dl{font-size:12px!important;font-weight:700}
+#screens p.muted{font-size:11px!important}
+body.hanjibtn .touch .sk .key.sknm.sk6{font-size:10.5px!important;letter-spacing:-.3px} /* 12-19 Fable: "온 마을의 등불" 같은 긴 이름이 아래 단추에 닿음 */
+#screens .hn{font-size:12.5px!important}
+.banner [data-p].btn{min-width:170px;min-height:48px;font-size:15px!important;font-weight:700}
+.banner [data-p].btn.gold{filter:brightness(1.08) saturate(1.1)}
+}
+/* 12-19 Gemini 처음해보기 7.8: 처음 두 판까지는 본편이 먼저 보이게 — 다른 칸은 흐리게·작은 글 숨김, 본편 칸은 주홍 테 */
+.hub.newbie .hubl>*:not(#resume),.hub.newbie .mode:not([data-m="story"]){opacity:.5;filter:saturate(.55) brightness(.85);transition:opacity .3s}
+.hub.newbie .hubl>*:active,.hub.newbie .mode:not([data-m="story"]):active{opacity:1;filter:none}
+.hub.newbie .mode:not([data-m="story"]) small,.hub.newbie .mode:not([data-m="story"])>span{display:none}
+.hub.newbie .mode[data-m="story"]{outline:2px solid #b4442a;outline-offset:-2px}
+/* 12-19 Gemini 메뉴 8.2: 기술 장착 — 낀 기술이 한눈에(금색 테·'장착' 표), 안 낀 기술은 한 단 어둡게 */
+.card>div>.item[data-s]{position:relative}
+.card>div>.item[data-s].eq{border:2px solid #d9b25e!important;background:linear-gradient(180deg,rgba(217,178,94,.16),rgba(217,178,94,.05))!important}
+.card>div>.item[data-s].eq::after{content:"장착";position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;color:#1a120c;background:#d9b25e;border-radius:3px;padding:1px 6px}
+html[lang="en"] .card>div>.item[data-s].eq::after{content:"ON"}
+.card>div>.item[data-s]:not(.eq){opacity:.82}
+@media (pointer: coarse){.card>div>.item[data-s]>div.muted{font-size:12px!important;line-height:1.35}}
 </style>
 </head>
-<body>
+<body class="inkui">
 <canvas id="game" aria-label="게임 화면"></canvas>
 <div id="hud" hidden></div>
 <div id="screens"></div>
@@ -1329,20 +1600,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
 <div id="toasts"></div>
 <div id="errbox" hidden></div>
 <audio id="bgm" loop preload="auto"></audio>
+<script>/* 12-11 Fable 검수: 시험 봇 주소(#autotest)는 내 PC 시험 서버에서만 — 실제 주소·앱에서는 지움 */try{if(/autotest/.test(location.hash)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))history.replaceState(null,"",location.pathname+location.search);}catch(e){}</script>
 <div id="boot" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0a10;color:#efe3cc;font-family:sans-serif">
 <div style="font-size:44px;font-weight:700;color:#ffd27a;letter-spacing:.1em;text-shadow:0 0 18px rgba(255,180,80,.5)">요괴록</div>
 <div style="margin:6px 0 22px;color:#b9a98f;font-size:14px">조선 요괴 토벌기</div>
 <div style="width:min(420px,76vw);height:10px;border-radius:6px;background:#2a2018;overflow:hidden;border:1px solid #5a4430"><i id="bootbar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#e0a040,#ffd27a);transition:width .2s"></i></div>
 <div id="boottxt" style="margin-top:10px;font-size:13px;color:#b9a98f">등불을 밝히는 중…</div></div>
 <script>
-const ASSETS = {"dlMB":800,"img":{},"bgm":{"boss":"bgm/boss.mp3","boss_final":"bgm/boss_final.mp3","boss_fire":"bgm/boss_fire.mp3","boss_swamp":"bgm/boss_swamp.mp3","boss_underworld":"bgm/boss_underworld.mp3","duel":"bgm/duel.mp3","ending":"bgm/ending.mp3","endless":"bgm/endless.mp3","f1_cave":"bgm/f1_cave.mp3","f2_ice":"bgm/f2_ice.mp3","f3_forge":"bgm/f3_forge.mp3","f4_swamp":"bgm/f4_swamp.mp3","f5_underworld":"bgm/f5_underworld.mp3","gacha":"bgm/gacha.mp3","menu":"bgm/menu.mp3","raid":"bgm/raid.mp3","rest":"bgm/rest.mp3"},"meta":{},"packs":{"g":"packs/g.json?h=f379b36b62&s=15667","bossa":"packs/bossa.json?h=1fe1cc6356&s=3217","f1":"packs/f1.json?h=eb5117e881&s=14174","c_archer":"packs/c_archer.json?h=71afc111b1&s=1813","c_assassin":"packs/c_assassin.json?h=6ec086dd7d&s=1933","c_berserker":"packs/c_berserker.json?h=043c1cef59&s=1993","c_bong":"packs/c_bong.json?h=dae2bd700b&s=2680","fx":"packs/fx.json?h=ddeb7a6a14&s=5773","c_cheonrang":"packs/c_cheonrang.json?h=468a77d215&s=1995","c_danbi":"packs/c_danbi.json?h=4ee9885248&s=1753","c_dolsoe":"packs/c_dolsoe.json?h=dc4c749789&s=1815","c_dosa":"packs/c_dosa.json?h=3a0c31ff9b&s=1695","c_eosa":"packs/c_eosa.json?h=d4b35a9450&s=1694","c_eulji":"packs/c_eulji.json?h=7ff72faa4e&s=1755","c_fox":"packs/c_fox.json?h=4158adf0f9&s=1635","c_geommu":"packs/c_geommu.json?h=1830b2a423&s=1815","c_gunner":"packs/c_gunner.json?h=6ec4c2ac93&s=1813","c_haemosu":"packs/c_haemosu.json?h=1cb41be6fd&s=1875","c_haerang":"packs/c_haerang.json?h=b1bd2fe00b&s=1873","c_hwarang":"packs/c_hwarang.json?h=58083f0c49&s=1873","c_hwaryeon":"packs/c_hwaryeon.json?h=c951cdb774&s=1935","c_jipsin":"packs/c_jipsin.json?h=225e5c3a9d&s=1815","c_monk":"packs/c_monk.json?h=eba24b6d2c&s=1693","c_moon":"packs/c_moon.json?h=d4fe6b69f4&s=1695","c_mudang":"packs/c_mudang.json?h=f46de49e40&s=1815","c_musa":"packs/c_musa.json?h=1acf68ce55&s=1693","c_namu":"packs/c_namu.json?h=2a2152242a&s=1695","c_necro":"packs/c_necro.json?h=91af070b16&s=1755","c_pojol":"packs/c_pojol.json?h=a21256c764&s=1753","c_priest":"packs/c_priest.json?h=fb4f8684bc&s=1815","c_reaper":"packs/c_reaper.json?h=3b31fceb94&s=1813","c_sorikun":"packs/c_sorikun.json?h=188bc58787&s=1873","c_spear":"packs/c_spear.json?h=9839c1edd0&s=1753","c_summoner":"packs/c_summoner.json?h=16a5b1dbd4&s=1935","c_thunder":"packs/c_thunder.json?h=b4abad4b2b&s=1878","c_yakcho":"packs/c_yakcho.json?h=e0dac86b52&s=1815","c_yinyang":"packs/c_yinyang.json?h=420f3dc6b5&s=1873","f2":"packs/f2.json?h=147c9cd00d&s=14248","f3":"packs/f3.json?h=df6f4e9a1d&s=14573","f4":"packs/f4.json?h=bd8bb2d00b&s=13988","f5":"packs/f5.json?h=bbb0798d31&s=14347","mob3d":"packs/mob3d.json?h=179c237e3f&s=7940","pt_pet_p_bandi":"packs/pt_pet_p_bandi.json?h=dd56fb1a27&s=392","pt_pet_p_bat":"packs/pt_pet_p_bat.json?h=c72ce8e847&s=368","pt_pet_p_batfairy":"packs/pt_pet_p_batfairy.json?h=eee1204573&s=428","pt_pet_p_bear":"packs/pt_pet_p_bear.json?h=705a7576e1&s=379","pt_pet_p_bird":"packs/pt_pet_p_bird.json?h=5486cd925e&s=381","pt_pet_p_boar":"packs/pt_pet_p_boar.json?h=8a242fbcbe&s=381","pt_pet_p_bossking":"packs/pt_pet_p_bossking.json?h=e705ff61b3&s=426","pt_pet_p_bulgasari":"packs/pt_pet_p_bulgasari.json?h=f7b656e790&s=441","pt_pet_p_cat":"packs/pt_pet_p_cat.json?h=39ecf4e113&s=368","pt_pet_p_crane":"packs/pt_pet_p_crane.json?h=25fa9523d4&s=392","pt_pet_p_crow":"packs/pt_pet_p_crow.json?h=444a262b84&s=381","pt_pet_p_deer":"packs/pt_pet_p_deer.json?h=284d25f07f&s=380","pt_pet_p_dog":"packs/pt_pet_p_dog.json?h=5798f68a9f&s=369","pt_pet_p_dragon":"packs/pt_pet_p_dragon.json?h=4daa127258&s=405","pt_pet_p_firefly":"packs/pt_pet_p_firefly.json?h=aa0e60508e&s=417","pt_pet_p_firefox":"packs/pt_pet_p_firefox.json?h=11f34671e8&s=417","pt_pet_p_fox":"packs/pt_pet_p_fox.json?h=bc203ee264&s=368","pt_pet_p_frostfox":"packs/pt_pet_p_frostfox.json?h=7267618047&s=429","pt_pet_p_girin":"packs/pt_pet_p_girin.json?h=b89c4eac04&s=393","pt_pet_p_goblin":"packs/pt_pet_p_goblin.json?h=ea0aa25aea&s=404","pt_pet_p_goldtoad":"packs/pt_pet_p_goldtoad.json?h=2a28da44ed&s=429","pt_pet_p_goose":"packs/pt_pet_p_goose.json?h=c053da7931&s=390","pt_pet_p_haetae":"packs/pt_pet_p_haetae.json?h=8b5ec0735a&s=405","pt_pet_p_halmicat":"packs/pt_pet_p_halmicat.json?h=0127d4a991&s=429","pt_pet_p_hawk":"packs/pt_pet_p_hawk.json?h=e8df070fce&s=381","pt_pet_p_icesprite":"packs/pt_pet_p_icesprite.json?h=22feac18a0&s=441","pt_pet_p_mole":"packs/pt_pet_p_mole.json?h=c7822292a3&s=381","pt_pet_p_monkey":"packs/pt_pet_p_monkey.json?h=bda2548434&s=404","pt_pet_p_otter":"packs/pt_pet_p_otter.json?h=00cffbdfcd&s=390","pt_pet_p_owl":"packs/pt_pet_p_owl.json?h=db7909b4b1&s=369","pt_pet_p_phoenix":"packs/pt_pet_p_phoenix.json?h=c3e48dc43c&s=417","pt_pet_p_rabbit":"packs/pt_pet_p_rabbit.json?h=376a0983da&s=404","pt_pet_p_raccoon":"packs/pt_pet_p_raccoon.json?h=7f1f6e08d6&s=416","pt_pet_p_salamander":"packs/pt_pet_p_salamander.json?h=4cc9820f72&s=453","pt_pet_p_samjok":"packs/pt_pet_p_samjok.json?h=3f37869c19&s=404","pt_pet_p_shadowcat":"packs/pt_pet_p_shadowcat.json?h=e0bb188d6f&s=440","pt_pet_p_skeldog":"packs/pt_pet_p_skeldog.json?h=f8ab57e48a&s=417","pt_pet_p_slime":"packs/pt_pet_p_slime.json?h=5c63295668&s=392","pt_pet_p_squirrel":"packs/pt_pet_p_squirrel.json?h=5f3f913f7d&s=428","pt_pet_p_stonespirit":"packs/pt_pet_p_stonespirit.json?h=367a3a8b33&s=465","pt_pet_p_thunderbird":"packs/pt_pet_p_thunderbird.json?h=cf1cd38ef9&s=465","pt_pet_p_turtle":"packs/pt_pet_p_turtle.json?h=dd1afff7fc&s=405","pt_pet_p_whitetiger":"packs/pt_pet_p_whitetiger.json?h=a397b5898c&s=453","pt_pet_p_wisp":"packs/pt_pet_p_wisp.json?h=a1c8f0d0f1&s=380","pt_pet_p_yongma":"packs/pt_pet_p_yongma.json?h=695cdea580&s=405"},"sfx":{},"voice":{"b_boss2_down":"voice/b_boss2_down.mp3","b_boss2_intro":"voice/b_boss2_intro.mp3","b_boss3_down":"voice/b_boss3_down.mp3","b_boss3_intro":"voice/b_boss3_intro.mp3","b_boss4_down":"voice/b_boss4_down.mp3","b_boss4_intro":"voice/b_boss4_intro.mp3","b_boss5_down":"voice/b_boss5_down.mp3","b_boss5_intro":"voice/b_boss5_intro.mp3","b_boss6_down":"voice/b_boss6_down.mp3","b_boss6_intro":"voice/b_boss6_intro.mp3","b_boss_down":"voice/b_boss_down.mp3","b_boss_intro":"voice/b_boss_intro.mp3","f_bulgasari_intro":"voice/f_bulgasari_intro.mp3","f_gumiho_down":"voice/f_gumiho_down.mp3","f_gumiho_intro":"voice/f_gumiho_intro.mp3","f_imugi_down":"voice/f_imugi_down.mp3","f_imugi_intro":"voice/f_imugi_intro.mp3","s2_1_0":"voice/s2_1_0.mp3","s2_1_1":"voice/s2_1_1.mp3","s2_1_2":"voice/s2_1_2.mp3","s2_1_3":"voice/s2_1_3.mp3","s2_1_5":"voice/s2_1_5.mp3","s2_2_0":"voice/s2_2_0.mp3","s2_2_1":"voice/s2_2_1.mp3","s2_2_2":"voice/s2_2_2.mp3","s2_2_4":"voice/s2_2_4.mp3","s2_3_0":"voice/s2_3_0.mp3","s2_3_1":"voice/s2_3_1.mp3","s2_3_2":"voice/s2_3_2.mp3","s2_3_3":"voice/s2_3_3.mp3","s2_4_0":"voice/s2_4_0.mp3","s2_4_1":"voice/s2_4_1.mp3","s2_4_2":"voice/s2_4_2.mp3","s2_5_0":"voice/s2_5_0.mp3","s2_5_1":"voice/s2_5_1.mp3","s2_5_2":"voice/s2_5_2.mp3","s2_end_0":"voice/s2_end_0.mp3","s2_end_1":"voice/s2_end_1.mp3","s2_end_2":"voice/s2_end_2.mp3","s2_end_3":"voice/s2_end_3.mp3","s2_end_4":"voice/s2_end_4.mp3","s2_f1_boss_0":"voice/s2_f1_boss_0.mp3","s2_f1_boss_1":"voice/s2_f1_boss_1.mp3","s2_f1_boss_2":"voice/s2_f1_boss_2.mp3","s2_f1_boss_3":"voice/s2_f1_boss_3.mp3","s2_f1_clear_0":"voice/s2_f1_clear_0.mp3","s2_f1_clear_1":"voice/s2_f1_clear_1.mp3","s2_f1_clear_2":"voice/s2_f1_clear_2.mp3","s2_f1_clear_3":"voice/s2_f1_clear_3.mp3","s2_f1_clear_4":"voice/s2_f1_clear_4.mp3","s2_f1_clear_5":"voice/s2_f1_clear_5.mp3","s2_f1_mid_0":"voice/s2_f1_mid_0.mp3","s2_f1_mid_1":"voice/s2_f1_mid_1.mp3","s2_f1_mid_2":"voice/s2_f1_mid_2.mp3","s2_f1_s3_0":"voice/s2_f1_s3_0.mp3","s2_f1_s3_1":"voice/s2_f1_s3_1.mp3","s2_f1_s3_2":"voice/s2_f1_s3_2.mp3","s2_f1_s3_3":"voice/s2_f1_s3_3.mp3","s2_f1_s3_4":"voice/s2_f1_s3_4.mp3","s2_f1_s3_5":"voice/s2_f1_s3_5.mp3","s2_f1_s3_6":"voice/s2_f1_s3_6.mp3","s2_f1_s7_0":"voice/s2_f1_s7_0.mp3","s2_f1_s7_1":"voice/s2_f1_s7_1.mp3","s2_f1_s7_2":"voice/s2_f1_s7_2.mp3","s2_f1_s7_3":"voice/s2_f1_s7_3.mp3","s2_f2_boss_0":"voice/s2_f2_boss_0.mp3","s2_f2_boss_1":"voice/s2_f2_boss_1.mp3","s2_f2_boss_3":"voice/s2_f2_boss_3.mp3","s2_f2_clear_0":"voice/s2_f2_clear_0.mp3","s2_f2_clear_1":"voice/s2_f2_clear_1.mp3","s2_f2_clear_2":"voice/s2_f2_clear_2.mp3","s2_f2_clear_3":"voice/s2_f2_clear_3.mp3","s2_f2_mid_0":"voice/s2_f2_mid_0.mp3","s2_f2_mid_1":"voice/s2_f2_mid_1.mp3","s2_f2_mid_2":"voice/s2_f2_mid_2.mp3","s2_f2_mid_3":"voice/s2_f2_mid_3.mp3","s2_f2_s3_0":"voice/s2_f2_s3_0.mp3","s2_f2_s3_1":"voice/s2_f2_s3_1.mp3","s2_f2_s3_2":"voice/s2_f2_s3_2.mp3","s2_f2_s7_0":"voice/s2_f2_s7_0.mp3","s2_f2_s7_1":"voice/s2_f2_s7_1.mp3","s2_f2_s7_3":"voice/s2_f2_s7_3.mp3","s2_f3_boss_0":"voice/s2_f3_boss_0.mp3","s2_f3_boss_1":"voice/s2_f3_boss_1.mp3","s2_f3_boss_2":"voice/s2_f3_boss_2.mp3","s2_f3_boss_3":"voice/s2_f3_boss_3.mp3","s2_f3_clear_0":"voice/s2_f3_clear_0.mp3","s2_f3_clear_1":"voice/s2_f3_clear_1.mp3","s2_f3_clear_2":"voice/s2_f3_clear_2.mp3","s2_f3_clear_3":"voice/s2_f3_clear_3.mp3","s2_f3_mid_0":"voice/s2_f3_mid_0.mp3","s2_f3_mid_1":"voice/s2_f3_mid_1.mp3","s2_f3_mid_2":"voice/s2_f3_mid_2.mp3","s2_f3_s3_0":"voice/s2_f3_s3_0.mp3","s2_f3_s3_1":"voice/s2_f3_s3_1.mp3","s2_f3_s3_2":"voice/s2_f3_s3_2.mp3","s2_f3_s3_3":"voice/s2_f3_s3_3.mp3","s2_f3_s7_0":"voice/s2_f3_s7_0.mp3","s2_f3_s7_1":"voice/s2_f3_s7_1.mp3","s2_f3_s7_2":"voice/s2_f3_s7_2.mp3","s2_f3_s7_4":"voice/s2_f3_s7_4.mp3","s2_f3_s7_5":"voice/s2_f3_s7_5.mp3","s2_f4_boss_0":"voice/s2_f4_boss_0.mp3","s2_f4_boss_1":"voice/s2_f4_boss_1.mp3","s2_f4_clear_0":"voice/s2_f4_clear_0.mp3","s2_f4_clear_1":"voice/s2_f4_clear_1.mp3","s2_f4_clear_2":"voice/s2_f4_clear_2.mp3","s2_f4_clear_3":"voice/s2_f4_clear_3.mp3","s2_f4_mid_0":"voice/s2_f4_mid_0.mp3","s2_f4_mid_1":"voice/s2_f4_mid_1.mp3","s2_f4_mid_2":"voice/s2_f4_mid_2.mp3","s2_f4_mid_3":"voice/s2_f4_mid_3.mp3","s2_f4_s3_0":"voice/s2_f4_s3_0.mp3","s2_f4_s3_1":"voice/s2_f4_s3_1.mp3","s2_f4_s3_2":"voice/s2_f4_s3_2.mp3","s2_f4_s3_4":"voice/s2_f4_s3_4.mp3","s2_f4_s7_0":"voice/s2_f4_s7_0.mp3","s2_f4_s7_1":"voice/s2_f4_s7_1.mp3","s2_f4_s7_2":"voice/s2_f4_s7_2.mp3","s2_f5_boss_0":"voice/s2_f5_boss_0.mp3","s2_f5_boss_1":"voice/s2_f5_boss_1.mp3","s2_f5_boss_2":"voice/s2_f5_boss_2.mp3","s2_f5_clear_0":"voice/s2_f5_clear_0.mp3","s2_f5_clear_1":"voice/s2_f5_clear_1.mp3","s2_f5_clear_2":"voice/s2_f5_clear_2.mp3","s2_f5_clear_3":"voice/s2_f5_clear_3.mp3","s2_f5_clear_4":"voice/s2_f5_clear_4.mp3","s2_f5_mid_0":"voice/s2_f5_mid_0.mp3","s2_f5_mid_1":"voice/s2_f5_mid_1.mp3","s2_f5_mid_2":"voice/s2_f5_mid_2.mp3","s2_f5_mid_3":"voice/s2_f5_mid_3.mp3","s2_f5_s3_0":"voice/s2_f5_s3_0.mp3","s2_f5_s3_1":"voice/s2_f5_s3_1.mp3","s2_f5_s3_2":"voice/s2_f5_s3_2.mp3","s2_f5_s7_0":"voice/s2_f5_s7_0.mp3","s2_f5_s7_1":"voice/s2_f5_s7_1.mp3","s2_f5_s7_3":"voice/s2_f5_s7_3.mp3","s2_open_0":"voice/s2_open_0.mp3","s2_open_1":"voice/s2_open_1.mp3","s2_open_2":"voice/s2_open_2.mp3","s2_open_3":"voice/s2_open_3.mp3","s2_open_4":"voice/s2_open_4.mp3","s2_open_5":"voice/s2_open_5.mp3","s2_open_6":"voice/s2_open_6.mp3","story_1":"voice/story_1.mp3","story_2":"voice/story_2.mp3","story_3":"voice/story_3.mp3","story_4":"voice/story_4.mp3","story_5":"voice/story_5.mp3","story_end":"voice/story_end.mp3","story_f1_boss":"voice/story_f1_boss.mp3","story_f1_clear":"voice/story_f1_clear.mp3","story_f1_mid":"voice/story_f1_mid.mp3","story_f2_boss":"voice/story_f2_boss.mp3","story_f2_clear":"voice/story_f2_clear.mp3","story_f2_mid":"voice/story_f2_mid.mp3","story_f3_boss":"voice/story_f3_boss.mp3","story_f3_clear":"voice/story_f3_clear.mp3","story_f3_mid":"voice/story_f3_mid.mp3","story_f4_boss":"voice/story_f4_boss.mp3","story_f4_clear":"voice/story_f4_clear.mp3","story_f4_mid":"voice/story_f4_mid.mp3","story_f5_boss":"voice/story_f5_boss.mp3","story_f5_clear":"voice/story_f5_clear.mp3","story_f5_mid":"voice/story_f5_mid.mp3","story_open":"voice/story_open.mp3"}};
+const ASSETS = {"dlMB":1020,"img":{},"bgm":{"boss":"bgm/boss.mp3","boss_final":"bgm/boss_final.mp3","boss_fire":"bgm/boss_fire.mp3","boss_swamp":"bgm/boss_swamp.mp3","boss_underworld":"bgm/boss_underworld.mp3","duel":"bgm/duel.mp3","ending":"bgm/ending.mp3","endless":"bgm/endless.mp3","f1_cave":"bgm/f1_cave.mp3","f2_ice":"bgm/f2_ice.mp3","f3_forge":"bgm/f3_forge.mp3","f4_swamp":"bgm/f4_swamp.mp3","f5_underworld":"bgm/f5_underworld.mp3","gacha":"bgm/gacha.mp3","menu":"bgm/menu.mp3","raid":"bgm/raid.mp3","rest":"bgm/rest.mp3"},"meta":{},"packs":{"g":"packs/g.json?h=f5c496cb24&s=10609","bossa":"packs/bossa.json?h=ab59cf47bd&s=3873","f1":"packs/f1.json?h=aed55f7de6&s=16179","c_archer":"packs/c_archer.json?h=1b8aa2567c&s=5945","c_assassin":"packs/c_assassin.json?h=8d9767ec71&s=2099","c_berserker":"packs/c_berserker.json?h=b6510cbb67&s=2165","c_bong":"packs/c_bong.json?h=8eb5601be1&s=2822","fx":"packs/fx.json?h=fab048fd9b&s=5773","c_cheonrang":"packs/c_cheonrang.json?h=1b4a9b1dc1&s=2167","c_danbi":"packs/c_danbi.json?h=12ae4f1815&s=1901","c_dolsoe":"packs/c_dolsoe.json?h=eca1fad6b5&s=1969","c_dosa":"packs/c_dosa.json?h=4669960042&s=5567","c_eosa":"packs/c_eosa.json?h=ea6f24bab3&s=1836","c_eulji":"packs/c_eulji.json?h=cc14eb5ac5&s=1903","c_fox":"packs/c_fox.json?h=23426a6ce8&s=1771","c_geommu":"packs/c_geommu.json?h=1d7388c3b2&s=1969","c_gunner":"packs/c_gunner.json?h=696f1a7081&s=6545","c_haemosu":"packs/c_haemosu.json?h=ffed661715&s=2035","c_haerang":"packs/c_haerang.json?h=d7c2f83b46&s=6134","c_hwarang":"packs/c_hwarang.json?h=8046647d1f&s=6134","c_hwaryeon":"packs/c_hwaryeon.json?h=39ea416401&s=2101","c_jipsin":"packs/c_jipsin.json?h=03c4548d81&s=1969","c_keeper_f":"packs/c_keeper_f.json?h=1cd6434547&s=5846","c_keeper_m":"packs/c_keeper_m.json?h=d51e804628&s=6234","c_monk":"packs/c_monk.json?h=6a2eb21a71&s=5567","c_moon":"packs/c_moon.json?h=eadd40a337&s=1837","c_mudang":"packs/c_mudang.json?h=fb9a89f7e8&s=1969","c_musa":"packs/c_musa.json?h=f86f3f22e8&s=5567","c_namu":"packs/c_namu.json?h=af52ce5ac6&s=1837","c_necro":"packs/c_necro.json?h=e5ad91f37a&s=1903","c_pojol":"packs/c_pojol.json?h=93815c4b0a&s=1901","c_priest":"packs/c_priest.json?h=ac584e6cef&s=5945","c_reaper":"packs/c_reaper.json?h=11eb6ab31e&s=1967","c_sorikun":"packs/c_sorikun.json?h=4cad4ae494&s=2033","c_spear":"packs/c_spear.json?h=cd6dc63c6f&s=5755","c_summoner":"packs/c_summoner.json?h=a41d9506ae&s=2101","c_thunder":"packs/c_thunder.json?h=6ca6085819&s=2038","c_yakcho":"packs/c_yakcho.json?h=2f2ac713ed&s=5945","c_yinyang":"packs/c_yinyang.json?h=b179370297&s=2033","f2":"packs/f2.json?h=01c022ad64&s=15242","f3":"packs/f3.json?h=92af3721d2&s=14987","f4":"packs/f4.json?h=aac5464bed&s=14324","f5":"packs/f5.json?h=397d8946bb&s=15818","mob3d":"packs/mob3d.json?h=72e1bfc590&s=16619","pt_pet_p_bandi":"packs/pt_pet_p_bandi.json?h=dd56fb1a27&s=392","pt_pet_p_bat":"packs/pt_pet_p_bat.json?h=c72ce8e847&s=368","pt_pet_p_batfairy":"packs/pt_pet_p_batfairy.json?h=eee1204573&s=428","pt_pet_p_bear":"packs/pt_pet_p_bear.json?h=705a7576e1&s=379","pt_pet_p_bird":"packs/pt_pet_p_bird.json?h=5486cd925e&s=381","pt_pet_p_boar":"packs/pt_pet_p_boar.json?h=8a242fbcbe&s=381","pt_pet_p_bossking":"packs/pt_pet_p_bossking.json?h=e705ff61b3&s=426","pt_pet_p_bulgasari":"packs/pt_pet_p_bulgasari.json?h=f7b656e790&s=441","pt_pet_p_cat":"packs/pt_pet_p_cat.json?h=39ecf4e113&s=368","pt_pet_p_crane":"packs/pt_pet_p_crane.json?h=25fa9523d4&s=392","pt_pet_p_crow":"packs/pt_pet_p_crow.json?h=444a262b84&s=381","pt_pet_p_deer":"packs/pt_pet_p_deer.json?h=284d25f07f&s=380","pt_pet_p_dog":"packs/pt_pet_p_dog.json?h=5798f68a9f&s=369","pt_pet_p_dragon":"packs/pt_pet_p_dragon.json?h=4daa127258&s=405","pt_pet_p_firefly":"packs/pt_pet_p_firefly.json?h=aa0e60508e&s=417","pt_pet_p_firefox":"packs/pt_pet_p_firefox.json?h=11f34671e8&s=417","pt_pet_p_fox":"packs/pt_pet_p_fox.json?h=bc203ee264&s=368","pt_pet_p_frostfox":"packs/pt_pet_p_frostfox.json?h=7267618047&s=429","pt_pet_p_girin":"packs/pt_pet_p_girin.json?h=b89c4eac04&s=393","pt_pet_p_goblin":"packs/pt_pet_p_goblin.json?h=ea0aa25aea&s=404","pt_pet_p_goldtoad":"packs/pt_pet_p_goldtoad.json?h=2a28da44ed&s=429","pt_pet_p_goose":"packs/pt_pet_p_goose.json?h=c053da7931&s=390","pt_pet_p_haetae":"packs/pt_pet_p_haetae.json?h=8b5ec0735a&s=405","pt_pet_p_halmicat":"packs/pt_pet_p_halmicat.json?h=0127d4a991&s=429","pt_pet_p_hawk":"packs/pt_pet_p_hawk.json?h=e8df070fce&s=381","pt_pet_p_icesprite":"packs/pt_pet_p_icesprite.json?h=22feac18a0&s=441","pt_pet_p_mole":"packs/pt_pet_p_mole.json?h=c7822292a3&s=381","pt_pet_p_monkey":"packs/pt_pet_p_monkey.json?h=bda2548434&s=404","pt_pet_p_otter":"packs/pt_pet_p_otter.json?h=00cffbdfcd&s=390","pt_pet_p_owl":"packs/pt_pet_p_owl.json?h=db7909b4b1&s=369","pt_pet_p_phoenix":"packs/pt_pet_p_phoenix.json?h=c3e48dc43c&s=417","pt_pet_p_rabbit":"packs/pt_pet_p_rabbit.json?h=376a0983da&s=404","pt_pet_p_raccoon":"packs/pt_pet_p_raccoon.json?h=7f1f6e08d6&s=416","pt_pet_p_salamander":"packs/pt_pet_p_salamander.json?h=4cc9820f72&s=453","pt_pet_p_samjok":"packs/pt_pet_p_samjok.json?h=3f37869c19&s=404","pt_pet_p_shadowcat":"packs/pt_pet_p_shadowcat.json?h=e0bb188d6f&s=440","pt_pet_p_skeldog":"packs/pt_pet_p_skeldog.json?h=f8ab57e48a&s=417","pt_pet_p_slime":"packs/pt_pet_p_slime.json?h=5c63295668&s=392","pt_pet_p_squirrel":"packs/pt_pet_p_squirrel.json?h=5f3f913f7d&s=428","pt_pet_p_stonespirit":"packs/pt_pet_p_stonespirit.json?h=367a3a8b33&s=465","pt_pet_p_thunderbird":"packs/pt_pet_p_thunderbird.json?h=cf1cd38ef9&s=465","pt_pet_p_turtle":"packs/pt_pet_p_turtle.json?h=dd1afff7fc&s=405","pt_pet_p_whitetiger":"packs/pt_pet_p_whitetiger.json?h=a397b5898c&s=453","pt_pet_p_wisp":"packs/pt_pet_p_wisp.json?h=a1c8f0d0f1&s=380","pt_pet_p_yongma":"packs/pt_pet_p_yongma.json?h=695cdea580&s=405"},"sfx":{},"voice":{"b_boss2_down":"voice/b_boss2_down.mp3","b_boss2_intro":"voice/b_boss2_intro.mp3","b_boss3_down":"voice/b_boss3_down.mp3","b_boss3_intro":"voice/b_boss3_intro.mp3","b_boss4_down":"voice/b_boss4_down.mp3","b_boss4_intro":"voice/b_boss4_intro.mp3","b_boss5_down":"voice/b_boss5_down.mp3","b_boss5_intro":"voice/b_boss5_intro.mp3","b_boss6_down":"voice/b_boss6_down.mp3","b_boss6_intro":"voice/b_boss6_intro.mp3","b_boss_down":"voice/b_boss_down.mp3","b_boss_intro":"voice/b_boss_intro.mp3","f_bulgasari_intro":"voice/f_bulgasari_intro.mp3","f_gumiho_down":"voice/f_gumiho_down.mp3","f_gumiho_intro":"voice/f_gumiho_intro.mp3","f_imugi_down":"voice/f_imugi_down.mp3","f_imugi_intro":"voice/f_imugi_intro.mp3","s2_1_0":"voice/s2_1_0.mp3","s2_1_1":"voice/s2_1_1.mp3","s2_1_2":"voice/s2_1_2.mp3","s2_1_3":"voice/s2_1_3.mp3","s2_1_5":"voice/s2_1_5.mp3","s2_2_0":"voice/s2_2_0.mp3","s2_2_1":"voice/s2_2_1.mp3","s2_2_2":"voice/s2_2_2.mp3","s2_2_4":"voice/s2_2_4.mp3","s2_3_0":"voice/s2_3_0.mp3","s2_3_1":"voice/s2_3_1.mp3","s2_3_2":"voice/s2_3_2.mp3","s2_3_3":"voice/s2_3_3.mp3","s2_4_0":"voice/s2_4_0.mp3","s2_4_1":"voice/s2_4_1.mp3","s2_4_2":"voice/s2_4_2.mp3","s2_5_0":"voice/s2_5_0.mp3","s2_5_1":"voice/s2_5_1.mp3","s2_5_2":"voice/s2_5_2.mp3","s2_end_0":"voice/s2_end_0.mp3","s2_end_1":"voice/s2_end_1.mp3","s2_end_2":"voice/s2_end_2.mp3","s2_end_3":"voice/s2_end_3.mp3","s2_end_4":"voice/s2_end_4.mp3","s2_f1_boss_0":"voice/s2_f1_boss_0.mp3","s2_f1_boss_1":"voice/s2_f1_boss_1.mp3","s2_f1_boss_2":"voice/s2_f1_boss_2.mp3","s2_f1_boss_3":"voice/s2_f1_boss_3.mp3","s2_f1_clear_0":"voice/s2_f1_clear_0.mp3","s2_f1_clear_1":"voice/s2_f1_clear_1.mp3","s2_f1_clear_2":"voice/s2_f1_clear_2.mp3","s2_f1_clear_3":"voice/s2_f1_clear_3.mp3","s2_f1_clear_4":"voice/s2_f1_clear_4.mp3","s2_f1_clear_5":"voice/s2_f1_clear_5.mp3","s2_f1_mid_0":"voice/s2_f1_mid_0.mp3","s2_f1_mid_1":"voice/s2_f1_mid_1.mp3","s2_f1_mid_2":"voice/s2_f1_mid_2.mp3","s2_f1_s3_0":"voice/s2_f1_s3_0.mp3","s2_f1_s3_1":"voice/s2_f1_s3_1.mp3","s2_f1_s3_2":"voice/s2_f1_s3_2.mp3","s2_f1_s3_3":"voice/s2_f1_s3_3.mp3","s2_f1_s3_4":"voice/s2_f1_s3_4.mp3","s2_f1_s3_5":"voice/s2_f1_s3_5.mp3","s2_f1_s3_6":"voice/s2_f1_s3_6.mp3","s2_f1_s7_0":"voice/s2_f1_s7_0.mp3","s2_f1_s7_1":"voice/s2_f1_s7_1.mp3","s2_f1_s7_2":"voice/s2_f1_s7_2.mp3","s2_f1_s7_3":"voice/s2_f1_s7_3.mp3","s2_f2_boss_0":"voice/s2_f2_boss_0.mp3","s2_f2_boss_1":"voice/s2_f2_boss_1.mp3","s2_f2_boss_3":"voice/s2_f2_boss_3.mp3","s2_f2_clear_0":"voice/s2_f2_clear_0.mp3","s2_f2_clear_1":"voice/s2_f2_clear_1.mp3","s2_f2_clear_2":"voice/s2_f2_clear_2.mp3","s2_f2_clear_3":"voice/s2_f2_clear_3.mp3","s2_f2_mid_0":"voice/s2_f2_mid_0.mp3","s2_f2_mid_1":"voice/s2_f2_mid_1.mp3","s2_f2_mid_2":"voice/s2_f2_mid_2.mp3","s2_f2_mid_3":"voice/s2_f2_mid_3.mp3","s2_f2_s3_0":"voice/s2_f2_s3_0.mp3","s2_f2_s3_1":"voice/s2_f2_s3_1.mp3","s2_f2_s3_2":"voice/s2_f2_s3_2.mp3","s2_f2_s7_0":"voice/s2_f2_s7_0.mp3","s2_f2_s7_1":"voice/s2_f2_s7_1.mp3","s2_f2_s7_3":"voice/s2_f2_s7_3.mp3","s2_f3_boss_0":"voice/s2_f3_boss_0.mp3","s2_f3_boss_1":"voice/s2_f3_boss_1.mp3","s2_f3_boss_2":"voice/s2_f3_boss_2.mp3","s2_f3_boss_3":"voice/s2_f3_boss_3.mp3","s2_f3_clear_0":"voice/s2_f3_clear_0.mp3","s2_f3_clear_1":"voice/s2_f3_clear_1.mp3","s2_f3_clear_2":"voice/s2_f3_clear_2.mp3","s2_f3_clear_3":"voice/s2_f3_clear_3.mp3","s2_f3_mid_0":"voice/s2_f3_mid_0.mp3","s2_f3_mid_1":"voice/s2_f3_mid_1.mp3","s2_f3_mid_2":"voice/s2_f3_mid_2.mp3","s2_f3_s3_0":"voice/s2_f3_s3_0.mp3","s2_f3_s3_1":"voice/s2_f3_s3_1.mp3","s2_f3_s3_2":"voice/s2_f3_s3_2.mp3","s2_f3_s3_3":"voice/s2_f3_s3_3.mp3","s2_f3_s7_0":"voice/s2_f3_s7_0.mp3","s2_f3_s7_1":"voice/s2_f3_s7_1.mp3","s2_f3_s7_2":"voice/s2_f3_s7_2.mp3","s2_f3_s7_4":"voice/s2_f3_s7_4.mp3","s2_f3_s7_5":"voice/s2_f3_s7_5.mp3","s2_f4_boss_0":"voice/s2_f4_boss_0.mp3","s2_f4_boss_1":"voice/s2_f4_boss_1.mp3","s2_f4_clear_0":"voice/s2_f4_clear_0.mp3","s2_f4_clear_1":"voice/s2_f4_clear_1.mp3","s2_f4_clear_2":"voice/s2_f4_clear_2.mp3","s2_f4_clear_3":"voice/s2_f4_clear_3.mp3","s2_f4_mid_0":"voice/s2_f4_mid_0.mp3","s2_f4_mid_1":"voice/s2_f4_mid_1.mp3","s2_f4_mid_2":"voice/s2_f4_mid_2.mp3","s2_f4_mid_3":"voice/s2_f4_mid_3.mp3","s2_f4_s3_0":"voice/s2_f4_s3_0.mp3","s2_f4_s3_1":"voice/s2_f4_s3_1.mp3","s2_f4_s3_2":"voice/s2_f4_s3_2.mp3","s2_f4_s3_4":"voice/s2_f4_s3_4.mp3","s2_f4_s7_0":"voice/s2_f4_s7_0.mp3","s2_f4_s7_1":"voice/s2_f4_s7_1.mp3","s2_f4_s7_2":"voice/s2_f4_s7_2.mp3","s2_f5_boss_0":"voice/s2_f5_boss_0.mp3","s2_f5_boss_1":"voice/s2_f5_boss_1.mp3","s2_f5_boss_2":"voice/s2_f5_boss_2.mp3","s2_f5_clear_0":"voice/s2_f5_clear_0.mp3","s2_f5_clear_1":"voice/s2_f5_clear_1.mp3","s2_f5_clear_2":"voice/s2_f5_clear_2.mp3","s2_f5_clear_3":"voice/s2_f5_clear_3.mp3","s2_f5_clear_4":"voice/s2_f5_clear_4.mp3","s2_f5_mid_0":"voice/s2_f5_mid_0.mp3","s2_f5_mid_1":"voice/s2_f5_mid_1.mp3","s2_f5_mid_2":"voice/s2_f5_mid_2.mp3","s2_f5_mid_3":"voice/s2_f5_mid_3.mp3","s2_f5_s3_0":"voice/s2_f5_s3_0.mp3","s2_f5_s3_1":"voice/s2_f5_s3_1.mp3","s2_f5_s3_2":"voice/s2_f5_s3_2.mp3","s2_f5_s7_0":"voice/s2_f5_s7_0.mp3","s2_f5_s7_1":"voice/s2_f5_s7_1.mp3","s2_f5_s7_3":"voice/s2_f5_s7_3.mp3","s2_open_0":"voice/s2_open_0.mp3","s2_open_1":"voice/s2_open_1.mp3","s2_open_2":"voice/s2_open_2.mp3","s2_open_3":"voice/s2_open_3.mp3","s2_open_4":"voice/s2_open_4.mp3","s2_open_5":"voice/s2_open_5.mp3","s2_open_6":"voice/s2_open_6.mp3","story_1":"voice/story_1.mp3","story_2":"voice/story_2.mp3","story_3":"voice/story_3.mp3","story_4":"voice/story_4.mp3","story_5":"voice/story_5.mp3","story_end":"voice/story_end.mp3","story_f1_boss":"voice/story_f1_boss.mp3","story_f1_clear":"voice/story_f1_clear.mp3","story_f1_mid":"voice/story_f1_mid.mp3","story_f2_boss":"voice/story_f2_boss.mp3","story_f2_clear":"voice/story_f2_clear.mp3","story_f2_mid":"voice/story_f2_mid.mp3","story_f3_boss":"voice/story_f3_boss.mp3","story_f3_clear":"voice/story_f3_clear.mp3","story_f3_mid":"voice/story_f3_mid.mp3","story_f4_boss":"voice/story_f4_boss.mp3","story_f4_clear":"voice/story_f4_clear.mp3","story_f4_mid":"voice/story_f4_mid.mp3","story_f5_boss":"voice/story_f5_boss.mp3","story_f5_clear":"voice/story_f5_clear.mp3","story_f5_mid":"voice/story_f5_mid.mp3","story_open":"voice/story_open.mp3"}};
 (async () => {
-  const bar = document.getElementById("bootbar"), txt = document.getElementById("boottxt"), TOTAL = 653552, V = "3.6.8";
+  const bar = document.getElementById("bootbar"), txt = document.getElementById("boottxt"), TOTAL = 672391, V = "3.6.156"; try { if (localStorage.getItem("ygr_lang") === "en") txt.textContent = "Lighting the lanterns…"; } catch (e) { }
   const tips = ["처음 한 번만 그림을 받아요 — 다음부터는 빨라요", "공격이 닿기 직전에 구르면 완벽 회피!", "쓰러져도 혼불은 남아요", "괴이한 기운이 떠다니는 방에 다가가 보세요"];
   let core = null;
   for (let tries = 0; tries < 3 && !core; tries++) {
     try {
-      const r = await fetch("core.json?h=7b1c9f7d8f"); if (!r.ok) throw new Error(r.status);
+      const r = await fetch("core.json?h=282cb988fe"); if (!r.ok) throw new Error(r.status);
       const rd = r.body && r.body.getReader ? r.body.getReader() : null;
       if (!rd) core = await r.json();
       else { const chunks = []; let got = 0, n = 0;
@@ -1354,8 +1626,8 @@ const ASSETS = {"dlMB":800,"img":{},"bgm":{"boss":"bgm/boss.mp3","boss_final":"b
   }
   if (!core) { txt.innerHTML = "인터넷 연결을 확인하고 <a href='' style='color:#ffd27a'>다시 열어</a> 주세요"; return; }
   Object.assign(ASSETS.img, core.img); Object.assign(ASSETS.meta, core.meta); Object.assign(ASSETS.sfx, core.sfx);
-  bar.style.width = "100%"; txt.textContent = "요괴록을 펼치는 중…";
-  for (const src of ["js/data.js", "js/collect.js", "js/engine.js", "js/net.js", "js/ui.js"]) await new Promise((res) => { const s = document.createElement("script"); s.src = src + "?v=" + V; s.onload = res; s.onerror = res; document.body.appendChild(s); });
+  bar.style.width = "100%"; txt.textContent = (localStorage.getItem("ygr_lang") === "en" ? "Opening the Yogoerok…" : "요괴록을 펼치는 중…");
+  for (const src of ["js/data.js", "js/collect.js", "js/engine.js", "js/net.js", "js/ui.js"]) { let ok = false; for (let k = 0; k < 3 && !ok; k++) ok = await new Promise((res) => { const s = document.createElement("script"); s.src = src + "?v=" + V + (k ? "&r=" + k : ""); s.onload = () => res(true); s.onerror = () => { s.remove(); setTimeout(() => res(false), 600 * (k + 1)); }; document.body.appendChild(s); }); if (!ok) { document.body.insertAdjacentHTML("beforeend", '<div style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0d0b09;color:#e8dcc4;font:18px sans-serif;text-align:center;padding:20px">게임 파일을 다 받지 못했어요. 인터넷 연결을 확인해 주세요.<button onclick="location.reload()" style="font:inherit;padding:10px 22px;border-radius:10px;border:1px solid #c9a45c;background:#3a2a18;color:#f2d27a">다시 불러오기</button></div>'); if (window.ygrBootFail) try { ygrBootFail(src); } catch (e) { } return; } } /* 12-04: 파일 하나 못 받으면 뒤 파일이 'loadImages is not defined' 로 깨지던 것 → 3번 시도, 안 되면 다시 불러오기 */
   setTimeout(() => { const b = document.getElementById("boot"); if (b) { b.style.transition = "opacity .4s"; b.style.opacity = "0"; b.style.pointerEvents = "none"; setTimeout(() => b.remove(), 450); } }, 200);
 })();
 </script>

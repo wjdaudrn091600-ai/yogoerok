@@ -1,9 +1,12 @@
+/* 12-10 메뉴 관문(GPT P0 용어표): 한국어판은 Lv. 대신 영웅 레벨 "수련 N", 기술·강화·숙련 단계 "N단". 영어판은 그대로 Lv.N (번역 열쇠 안 바뀜) */
+function lvT(n, k) { return typeof I18N !== "undefined" && I18N.lang === "en" ? "Lv." + n : k === "su" ? "수련 " + n : n + "단"; }
 // ===== 요괴록 — 조선 요괴 토벌기 · 데이터 =====
 // 효과(fx) 기본 단위: proj 투사체 / arc 근접 부채꼴 / dash 돌진 / blink 순간이동 / nova 주변 폭발 / zone 장판
 // strike 지연 낙하 / buff 강화 / heal 회복·보호막 / summon 소환 / chain 연쇄 번개 / beam 직선 광선 / orbit 회전체 / repeat 반복
 // 피해 수치 d 는 공격력 배수
 
-const RARITY = { 1: { name: "일반", col: "#b3a894" }, 2: { name: "희귀", col: "#86a89a" }, 3: { name: "영웅", col: "#a86a80" }, 4: { name: "전설", col: "#e6b560" }, 5: { name: "보스 전용", col: "#d9573b" } }; // 12-01 서양 RPG 색(하늘·보라) → 오방색 안료 톤(한지회·쪽빛·자주·금·주홍)
+/* 12-06 세 AI 슬롭 검수 "서양식 등급(일반·희귀·영웅·전설) = 양산형" → GPT 안(하·중·상급) + Claude 조정(4단계 특급, Gemini 허기·탁기 안은 뜻이 나빠 거름) */
+const RARITY = { 1: { name: "하급", col: "#b3a894" }, 2: { name: "중급", col: "#86a89a" }, 3: { name: "상급", col: "#6a84a0" }, 4: { name: "특급", col: "#e6b560" }, 5: { name: "우두머리 전용", col: "#d9573b" } }; // 12-01 서양 RPG 색(하늘·보라) → 오방색 안료 톤(한지회·쪽빛·자주·금·주홍)
 
 // 해금 방식: start 기본 / mission 미션 / special 특수 미션 / floor 층 도달 / gacha 가챠
 const CHARS = [
@@ -15,7 +18,7 @@ const CHARS = [
       { name: "철벽 자세", ic: "🛡️", cd: 14, desc: "4초 동안 받는 피해 -50%, 최대 체력 20% 보호막", fx: [{ t: "buff", dur: 4, dr: 0.5, col: "#ffd27a" }, { t: "heal", shield: 0.2 }] },
       { name: "검기 폭풍", ic: "🌪️", cd: 40, ult: true, desc: "2.4초 동안 주변을 8번 베어 각 130% 피해", fx: [{ t: "repeat", n: 8, gap: 0.3, fx: { t: "nova", r: 220, d: 1.3, col: "#ffb547", follow: true } }] },
     ] },
-  { id: "archer", name: "설아", job: "궁수", unlock: { type: "mission", reqs: [{ stat: "kills", n: 300, text: "요괴 300마리" }], text: "요괴 300마리 처치 (누적)" }, col: "#6db6ff", hp: 185, atk: 22, spd: 265, range: "원거리",
+  { id: "archer", name: "설아", job: "궁수", unlock: { type: "mission", reqs: [{ stat: "kills", n: 300, text: "요괴 300마리" }], text: "요괴 300마리 처치 (누적)" }, col: "#86a6bd", hp: 185, atk: 22, spd: 265, range: "원거리",
     basic: { name: "각궁 사격", cd: 0.42, fx: [{ t: "proj", d: 1, spd: 900, life: 0.75, r: 8, col: "#cfe8ff", shape: "arrow" }] },
     sk: [
       { name: "세 갈래 화살", ic: "🏹", cd: 5, desc: "화살 5발을 부채꼴로 쏴 각 110% 피해", fx: [{ t: "proj", n: 5, spread: 0.5, d: 1.1, spd: 950, life: 0.7, r: 8, col: "#cfe8ff", shape: "arrow", pierce: 1 }] },
@@ -23,7 +26,7 @@ const CHARS = [
       { name: "화살비", ic: "🌧️", cd: 11, desc: "커서 위치에 3초 동안 화살비 (초당 120% 피해, 느려짐)", fx: [{ t: "zone", r: 150, dur: 3, dps: 1.2, slow: 0.4, col: "#9fd1ff", at: "cursor" }] },
       { name: "천궁 일시", ic: "☄️", cd: 38, ult: true, desc: "모든 적을 꿰뚫는 거대한 화살 (650% 피해)", fx: [{ t: "beam", len: 1400, w: 70, d: 6.5, col: "#bfe3ff", delay: 0.35 }] },
     ] },
-  { id: "spear", name: "도윤", job: "창병", unlock: { type: "mission", reqs: [{ stat: "bosses", n: 5, text: "보스 5마리" }], text: "보스 5마리 처치 (누적)" }, col: "#7aa2c8", hp: 250, atk: 21, spd: 245, range: "근접(긴)",
+  { id: "spear", name: "도윤", job: "창병", unlock: { type: "mission", reqs: [{ stat: "bosses", n: 5, text: "우두머리 5마리" }], text: "우두머리 5마리 처치 (누적)" }, col: "#7aa2c8", hp: 250, atk: 21, spd: 245, range: "근접(긴)",
     basic: { name: "창 찌르기", cd: 0.55, fx: [{ t: "arc", d: 1.1, r: 160, ang: 0.6, col: "#d5e6ff" }] },
     sk: [
       { name: "돌격 찌르기", ic: "🔱", cd: 6, desc: "길게 돌진하며 180% 피해", fx: [{ t: "dash", dist: 320, d: 1.8, col: "#d5e6ff" }] },
@@ -34,7 +37,7 @@ const CHARS = [
   { id: "monk", name: "무진", job: "권법가", unlock: { type: "mission", reqs: [{ stat: "rooms", n: 80, text: "방 80개" }], text: "방 80개 정리 (누적)" }, col: "#ff9a4d", hp: 240, atk: 19, spd: 275, range: "근접",
     basic: { name: "연타", cd: 0.3, fx: [{ t: "arc", d: 0.8, r: 85, ang: 1.4, col: "#ffd08a" }] },
     sk: [
-      { name: "비룡각", ic: "🦶", cd: 6, desc: "날아차기로 돌진 후 착지 폭발 150%+150%", fx: [{ t: "dash", dist: 240, d: 1.5, col: "#ffd08a" }, { t: "nova", r: 130, d: 1.5, col: "#ffd08a" }] },
+      { name: "비룡각", ic: "🦶", cd: 6, desc: "날아차기로 돌진 후 착지 폭발 150%+150%", fx: [{ t: "dash", dist: 240, d: 1.5, col: "#ffd08a" }, { t: "nova", r: 130, d: 1.5, col: "#ffd08a", delay: 0.2 }] },
       { name: "기공파", ic: "🔆", cd: 7, desc: "큰 기공 덩어리 220% 피해 + 밀쳐냄", fx: [{ t: "proj", d: 2.2, spd: 700, life: 0.9, r: 30, col: "#ffcf5a", pierce: 99, knock: 160 }] },
       { name: "금강불괴", ic: "🧘", cd: 15, desc: "5초 동안 받는 피해 -60%, 체력 12% 회복", fx: [{ t: "buff", dur: 5, dr: 0.6, col: "#ffcf5a" }, { t: "heal", pct: 0.12 }] },
       { name: "백렬권", ic: "👊", cd: 36, ult: true, desc: "1.6초 동안 앞쪽을 16번 때려 각 90% 피해", fx: [{ t: "repeat", n: 16, gap: 0.1, fx: { t: "arc", d: 0.9, r: 130, ang: 1.2, col: "#ffcf5a", aim: true } }] },
@@ -47,20 +50,20 @@ const CHARS = [
       { name: "화약 단지", ic: "💣", cd: 10, desc: "커서에 단지를 던져 1초 뒤 큰 폭발 320% + 기절", fx: [{ t: "strike", n: 1, r: 150, d: 3.2, delay: 1, stun: 1, col: "#ff7a3d" }] },
       { name: "홍이포 포격", ic: "🎆", cd: 40, ult: true, desc: "커서 주변에 포탄 8발, 각 280% 피해", fx: [{ t: "strike", n: 8, scatter: 230, r: 120, d: 2.8, delay: 0.8, stagger: 0.18, col: "#ff6a3d" }] },
     ] },
-  { id: "priest", name: "연화", job: "무녀", unlock: { type: "special", reqs: [{ stat: "bossHighHp", n: 3, text: "체력 60% 이상으로 보스 3번" }, { stat: "rooms", n: 60, text: "방 60개" }], text: "체력 60% 이상 남기고 보스 3번 + 방 60개" }, col: "#ff8fc8", hp: 200, atk: 18, spd: 260, range: "원거리",
-    basic: { name: "방울 파동", cd: 0.5, fx: [{ t: "proj", d: 1.15, spd: 700, life: 0.8, r: 12, col: "#ffd6ef", pierce: 2 }] }, // 11-15 혼자서도 싸울 수 있게
+  { id: "priest", name: "연화", job: "무녀", unlock: { type: "special", reqs: [{ stat: "bossHighHp", n: 3, text: "체력 60% 이상으로 우두머리 3번" }, { stat: "rooms", n: 60, text: "방 60개" }], text: "체력 60% 이상 남기고 우두머리 3번 + 방 60개" }, col: "#d98a7a", hp: 200, atk: 18, spd: 260, range: "원거리",
+    basic: { name: "방울 파동", cd: 0.5, fx: [{ t: "proj", d: 1.15, spd: 700, life: 0.8, r: 12, col: "#f3dca6", pierce: 2 }] }, // 11-15 혼자서도 싸울 수 있게
     sk: [
-      { name: "방울 울림", ic: "🔔", cd: 7, desc: "주변 적 1.2초 기절 + 180% 피해", fx: [{ t: "nova", r: 220, d: 1.8, stun: 1.2, col: "#ffd6ef" }] },
+      { name: "방울 울림", ic: "🔔", cd: 7, desc: "주변 적 1.2초 기절 + 180% 피해", fx: [{ t: "nova", r: 220, d: 1.8, stun: 1.2, col: "#f3dca6" }] },
       { name: "치유의 춤", ic: "💗", cd: 12, desc: "체력 25% 회복", fx: [{ t: "heal", pct: 0.25 }] },
-      { name: "오방기 결계", ic: "🎏", cd: 13, desc: "자기 자리에 5초 결계 (적 느려짐·초당 140% 피해, 안에서 받는 피해 -30%)", fx: [{ t: "zone", r: 200, dur: 5, dps: 1.4, slow: 0.45, guard: 0.3, col: "#ff9ad5", at: "self" }] },
-      { name: "신내림", ic: "✨", cd: 45, ult: true, desc: "8초 동안 공격력 +60%·공격 속도 +40%, 체력 30% 회복", fx: [{ t: "buff", dur: 8, atk: 0.6, as: 0.4, col: "#ffb3e0" }, { t: "heal", pct: 0.3 }] },
+      { name: "오방기 결계", ic: "🎏", cd: 13, desc: "자기 자리에 5초 결계 (적 느려짐·초당 140% 피해, 안에서 받는 피해 -30%)", fx: [{ t: "zone", r: 200, dur: 5, dps: 1.4, slow: 0.45, guard: 0.3, col: "#e0a08e", at: "self" }] },
+      { name: "신내림", ic: "✨", cd: 45, ult: true, desc: "8초 동안 공격력 +60%·공격 속도 +40%, 체력 30% 회복", fx: [{ t: "buff", dur: 8, atk: 0.6, as: 0.4, col: "#e8b450" }, { t: "heal", pct: 0.3 }] },
     ] },
-  { id: "necro", name: "흑운", job: "강령술사", unlock: { type: "special", reqs: [{ stat: "bossLowHp", n: 2, text: "체력 15% 이하로 보스 2번" }, { stat: "deaths", n: 5, text: "5번 쓰러지기" }], text: "체력 15% 이하로 보스 2번 + 5번 쓰러지기" }, col: "#9b7bff", hp: 190, atk: 20, spd: 250, range: "원거리",
-    basic: { name: "원혼 구슬", cd: 0.55, fx: [{ t: "proj", d: 1, spd: 650, life: 1, r: 11, col: "#a98bff", home: 2.5 }] },
+  { id: "necro", name: "흑운", job: "강령술사", unlock: { type: "special", reqs: [{ stat: "bossLowHp", n: 2, text: "체력 15% 이하로 우두머리 2번" }, { stat: "deaths", n: 5, text: "5번 쓰러지기" }], text: "체력 15% 이하로 우두머리 2번 + 5번 쓰러지기" }, col: "#7d8aa6", hp: 190, atk: 20, spd: 250, range: "원거리",
+    basic: { name: "원혼 구슬", cd: 0.55, fx: [{ t: "proj", d: 1, spd: 650, life: 1, r: 11, col: "#8a98b2", home: 2.5 }] },
     sk: [
       { name: "원혼 소환", ic: "👻", cd: 9, desc: "원혼 2마리를 10초 동안 부름", fx: [{ t: "summon", kind: "ghost", n: 2, dur: 10 }] },
-      { name: "생명 흡수", ic: "🩸", cd: 8, desc: "직선 광선 200% 피해, 맞힌 적마다 체력 3% 회복", fx: [{ t: "beam", len: 600, w: 40, d: 2.0, col: "#b06bff", drain: 0.03 }] },
-      { name: "공포", ic: "😱", cd: 12, desc: "주변 적 2초 동안 크게 느려짐 + 밀쳐냄", fx: [{ t: "nova", r: 230, d: 0.6, slow: 0.7, slowDur: 2, knock: 180, col: "#8a5bff" }] },
+      { name: "생명 흡수", ic: "🩸", cd: 8, desc: "직선 광선 200% 피해, 맞힌 적마다 체력 3% 회복", fx: [{ t: "beam", len: 600, w: 40, d: 2.0, col: "#8a98b2", drain: 0.03 }] },
+      { name: "공포", ic: "😱", cd: 12, desc: "주변 적 2초 동안 크게 느려짐 + 밀쳐냄", fx: [{ t: "nova", r: 230, d: 0.6, slow: 0.7, slowDur: 2, knock: 180, col: "#4f5f80" }] },
       { name: "망자의 군단", ic: "💀", cd: 46, ult: true, desc: "해골 병사 6명을 12초 동안 부름", fx: [{ t: "summon", kind: "skeleton", n: 6, dur: 12 }] },
     ] },
   { id: "assassin", name: "야명", job: "자객", unlock: { type: "special", reqs: [{ stat: "fastClear", n: 5, text: "10초 안에 방 정리 5번" }, { stat: "elites", n: 20, text: "정예 20마리" }], text: "10초 안에 방 정리 5번 + 정예 20마리" }, col: "#ff4d6a", hp: 180, atk: 24, spd: 290, range: "근접",
@@ -71,15 +74,15 @@ const CHARS = [
       { name: "은신", ic: "🕶️", cd: 14, desc: "3초 동안 적이 놓침, 이동 +40%, 다음 공격 치명타", fx: [{ t: "buff", dur: 3, stealth: true, spd: 0.4, crit: 1, col: "#ff8fa3" }] },
       { name: "그림자 난도", ic: "🗡️", cd: 38, ult: true, desc: "가까운 적 8명에게 차례로 날아가 각 260% 피해", fx: [{ t: "flurry", n: 8, d: 2.6, gap: 0.12 }] },
     ] },
-  { id: "dosa", name: "청운", job: "도사", unlock: { type: "floor", n: 2, reqs: [{ stat: "curses", n: 3, text: "저주 관문 3번" }], text: "스토리 2장 도달 + 저주 관문 3번" }, col: "#5fd4c4", hp: 185, atk: 23, spd: 255, range: "원거리",
+  { id: "dosa", name: "청운", job: "도사", unlock: { type: "floor", n: 2, reqs: [{ stat: "curses", n: 3, text: "저주 관문 3번" }], text: "스토리 2장 도달 + 저주 관문 3번" }, col: "#7fae9c", hp: 185, atk: 23, spd: 255, range: "원거리",
     basic: { name: "부적 던지기", cd: 0.5, fx: [{ t: "proj", d: 1, spd: 760, life: 0.9, r: 10, col: "#ffe08a", shape: "talisman", home: 3 }] },
     sk: [
       { name: "화염 부적", ic: "🔥", cd: 6, desc: "부딪히면 폭발 200% 피해 + 불태움", fx: [{ t: "proj", d: 2.0, spd: 750, life: 1, r: 14, col: "#ff8a3d", shape: "talisman", explode: 120, burn: 3 }] },
       { name: "축지법", ic: "🌫️", cd: 7, desc: "커서로 순간이동", fx: [{ t: "blink", dist: 380 }] },
       { name: "뇌우 부적", ic: "⚡", cd: 9, desc: "번개가 적 6명에게 튀며 각 170% 피해", fx: [{ t: "chain", n: 6, d: 1.7, range: 420, col: "#9fe8ff" }] },
-      { name: "오행진", ic: "☯️", cd: 42, ult: true, desc: "커서에 6초 동안 큰 진 (초당 220% 피해, 크게 느려짐)", fx: [{ t: "zone", r: 260, dur: 6, dps: 2.2, slow: 0.6, col: "#5fd4c4", at: "cursor", rune: true }] },
+      { name: "오행진", ic: "☯️", cd: 42, ult: true, desc: "커서에 6초 동안 큰 진 (초당 220% 피해, 크게 느려짐)", fx: [{ t: "zone", r: 260, dur: 6, dps: 2.2, slow: 0.6, col: "#7fae9c", at: "cursor", rune: true }] },
     ] },
-  { id: "yinyang", name: "백야", job: "음양사", unlock: { type: "floor", n: 3, reqs: [{ stat: "skillsUsed", n: 800, text: "스킬 800번" }], text: "스토리 3장 도달 + 스킬 800번 사용" }, col: "#e8e3f5", hp: 195, atk: 18, spd: 255, range: "원거리",
+  { id: "yinyang", name: "백야", job: "음양사", unlock: { type: "floor", n: 3, reqs: [{ stat: "skillsUsed", n: 800, text: "기술 800번" }], text: "스토리 3장 도달 + 기술 800번 사용" }, col: "#e8e3f5", hp: 195, atk: 18, spd: 255, range: "원거리",
     basic: { name: "음양 구슬", cd: 0.48, fx: [{ t: "proj", d: 1, spd: 720, life: 0.9, r: 11, col: "#f5f2ff", alt: "#2a2440" }] },
     sk: [
       { name: "태극 구슬", ic: "⚪", cd: 9, desc: "8초 동안 흑백 구슬 4개가 주위를 돌며 피해 (각 90%)", fx: [{ t: "orbit", n: 4, dur: 8, r: 110, d: 0.9, col: "#f5f2ff", alt: "#2a2440" }] },
@@ -123,25 +126,25 @@ const CHARS = [
     basic: { name: "여우불", cd: 0.45, fx: [{ t: "proj", n: 2, spread: 0.18, d: 0.65, spd: 720, life: 0.9, r: 10, col: "#7fd8ff", home: 3.5 }] },
     sk: [
       { name: "여우불 부채", ic: "🔥", cd: 5, desc: "푸른 불 7개, 각 90% 피해 (따라감)", fx: [{ t: "proj", n: 7, spread: 1.2, d: 0.9, spd: 650, life: 1.1, r: 11, col: "#7fd8ff", home: 3 }] },
-      { name: "매혹", ic: "💋", cd: 10, desc: "맞은 적 2.2초 홀림(멈춤) + 150% 피해", fx: [{ t: "proj", d: 1.5, spd: 800, life: 0.9, r: 20, col: "#ff8fc8", shape: "heart", stun: 2.2, pierce: 3 }] },
+      { name: "매혹", ic: "💋", cd: 10, desc: "맞은 적 2.2초 홀림(멈춤) + 150% 피해", fx: [{ t: "proj", d: 1.5, spd: 800, life: 0.9, r: 20, col: "#d98a7a", shape: "heart", stun: 2.2, pierce: 3 }] },
       { name: "꼬리 감추기", ic: "🦊", cd: 8, desc: "커서로 순간이동, 1초 무적, 자리에 여우불 폭발 120%", fx: [{ t: "nova", r: 120, d: 1.2, col: "#7fd8ff" }, { t: "blink", dist: 300 }, { t: "buff", dur: 1, inv: true, col: "#ff8a3d" }] },
       { name: "구미 여우불", ic: "🌟", cd: 40, ult: true, desc: "10초 동안 여우불 9개가 돌다가 가까운 적을 쫓아감", fx: [{ t: "orbit", n: 9, dur: 10, r: 120, d: 1.2, col: "#7fd8ff", seek: true }] },
     ] },
-  { id: "reaper", name: "명부", job: "저승차사", unlock: { type: "gacha" }, col: "#b06bff", hp: 240, atk: 28, spd: 260, range: "근접(긴)", rare: 4,
-    basic: { name: "저승 사슬", cd: 0.55, fx: [{ t: "arc", d: 1.05, r: 150, ang: 1.0, col: "#d2a8ff" }] },
+  { id: "reaper", name: "명부", job: "저승차사", unlock: { type: "gacha" }, col: "#8a98b2", hp: 240, atk: 28, spd: 260, range: "근접(긴)", rare: 4,
+    basic: { name: "저승 사슬", cd: 0.55, fx: [{ t: "arc", d: 1.05, r: 150, ang: 1.0, col: "#b8c4d6" }] },
     sk: [
-      { name: "사슬 당기기", ic: "⛓️", cd: 6, desc: "사슬을 던져 맞은 적을 끌어오고 160% 피해", fx: [{ t: "proj", d: 1.6, spd: 1000, life: 0.6, r: 16, col: "#d2a8ff", shape: "chain", pull: true, pierce: 3 }] },
-      { name: "명부 기록", ic: "📕", cd: 10, desc: "커서에 표식, 4초 동안 초당 160% 피해", fx: [{ t: "zone", r: 140, dur: 4, dps: 1.6, slow: 0.3, col: "#9b5bff", at: "cursor" }] },
-      { name: "혼 거두기", ic: "💜", cd: 12, desc: "주변 170% 피해, 맞힌 적마다 체력 4% 회복", fx: [{ t: "nova", r: 190, d: 1.7, drain: 0.04, col: "#b06bff" }] },
-      { name: "저승문", ic: "🚪", cd: 46, ult: true, desc: "커서에 5초 동안 저승문 (초당 300%, 체력 15% 이하 적 25% 확률 즉사)", fx: [{ t: "zone", r: 240, dur: 5, dps: 3.0, slow: 0.5, execute: 0.15, col: "#7b3bff", at: "cursor", rune: true }] },
+      { name: "사슬 당기기", ic: "⛓️", cd: 6, desc: "사슬을 던져 맞은 적을 끌어오고 160% 피해", fx: [{ t: "proj", d: 1.6, spd: 1000, life: 0.6, r: 16, col: "#b8c4d6", shape: "chain", pull: true, pierce: 3 }] },
+      { name: "명부 기록", ic: "📕", cd: 10, desc: "커서에 표식, 4초 동안 초당 160% 피해", fx: [{ t: "zone", r: 140, dur: 4, dps: 1.6, slow: 0.3, col: "#7d8aa6", at: "cursor" }] },
+      { name: "혼 거두기", ic: "💜", cd: 12, desc: "주변 170% 피해, 맞힌 적마다 체력 4% 회복", fx: [{ t: "nova", r: 190, d: 1.7, drain: 0.04, col: "#8a98b2" }] },
+      { name: "저승문", ic: "🚪", cd: 46, ult: true, desc: "커서에 5초 동안 저승문 (초당 300%, 체력 15% 이하 적 25% 확률 즉사)", fx: [{ t: "zone", r: 240, dur: 5, dps: 3.0, slow: 0.5, execute: 0.15, col: "#4f5f80", at: "cursor", rune: true }] },
     ] },
   // --- 가챠 A급 ---
-  { id: "haerang", name: "해랑", job: "수군장", unlock: { type: "gacha" }, col: "#5fc8ff", hp: 245, atk: 23, spd: 260, range: "근접",
+  { id: "haerang", name: "해랑", job: "수군장", unlock: { type: "gacha" }, col: "#6f9db4", hp: 245, atk: 23, spd: 260, range: "근접",
     basic: { name: "물결 베기", cd: 0.5, fx: [{ t: "arc", d: 1, r: 135, ang: 1.8, col: "#9fe0ff" }] },
     sk: [
       { name: "물살 가르기", ic: "🌊", cd: 6, desc: "물살처럼 돌진하며 170% 피해", fx: [{ t: "dash", dist: 270, d: 1.7, col: "#9fe0ff" }] },
-      { name: "거북 방패", ic: "🛡️", cd: 13, desc: "4초 동안 받는 피해 -50% + 보호막 25%", fx: [{ t: "buff", dur: 4, dr: 0.5, col: "#5fc8ff" }, { t: "heal", shield: 0.25 }] },
-      { name: "소용돌이", ic: "🌀", cd: 11, desc: "4초 동안 내 주변 소용돌이 (초당 130%, 느려짐)", fx: [{ t: "zone", r: 200, dur: 4, dps: 1.3, slow: 0.4, col: "#5fc8ff", at: "self", follow: true }] },
+      { name: "거북 방패", ic: "🛡️", cd: 13, desc: "4초 동안 받는 피해 -50% + 보호막 25%", fx: [{ t: "buff", dur: 4, dr: 0.5, col: "#6f9db4" }, { t: "heal", shield: 0.25 }] },
+      { name: "소용돌이", ic: "🌀", cd: 11, desc: "4초 동안 내 주변 소용돌이 (초당 130%, 느려짐)", fx: [{ t: "zone", r: 200, dur: 4, dps: 1.3, slow: 0.4, col: "#6f9db4", at: "self", follow: true }] },
       { name: "거북선 포격", ic: "⛵", cd: 40, ult: true, desc: "적에게 포탄 10발, 각 280%", fx: [{ t: "strike", n: 10, scatter: 9999, r: 110, d: 2.8, delay: 0.6, stagger: 0.12, col: "#9fe0ff", targetEnemies: true }] },
     ] },
   { id: "danbi", name: "단비", job: "매사냥꾼", unlock: { type: "gacha" }, col: "#d9a46a", hp: 195, atk: 24, spd: 275, range: "원거리",
@@ -267,7 +270,7 @@ const CHARS = [
       { name: "백 번 쓰러져도", ic: "💪", cd: 18, desc: "체력 35% 회복 + 5초 받는 피해 -40%", fx: [{ t: "heal", pct: 0.35 }, { t: "buff", dur: 5, dr: 0.4, col: "#d8b870" }] },
       { name: "허수아비 군단", ic: "🎎", cd: 44, ult: true, desc: "허수아비 병사 5명 14초", fx: [{ t: "summon", kind: "scarecrow", n: 5, dur: 14 }] },
     ] },
-  { id: "bong", name: "봉냥이", job: "수인", unlock: { type: "special", reqs: [{ stat: "storyClear", n: 1, text: "스토리 전체 완료" }, { stat: "endlessBest", n: 30, text: "무한의 방 30번째 방" }, { stat: "raidClear", n: 1, text: "보스 레이드 완료" }], text: "스토리 전체 완료 + 무한의 방 30번째 방 + 보스 레이드 완료" }, col: "#ffb36b", hp: 235, atk: 21, spd: 275, range: "근접/원거리",
+  { id: "bong", name: "봉냥이", job: "수인", unlock: { type: "special", reqs: [{ stat: "storyClear", n: 1, text: "스토리 전체 완료" }, { stat: "endlessBest", n: 30, text: "무한의 방 30번째 방" }, { stat: "raidClear", n: 1, text: "우두머리 토벌전 완료" }], text: "스토리 전체 완료 + 무한의 방 30번째 방 + 우두머리 토벌전 완료" }, col: "#ffb36b", hp: 235, atk: 21, spd: 275, range: "근접/원거리",
     forms: {
       wolf: { formName: "늑대인간", art: "bong_wolf", hp: 265, atk: 25, spd: 265, range: "근접",
         basic: { name: "늑대 발톱", cd: 0.38, fx: [{ t: "arc", d: 1.0, r: 110, ang: 2.0, col: "#e3e7f0" }] } },
@@ -293,10 +296,10 @@ function charDef(id, form) {
 const charArt = (id, form) => (CHAR[id].forms ? (CHAR[id].forms[form] || Object.values(CHAR[id].forms)[0]).art : id);
 const UNLOCK_TYPE = { start: "기본", mission: "임무 해금", special: "특수 임무", floor: "장 도달", gacha: "뽑기" };
 
-// ===== 액티브 (Space) — 원정 중 랜덤으로 얻어 1개만 들기 =====
-// 사용자 요청 11-10: 기본 50 · 저급 25 · 중급 15 · 상급 7 · 특급 3 (총 100) + 보스 전용 6 (따로 특수 제작)
+// ===== 품속 물건 (Space) — 원정 중 랜덤으로 얻어 1개만 들기 =====
+// 사용자 요청 11-10: 기본 50 · 저급 25 · 중급 15 · 상급 7 · 특급 3 (총 100) + 우두머리 전용 6 (따로 특수 제작)
 // 속성 10 × 형태 10 조합으로 만들고, 등급이 오를수록 위력·범위·추가 효과가 커진다.
-const ACT_TIER = { 1: { name: "기본", col: "#b3a894" }, 2: { name: "저급", col: "#93b17f" }, 3: { name: "중급", col: "#86a89a" }, 4: { name: "상급", col: "#a86a80" }, 5: { name: "특급", col: "#e6b560" }, 6: { name: "보스 전용", col: "#d9573b" } };
+const ACT_TIER = { 1: { name: "기본", col: "#b3a894" }, 2: { name: "저급", col: "#93b17f" }, 3: { name: "중급", col: "#86a89a" }, 4: { name: "상급", col: "#6a84a0" }, 5: { name: "특급", col: "#e6b560" }, 6: { name: "우두머리 전용", col: "#d9573b" } };
 const ACT_EL = [
   { k: "fire", n: "화염", ic: "🔥", col: "#ff7a3d", o: { burn: 3 } },
   { k: "frost", n: "서리", ic: "❄️", col: "#9fe8ff", o: { slow: 0.5, slowDur: 2 } },
@@ -304,10 +307,10 @@ const ACT_EL = [
   { k: "poison", n: "독", ic: "☠️", col: "#8fdc5a", o: { burn: 4, slow: 0.25 } },
   { k: "wind", n: "바람", ic: "🌪️", col: "#cfeaff", o: { knock: 160 } },
   { k: "light", n: "빛", ic: "✨", col: "#ffe9a0", o: { heal: 0.06 } },
-  { k: "dark", n: "어둠", ic: "🌑", col: "#9b6bff", o: { drain: 0.02 } },
+  { k: "dark", n: "어둠", ic: "🌑", col: "#7d8aa6", o: { drain: 0.02 } },
   { k: "earth", n: "대지", ic: "🪨", col: "#d9b27a", o: { stun: 1 } },
   { k: "water", n: "물", ic: "💧", col: "#5fc8ff", o: { slow: 0.4, knock: 80 } },
-  { k: "soul", n: "혼", ic: "👻", col: "#c9a0ff", o: { mark: 0.2 } },
+  { k: "soul", n: "혼", ic: "👻", col: "#b8c4d6", o: { mark: 0.2 } },
 ];
 const ACT_FORM = [
   { k: "bolt", n: "탄", cd: 7, make: (e, p) => [{ t: "proj", n: 1 + Math.floor(p / 1.6), spread: 0.35, d: 2.2 * p, spd: 950, life: 0.9, r: 14, col: e.col, pierce: p > 1.7 ? 99 : 1, home: 2, ...e.o }], desc: (p) => `${1 + Math.floor(p / 1.6)}발 탄 각 ${Math.round(220 * p)}%` },
@@ -340,13 +343,13 @@ const ACTIVES = {};
   });
   function elDesc(e) { return e.k === "fire" ? " · 불태움" : e.k === "frost" ? " · 느려짐" : e.k === "thunder" ? " · 짧은 기절" : e.k === "poison" ? " · 중독" : e.k === "wind" ? " · 밀쳐냄" : e.k === "dark" ? " · 흡혈" : e.k === "earth" ? " · 기절" : e.k === "water" ? " · 느려짐·밀쳐냄" : e.k === "soul" ? " · 받는 피해 +20% 표식" : ""; }
 })();
-// --- 보스 전용 6 (특수 제작: 보스 패턴을 본뜬 여러 단계 기술, 전용 아이콘·받침대) ---
+// --- 우두머리 전용 6 (특수 제작: 우두머리 패턴을 본뜬 여러 단계 기술, 전용 아이콘·받침대) ---
 Object.assign(ACTIVES, {
-  bx_shadow: { name: "그림자 우두머리의 가면", ic: "🎭", img: "ic_bx_shadow", rar: 6, boss: "b_boss", cd: 24, desc: "순간이동하며 그림자 고리 2번 (각 300%) → 그림자 분신 3명 12초 → 4초 무적", fx: [{ t: "blink", dist: 360 }, { t: "repeat", n: 2, gap: 0.35, fx: { t: "nova", r: 230, d: 3, col: "#8a6bff", follow: true } }, { t: "summon", kind: "shade", n: 3, dur: 12 }, { t: "buff", dur: 4, inv: true, col: "#8a6bff" }] },
+  bx_shadow: { name: "그림자 우두머리의 가면", ic: "🎭", img: "ic_bx_shadow", rar: 6, boss: "b_boss", cd: 24, desc: "순간이동하며 그림자 고리 2번 (각 300%) → 그림자 분신 3명 12초 → 4초 무적", fx: [{ t: "blink", dist: 360 }, { t: "repeat", n: 2, gap: 0.35, fx: { t: "nova", r: 230, d: 3, col: "#7d8aa6", follow: true } }, { t: "summon", kind: "shade", n: 3, dur: 12 }, { t: "buff", dur: 4, inv: true, col: "#7d8aa6" }] },
   bx_flame: { name: "불꽃 귀신의 사슬", ic: "⛓️", img: "ic_bx_flame", rar: 6, boss: "b_boss2", cd: 22, desc: "불꽃 돌진 3연속 (각 260%) → 8초 동안 몸에 불길 (초당 300%) + 공격력 +40%", fx: [{ t: "repeat", n: 3, gap: 0.3, fx: { t: "dash", dist: 260, d: 2.6, inv: 0.25, col: "#ff6a3d" } }, { t: "zone", r: 190, dur: 8, dps: 3, col: "#ff6a3d", at: "self", follow: true, delay: 0.9 }, { t: "buff", dur: 8, atk: 0.4, col: "#ff6a3d" }] },
   bx_frost: { name: "서리 장군의 창", ic: "🧊", img: "ic_bx_frost", rar: 6, boss: "b_boss3", cd: 20, desc: "십자 얼음창 4방향 (각 450%) → 방 넓게 3초 얼림", fx: [{ t: "proj", n: 4, spread: 6.28, d: 4.5, spd: 1100, life: 1.2, r: 18, col: "#bff3ff", shape: "spear", pierce: 99, slow: 0.6 }, { t: "nova", r: 440, d: 1.5, stun: 3, col: "#9fe8ff", delay: 0.4 }] },
   bx_toad: { name: "두꺼비 왕의 독주머니", ic: "🐸", img: "ic_bx_toad", rar: 6, boss: "b_boss4", cd: 20, desc: "커서로 뛰어올라 착지 400% → 독 늪 8초 (초당 350%, 크게 느려짐) + 흡혈 10%", fx: [{ t: "blink", dist: 420, leap: true }, { t: "nova", r: 220, d: 4, stun: 0.8, col: "#8fdc5a" }, { t: "zone", r: 260, dur: 8, dps: 3.5, slow: 0.6, col: "#8fdc5a", at: "self" }, { t: "buff", dur: 8, ls: 0.1, col: "#8fdc5a" }] },
-  bx_reaper: { name: "염라의 낫", ic: "💀", img: "ic_bx_reaper", rar: 6, boss: "b_boss5", cd: 26, desc: "혼령 탄 소용돌이 (12발 각 200%) → 커서에 저승문 6초 (초당 400%, 체력 25% 이하 25% 확률 즉사)", fx: [{ t: "proj", n: 12, spread: 6.28, d: 2, spd: 650, life: 1.3, r: 13, col: "#c38bff", home: 3 }, { t: "zone", r: 280, dur: 6, dps: 4, slow: 0.5, execute: 0.25, col: "#7b3bff", at: "cursor", rune: true }] },
+  bx_reaper: { name: "염라의 낫", ic: "💀", img: "ic_bx_reaper", rar: 6, boss: "b_boss5", cd: 26, desc: "혼령 탄 소용돌이 (12발 각 200%) → 커서에 저승문 6초 (초당 400%, 체력 25% 이하 25% 확률 즉사)", fx: [{ t: "proj", n: 12, spread: 6.28, d: 2, spd: 650, life: 1.3, r: 13, col: "#b8c4d6", home: 3 }, { t: "zone", r: 280, dur: 6, dps: 4, slow: 0.5, execute: 0.25, col: "#4f5f80", at: "cursor", rune: true }] },
   bx_golem: { name: "수문장의 지진 돌", ic: "🗿", img: "ic_bx_golem", rar: 6, boss: "b_boss6", cd: 22, desc: "받는 피해 -50% 5초 + 퍼지는 지진 고리 3번 (각 400%, 기절) + 돌기둥 낙하 8번", fx: [{ t: "buff", dur: 5, dr: 0.5, col: "#d9b27a" }, { t: "repeat", n: 3, gap: 0.5, fx: { t: "nova", r: 330, d: 4, stun: 1, col: "#d9b27a", follow: true } }, { t: "strike", n: 8, scatter: 9999, r: 90, d: 3, delay: 0.6, stagger: 0.12, col: "#d9b27a", targetEnemies: true }] },
 });
 // 특급 3종은 효과를 한 번 더 손봄
@@ -364,7 +367,7 @@ const BOONS = {
   spd: { name: "바람 신발", ic: "👟", rar: 1, desc: "이동 속도 +10%", m: { spd: 0.1 } },
   as: { name: "가벼운 손", ic: "🤲", rar: 1, desc: "기본 공격 속도 +15%", m: { as: 0.15 } },
   crit: { name: "매의 눈", ic: "👁️", rar: 1, desc: "치명타 확률 +8%", m: { crit: 0.08 } },
-  cdr: { name: "부적 다발", ic: "📿", rar: 1, desc: "스킬 대기 -8%", m: { cdr: 0.08 } },
+  cdr: { name: "부적 다발", ic: "📿", rar: 1, desc: "기술 대기 -8%", m: { cdr: 0.08 } },
   dr: { name: "돌 피부", ic: "🪨", rar: 1, desc: "받는 피해 -7%", m: { dr: 0.07 } },
   regen: { name: "약초 주머니", ic: "🌿", rar: 1, desc: "초당 체력 0.4% 회복", m: { regen: 0.004 } },
   gold: { name: "복주머니", ic: "👛", rar: 1, desc: "엽전 획득 +30%", m: { gold: 0.3 } },
@@ -376,27 +379,48 @@ const BOONS = {
   burn: { name: "화염 깃든 무기", ic: "🔥", rar: 2, desc: "기본 공격에 불태움 (3초 동안 60%)", m: { burn: 1 } },
   chill: { name: "서리 깃든 무기", ic: "❄️", rar: 2, desc: "기본 공격이 적을 1초 느리게", m: { chill: 1 } },
   shieldRoom: { name: "방패 주문", ic: "🛡️", rar: 2, desc: "방에 들어갈 때마다 체력 15% 보호막", m: { shieldRoom: 0.15 } },
-  ultcd: { name: "깨달음", ic: "🧠", rar: 2, desc: "궁극기 대기 -20%", m: { ultcd: 0.2 } },
+  ultcd: { name: "깨달음", ic: "🧠", rar: 2, desc: "비기 대기 -20%", m: { ultcd: 0.2 } },
   arc: { name: "연쇄 번개", ic: "⚡", rar: 3, desc: "치명타 때 번개가 3명에게 튐 (80%)", m: { critArc: 1 } },
   explode: { name: "시체 폭발", ic: "💥", rar: 3, desc: "적이 죽을 때 주변 100% 폭발", m: { corpse: 1 } },
   glass: { name: "유리 대포", ic: "🔮", rar: 3, desc: "공격력 +40%, 받는 피해 +15%", m: { atk: 0.4, dr: -0.15 } },
-  execute: { name: "사신의 낫", ic: "⚰️", rar: 3, desc: "체력 12% 이하 적을 맞힐 때마다 25% 확률로 즉시 처치 (보스 제외)", m: { execute: 0.12 } },
-  echo: { name: "메아리", ic: "🔊", rar: 3, desc: "스킬 사용 시 25% 확률로 대기 초기화", m: { echo: 0.25 } },
+  execute: { name: "사신의 낫", ic: "⚰️", rar: 3, desc: "체력 12% 이하 적을 맞힐 때마다 25% 확률로 즉시 처치 (우두머리 제외)", m: { execute: 0.12 } },
+  echo: { name: "메아리", ic: "🔊", rar: 3, desc: "기술 사용 시 25% 확률로 대기 초기화", m: { echo: 0.25 } },
   // 조합 패시브 (11-16, Hades 듀오 은총처럼): req 의 패시브를 모두 가졌을 때만 나옴
   duo_blade: { name: "검귀의 눈", ic: "⚔️", rar: 3, duo: 1, req: ["crit", "critdmg"], desc: "[조합] 매의 눈+급소 찌르기 → 치명타 +10%, 치명타 피해 +40%", m: { crit: 0.1, critdmg: 0.4 } },
   duo_thorn: { name: "가시 철벽", ic: "🛡️", rar: 3, duo: 1, req: ["thorns", "dr"], desc: "[조합] 가시 갑옷+돌 피부 → 받는 피해 -10%, 반사 +100%", m: { dr: 0.1, thorns: 1.0 } },
   duo_blood: { name: "피바람", ic: "🌪️", rar: 3, duo: 1, req: ["ls", "as"], desc: "[조합] 피의 맹세+가벼운 손 → 흡혈 +3%, 공격 속도 +20%", m: { ls: 0.03, as: 0.2 } },
   duo_flame: { name: "불꽃 회오리", ic: "🔥", rar: 3, duo: 1, req: ["burn", "wide"], desc: "[조합] 화염 무기+넓은 베기 → 공격력 +15%, 범위 +15%", m: { atk: 0.15, area: 0.15 } },
-  duo_sage: { name: "도사의 경지", ic: "☯️", rar: 3, duo: 1, req: ["cdr", "echo"], desc: "[조합] 부적 다발+메아리 → 스킬 대기 -10%, 메아리 +10%", m: { cdr: 0.1, echo: 0.1 } },
+  duo_sage: { name: "도사의 경지", ic: "☯️", rar: 3, duo: 1, req: ["cdr", "echo"], desc: "[조합] 부적 다발+메아리 → 기술 대기 -10%, 메아리 +10%", m: { cdr: 0.1, echo: 0.1 } },
   // 12-02 각성 강화 (Gemini 8~10차 제안, Vampire Survivors '진화' 재해석): 같은 강화를 Lv.3 까지 모으면 레벨업 때 각성판이 꼭 나옴. 하나씩만
   evo_atk: { name: "청룡언월 각성", ic: "🐉", rar: 4, evo: "atk", desc: "[각성] 공격력 +25%, 치명타 피해 +25%", m: { atk: 0.25, critdmg: 0.25 } },
   evo_hp: { name: "해태 가죽 각성", ic: "🦁", rar: 4, evo: "hp", desc: "[각성] 최대 체력 +25%, 받는 피해 -8%", m: { hp: 0.25, dr: 0.08 } },
   evo_crit: { name: "삼족오의 눈 각성", ic: "🐦", rar: 4, evo: "crit", desc: "[각성] 치명타 확률 +10%, 치명타 피해 +30%", m: { crit: 0.1, critdmg: 0.3 } },
-  evo_cdr: { name: "도사의 부적함 각성", ic: "📜", rar: 4, evo: "cdr", desc: "[각성] 스킬 대기 -12%, 메아리 +15%", m: { cdr: 0.12, echo: 0.15 } },
+  evo_cdr: { name: "도사의 부적함 각성", ic: "📜", rar: 4, evo: "cdr", desc: "[각성] 기술 대기 -12%, 메아리 +15%", m: { cdr: 0.12, echo: 0.15 } },
   evo_as: { name: "비호의 발톱 각성", ic: "🐯", rar: 4, evo: "as", desc: "[각성] 공격 속도 +30%, 이동 속도 +8%", m: { as: 0.3, spd: 0.08 } },
   evo_regen: { name: "천년 산삼 각성", ic: "🌱", rar: 4, evo: "regen", desc: "[각성] 초당 체력 0.8% 회복, 최대 체력 +10%", m: { regen: 0.008, hp: 0.1 } },
   phoenixPerk: { name: "불사조 깃털", ic: "🪶", rar: 4, desc: "한 번 쓰러져도 체력 40%로 일어남", m: { revive: 1 } },
 };
+// 12-04 Gemini 토론: 숫자만 올리는 강화가 많아 고르는 재미가 약함 → 내 영웅 기술의 '효과 종류'에 따라 기술 모양을 바꾸는 강화(tf). 기본 공격 말고 기술에만, 내 영웅에게 그 종류 기술이 있을 때만 나옴. 그림은 그 기술 그림을 씀(ui bnKey).
+Object.assign(BOONS, {
+  tf_dash: { name: "불길 자취", ic: "", rar: 2, tf: ["dash"], lore: "내달린 길목마다 칼바람이 한 번 더 스치더라.", desc: "돌진하며 스친 요괴를 한 번 더 베고(85%), 멈춘 뒤 잠깐 다치지 않는다", m: { tf_dash: 1 } },
+  tf_nova: { name: "메아리 파동", ic: "", rar: 2, tf: ["nova"], lore: "한 번 울린 기운이 산울림처럼 되돌아온다.", desc: "둘레를 치는 기술이 잠시 뒤 한 번 더 울려(70%) 요괴를 밀쳐 낸다", m: { tf_nova: 1 } },
+  tf_proj: { name: "갈래 부적", ic: "", rar: 2, tf: ["proj"], lore: "부적 한 장이 셋으로 갈라져 날아간다.", desc: "날리는 기술이 양옆으로 하나씩 더 나가(60%) 맞은 요괴 발을 묶는다", m: { tf_proj: 1 } },
+  tf_buff: { name: "쇠가죽 울림", ic: "", rar: 2, tf: ["buff"], lore: "몸을 굳히며 내지른 기합에 요괴 발목이 묶인다.", desc: "몸을 다지는 기술을 쓰면 둘레 요괴가 느려진다 (25%, 1.2초)", m: { tf_buff: 1 } },
+  tf_heal: { name: "넘치는 기운", ic: "", rar: 2, tf: ["heal"], lore: "가득 찬 기운이 넘쳐 몸을 감싼다.", desc: "넘친 회복의 절반이 보호막이 된다", m: { tf_heal: 1 } },
+  tf_zone: { name: "넓어지는 결계", ic: "", rar: 2, tf: ["zone"], lore: "땅에 그은 결계가 넓어지며 요괴 숨통을 죈다.", desc: "깔아 두는 기술이 25% 넓어지고, 안의 요괴가 20% 더 아파한다", m: { tf_zone: 1 } },
+  tf_blink: { name: "잔상 폭발", ic: "", rar: 2, tf: ["blink"], lore: "몸이 떠난 자리에 남은 그림자가 뒤늦게 터진다.", desc: "순간 옮겨 가면 떠난 자리가 터져(100%) 요괴가 잠깐 얼어붙는다", m: { tf_blink: 1 } },
+  tf_summon: { name: "겹몸 부름", ic: "", rar: 2, tf: ["summon"], lore: "그림자 속에서 같은 벗이 하나 더 일어난다.", desc: "부르는 기술이 한 마리 더 부른다", m: { tf_summon: 1 } },
+  tf_bolt: { name: "벼락 갈래", ic: "", rar: 2, tf: ["beam", "strike", "chain"], lore: "내리친 벼락이 곁의 요괴에게 갈라져 튄다.", desc: "빛줄기·벼락 기술이 맞힌 요괴 곁 하나에게 튀어(70%) 잠깐 굳힌다", m: { tf_bolt: 1 } },
+});
+/* 12-10 세 AI 절충안(희소성 피드백: 설화가 그림·이름에만 있음) — 강화 카드마다 오방 부적 표시(효과 종류로 자동), 표시 2장+2장 모으면 '오방 부적' 숨은 카드가 나옴 */
+const OBANG = { 목: { c: "#5f8a5a", n: "푸른 부적", h: "木" }, 화: { c: "#c0442a", n: "붉은 부적", h: "火" }, 토: { c: "#c19a3e", n: "누런 부적", h: "土" }, 금: { c: "#a9a597", n: "흰 부적", h: "金" }, 수: { c: "#3d4a63", n: "검은 부적", h: "水" } };
+const OBANG_OF = { atk: "화", as: "화", burn: "화", crit: "금", critdmg: "금", execute: "금", multi: "금", critArc: "금", hp: "토", dr: "토", thorns: "토", shieldRoom: "토", revive: "토", cdr: "수", spd: "수", chill: "수", ultcd: "수", echo: "수", regen: "목", ls: "목", area: "목", corpse: "목", gold: "목" };
+function boonObang(k) { const b = BOONS[k]; if (!b || b.duo || !b.m) return null; return b.ob || OBANG_OF[Object.keys(b.m)[0]] || null; }
+Object.assign(BOONS, {
+  ob_rain: { name: "비를 부르는 부적", ic: "🌧️", rar: 3, duo: 1, oreq: ["목", "수"], lore: "가뭄 든 고을에서 무당이 쓰던 기우 부적. 빗줄기가 상처를 씻는다.", desc: "[오방 부적] 푸른 부적 2+검은 부적 2 → 초당 체력 0.6% 회복, 기술 대기 -8%", m: { regen: 0.006, cdr: 0.08 } },
+  ob_nail: { name: "장승의 쇠못", ic: "🪵", rar: 3, duo: 1, oreq: ["토", "금"], lore: "마을 어귀 장승에 박아 둔 쇠못. 경계를 넘는 것은 꿰뚫린다.", desc: "[오방 부적] 누런 부적 2+흰 부적 2 → 받는 피해 -8%, 치명타 피해 +30%", m: { dr: 0.08, critdmg: 0.3 } },
+  ob_gate: { name: "남문 불도장", ic: "🔥", rar: 3, duo: 1, oreq: ["화", "토"], lore: "도성 남문은 불의 문. 그 문지방에 찍은 붉은 도장은 요괴를 태운다.", desc: "[오방 부적] 붉은 부적 2+누런 부적 2 → 공격력 +12%, 맞으면 공격자에게 내 공격력 100% 반사", m: { atk: 0.12, thorns: 1.0 } },
+});
 const BOON_KEYS = Object.keys(BOONS);
 
 // 아티팩트·펫·칭호 표는 collect.js
@@ -411,9 +435,9 @@ const GACHA = {
 // 가챠 실패 시 위로 보상(캐릭터 뽑기)
 const CHAR_CONSOLE = [{ w: 60, gold: 60 }, { w: 30, gold: 120 }, { w: 10, coin: 1 }];
 
-// ===== 코인 수급 =====
-// 1. 랜덤: 몬스터 0.6%, 정예 5%, 보물상자 30%, 보스 40%
-// 2. 상점: 엽전 300개 = 코인 1개 / 가챠를 엽전으로 바로 돌릴 때도 코인 1개 = 엽전 300
+// ===== 은전 수급 =====
+// 1. 랜덤: 몬스터 0.6%, 정예 5%, 보물상자 30%, 우두머리 40%
+// 2. 상점: 엽전 300개 = 은전 1개 / 가챠를 엽전으로 바로 돌릴 때도 은전 1개 = 엽전 300
 // 재화: 금화(원정 중 몬스터·상자가 떨어뜨림, 원정 상점에서 사용, 끝나면 사라짐) / 엽전(원정이 끝나면 성적만큼 지급, 가챠·상점)
 // 3. 층 도달: 스토리 새 층 첫 도달 4개, 무한의 방 최고 기록 10방마다 2개
 // 4. 미션: 미션마다 1~6개
@@ -427,9 +451,9 @@ const MISSIONS = [
   { id: "k150", stat: "kills", n: 150, coin: 2, name: "요괴 150마리 처치" },
   { id: "k500", stat: "kills", n: 500, coin: 3, name: "요괴 500마리 처치" },
   { id: "k1500", stat: "kills", n: 1500, coin: 5, name: "요괴 1500마리 처치" },
-  { id: "b1", stat: "bosses", n: 1, coin: 1, name: "보스 첫 처치" },
-  { id: "b3", stat: "bosses", n: 3, coin: 2, name: "보스 3마리 처치" },
-  { id: "b10", stat: "bosses", n: 10, coin: 4, name: "보스 10마리 처치" },
+  { id: "b1", stat: "bosses", n: 1, coin: 1, name: "우두머리 첫 처치" },
+  { id: "b3", stat: "bosses", n: 3, coin: 2, name: "우두머리 3마리 처치" },
+  { id: "b10", stat: "bosses", n: 10, coin: 4, name: "우두머리 10마리 처치" },
   { id: "r40", stat: "rooms", n: 40, coin: 2, name: "방 40개 정리" },
   { id: "r150", stat: "rooms", n: 150, coin: 4, name: "방 150개 정리" },
   { id: "lv12", stat: "maxLevel", n: 12, coin: 2, name: "한 판에서 레벨 12" },
@@ -443,11 +467,11 @@ const MISSIONS = [
   { id: "g10", stat: "pulls", n: 10, coin: 2, name: "뽑기 10번 뽑기" },
   { id: "c3", stat: "charsOwned", n: 3, coin: 2, name: "영웅 3명 모으기" },
   { id: "c8", stat: "charsOwned", n: 8, coin: 4, name: "영웅 8명 모으기" },
-  { id: "sp1", stat: "bossHighHp", n: 1, coin: 3, name: "[특수] 체력 60% 이상 남긴 채 보스 처치" },
-  { id: "sp2", stat: "bossLowHp", n: 1, coin: 3, name: "[특수] 내 체력 15% 이하에서 보스 처치" },
+  { id: "sp1", stat: "bossHighHp", n: 1, coin: 3, name: "[특수] 체력 60% 이상 남긴 채 우두머리 처치" },
+  { id: "sp2", stat: "bossLowHp", n: 1, coin: 3, name: "[특수] 내 체력 15% 이하에서 우두머리 처치" },
   { id: "sp3", stat: "fastClear", n: 1, coin: 3, name: "[특수] 요괴 5마리 이상 방을 10초 안에 정리" },
   { id: "sp4", stat: "noHitFloor", n: 1, coin: 5, name: "[특수] 맞지 않고 관문 하나 끝내기" },
-  { id: "sp5", stat: "storyClear", n: 1, coin: 6, name: "[특수] 스토리 5층 최종보스 처치" },
+  { id: "sp5", stat: "storyClear", n: 1, coin: 6, name: "[특수] 스토리 5층 최종우두머리 처치" },
   { id: "dex1", stat: "dex_f1", n: 11, coin: 8, name: "요괴록 1장 도감 완성 (11종)" }, { id: "dex2", stat: "dex_f2", n: 11, coin: 8, name: "요괴록 2장 도감 완성 (11종)" },
   { id: "dex3", stat: "dex_f3", n: 11, coin: 10, name: "요괴록 3장 도감 완성 (11종)" }, { id: "dex4", stat: "dex_f4", n: 11, coin: 10, name: "요괴록 4장 도감 완성 (11종)" },
   { id: "dex5", stat: "dex_f5", n: 11, coin: 12, name: "요괴록 5장 도감 완성 (11종)" }, { id: "dexAll", stat: "dexAll", n: 55, coin: 30, name: "요괴록 도감 55종 모두 완성" },
@@ -463,24 +487,24 @@ const MISSIONS = [
   { id: "cb150", stat: "maxCombo", n: 150, coin: 10, name: "연격 150: 천하무쌍" },
   { id: "so300", stat: "soulTotal", n: 300, coin: 3, name: "혼불 300 모으기 (누적)" },
   { id: "so2000", stat: "soulTotal", n: 2000, coin: 10, name: "혼불 2000 모으기 (누적)" },
-  { id: "ms5", stat: "mastMax", n: 5, coin: 4, name: "한 영웅 숙련 Lv.5" },
+  { id: "ms5", stat: "mastMax", n: 5, coin: 4, name: "한 영웅 숙련 5단" },
   { id: "pd10", stat: "perfectDodge", n: 10, coin: 3, name: "완벽 회피 10번" },
   { id: "pd100", stat: "perfectDodge", n: 100, coin: 10, name: "완벽 회피 100번: 바람의 몸놀림" },
-  { id: "ms10", stat: "mastMax", n: 10, coin: 15, name: "한 영웅 숙련 Lv.10 (옥 표식)" },
-  { id: "sec_boss100", stat: "floorBossKills", n: 100, coin: 20, secret: true, name: "[숨은 업적] 장 보스 100번 처치: 보스펫 '아기 도깨비 왕' 획득" },
+  { id: "ms10", stat: "mastMax", n: 10, coin: 15, name: "한 영웅 숙련 10단 (옥 표식)" },
+  { id: "sec_boss100", stat: "floorBossKills", n: 100, coin: 20, secret: true, name: "[숨은 업적] 장 우두머리 100번 처치: 우두머리 펫 '아기 도깨비 왕' 획득" },
   { id: "sec_dummy200", stat: "dummyKills", n: 200, coin: 8, secret: true, name: "[숨은 업적] 허수아비 200번 쓰러뜨리기 (+ 스토리 클리어 시 숨은 영웅 '짚신' 해금)" },
 ];
 
 // ===== 층 테마·스토리 =====
 const FLOORS = [
   { name: "잊힌 석굴", room: "f1", wall: ["#2b2633", "#3d3547", "#17141c"], light: "#ffb547", enemies: ["slime", "bat", "skel", "kkoma", "kkokdu"], boss: "b_boss", bossName: "그림자 우두머리", hazard: null, bgm: "f1_cave" },
-  { name: "얼어붙은 동굴", room: "f2", wall: ["#1f2b3a", "#2f4258", "#0f1622"], light: "#9fe8ff", enemies: ["slime", "bat", "skel", "brute", "jongi", "jangseung"], boss: "b_boss3", bossName: "서리 장군", hazard: "ice", bgm: "f2_ice" },
-  { name: "불타는 대장간", room: "f3", wall: ["#33201a", "#4d2c20", "#1a0f0b"], light: "#ff8a3d", enemies: ["bat", "skel", "brute", "wisp", "kkoma", "jangseung"], boss: "b_boss2", bossName: "불꽃 귀신", hazard: "lava", bgm: "f3_forge" },
-  { name: "독 안개 늪", room: "f4", wall: ["#1f2a24", "#2c3b33", "#0e1511"], light: "#b48cff", enemies: ["slime", "skel", "brute", "wisp", "clone", "dukkeobi", "gaksi"], boss: "b_boss4", bossName: "늪 두꺼비 왕", hazard: "poison", bgm: "f4_swamp" },
-  { name: "저승 궁궐", room: "f5", wall: ["#2a1a2e", "#40263f", "#140b16"], light: "#c38bff", enemies: ["bat", "skel", "brute", "wisp", "clone", "sotdae", "neoguri", "gaksi"], boss: "b_boss5", bossName: "저승 염라 사자", hazard: "soul", bgm: "f5_underworld" },
+  { name: "얼어붙은 동굴", room: "f2", wall: ["#1f2b3a", "#2f4258", "#0f1622"], light: "#b4c6cf" /* 12-15 13차 Gemini 2층 감점 1위 '푸른 얼음 발광' → 하늘 네온 #9fe8ff 를 서리 회청으로. 블라인드 두 번 7.1·7.2 대 옛 7.3·7.1 동점 → 네온 금지 규칙 때문에 새 것 */, enemies: ["slime", "bat", "skel", "brute", "jongi", "jangseung"], boss: "b_boss3", bossName: "서리 장군", hazard: "ice", bgm: "f2_ice" },
+  { name: "불타는 대장간", room: "f3", wall: ["#33201a", "#4d2c20", "#1a0f0b"], light: "#ff8a3d" /* 12-15 탁한 주홍 #d98a55 시험 → 블라인드 두 번 다 옛 것이 이김(7.6·7.5 > 7.3·7.2, "중앙 주홍빛이 흙·먹과 어울림") → 그대로 */, enemies: ["bat", "skel", "brute", "wisp", "kkoma", "jangseung"], boss: "b_boss2", bossName: "불꽃 귀신", hazard: "lava", bgm: "f3_forge" },
+  { name: "독 안개 늪", room: "f4", wall: ["#1f2a24", "#2c3b33", "#0e1511"], light: "#b7c47a", enemies: ["slime", "skel", "brute", "wisp", "clone", "dukkeobi", "gaksi"], boss: "b_boss4", bossName: "늪 두꺼비 왕", hazard: "poison", bgm: "f4_swamp" },
+  { name: "저승 궁궐", room: "f5", wall: ["#1e2229", "#2d333d", "#111317"], light: "#8fa6c8", enemies: ["bat", "skel", "brute", "wisp", "clone", "sotdae", "neoguri", "gaksi"], boss: "b_boss5", bossName: "저승 염라 사자", hazard: "soul", bgm: "f5_underworld" },
 ];
-const STAGES_PER_FLOOR = 10; // 층마다 10관문: 5번째 중간보스, 10번째 층 보스 (사용자 요청 11-11)
-const RAID_ORDER = ["b_boss", "b_boss3", "b_boss2", "b_boss4", "b_boss5"]; // 11-12: 층보스 5마리
+const STAGES_PER_FLOOR = 10; // 층마다 10관문: 5번째 중간 우두머리, 10번째 층 우두머리 (사용자 요청 11-11)
+const RAID_ORDER = ["b_boss", "b_boss3", "b_boss2", "b_boss4", "b_boss5"]; // 11-12: 층 우두머리 5마리
 // 레벨업 필요 경험치 (사용자 요청 11-10: 레벨업 빠르게) — 몬스터 하나가 4~9, 레벨 2까지 약 3마리
 const expNeed = (lv) => Math.round(10 + lv * 7 + lv * lv * 0.35);
 const STORY = {
@@ -526,7 +550,7 @@ const ENEMIES = {
   sotdae: { name: "솟대 까마귀", img: "e_sotdae", hp: 55, dmg: 15, spd: 90, r: 24, ai: "ranged", exp: 6, shot: { cd: 1.8, spd: 420 } },
   neoguri: { name: "둔갑 너구리", img: "e_neoguri", hp: 100, dmg: 20, spd: 150, r: 24, ai: "blinker", exp: 8 },
 };
-// 보스 패턴
+// 우두머리 패턴
 const BOSSES = {
   b_boss: { name: "그림자 우두머리", hp: 2400, dmg: 26, spd: 110, r: 62, style: "melee", pats: ["combo", "club", "clones", "ddukddak"], far: ["clones"] },
   b_boss3: { name: "서리 장군", hp: 3000, dmg: 30, spd: 95, r: 64, style: "ranged", pats: ["snipe", "icespear", "icecage", "glacier", "blizzard"], near: ["frostnova"] },
@@ -535,7 +559,7 @@ const BOSSES = {
   b_boss5: { name: "저승 염라 사자", hp: 5200, dmg: 42, spd: 115, r: 64, style: "ranged", pats: ["soulhunt", "chains", "soulspiral", "judgment"], near: ["scythe", "blink"] },
   b_boss6: { name: "돌 수문장", hp: 3300, dmg: 36, spd: 85, r: 74, style: "melee", pats: ["slam", "fissure", "guard", "quake", "rockfall"], far: ["fissure"] },
 };
-// 11-12 새 층보스 3 + 새 중간보스 5 (art: 전용 그림이 없을 때 빌려 쓰는 보스 그림·효과)
+// 11-12 새 층 우두머리 3 + 새 중간 우두머리 5 (art: 전용 그림이 없을 때 빌려 쓰는 우두머리 그림·효과)
 Object.assign(BOSSES, {
   f_gumiho: { name: "구미호", hp: 3800, dmg: 36, spd: 125, r: 60, style: "ranged", pats: ["foxfire", "clones", "soulspiral", "judgment"], near: ["blink"], art: "b_boss", floor: true },
   f_imugi: { name: "이무기", hp: 4400, dmg: 38, spd: 105, r: 70, style: "melee", pats: ["club", "glacier", "tongue", "quake"], far: ["tongue"], art: "b_boss3", floor: true },
@@ -547,8 +571,8 @@ Object.assign(BOSSES, {
   m_geuseun: { name: "그슨대", hp: 2500, dmg: 31, spd: 120, r: 62, style: "ranged", pats: ["snipe", "chains", "clones"], near: ["blink"], art: "b_boss", mid: true },
 });
 
-// ===== v1.3.0 (11-12 사용자 요청): 층은 5층, 층보스 5마리(층마다 1), 층마다 전용 중간보스 10마리(그 층에서만 무작위) =====
-// fx: 효과·투사체·예고 그림을 빌려 오는 보스(층 테마 색). mid: 중간보스, fl: 등장 층
+// ===== v1.3.0 (11-12 사용자 요청): 층은 5층, 층 우두머리 5마리(층마다 1), 층마다 전용 중간 우두머리 10마리(그 층에서만 무작위) =====
+// fx: 효과·투사체·예고 그림을 빌려 오는 우두머리(층 테마 색). mid: 중간 우두머리, fl: 등장 층
 const MB = (name, fl, style, pats, extra, fx) => Object.assign({ name, mid: true, fl, style, pats, art: fx, hp: 2300 + fl * 120, dmg: 28 + fl * 2, spd: style === "melee" ? 125 : 110, r: 58 }, extra || {});
 Object.assign(BOSSES, {
   // 1층 잊힌 석굴 — 그림자·돌
@@ -598,7 +622,7 @@ Object.assign(BOSSES, {
   m_jeoseungsae: MB("저승 까마귀", 5, "ranged", ["meteor", "soulhunt", "chains"], { near: ["blink"] }, "b_boss5"),
   m_munjigi: MB("저승 문지기 거인", 5, "melee", ["quake", "guard", "club"], { far: ["fissure"], r: 74, spd: 95, hp: 3400 }, "b_boss5"),
 });
-// 예전 층보스·새 보스를 층 중간보스로 옮김
+// 예전 층 우두머리·새 우두머리를 층 중간 우두머리로 옮김
 Object.assign(BOSSES.b_boss6, { mid: true, fl: 1 }); Object.assign(BOSSES.m_geuseun, { fl: 1 }); Object.assign(BOSSES.m_eodum, { fl: 1 });
 Object.assign(BOSSES.m_jangsan, { fl: 2 }); Object.assign(BOSSES.f_imugi, { mid: true, floor: false, fl: 2 });
 Object.assign(BOSSES.m_gangcheol, { fl: 3 }); Object.assign(BOSSES.f_bulgasari, { mid: true, floor: false, fl: 3 });
@@ -607,11 +631,11 @@ Object.assign(BOSSES.m_mulgwi, { fl: 4 }); Object.assign(BOSSES.f_gumiho, { mid:
 const DIFF = { easy: { name: "쉬움", hp: 0.7, dmg: 0.7, rw: 0.7, col: "#7fe08a" }, normal: { name: "보통", hp: 1.1, dmg: 1.12, rw: 1, col: "#e8dcc4" },
   hard: { name: "어려움", hp: 1.6, dmg: 1.4, rw: 1.5, col: "#ffb547" }, hell: { name: "매우 어려움", hp: 2.6, dmg: 1.9, rw: 2, col: "#ff5a5a" } };
 // 요괴 속성 상성 (사용자 요청 11-12): 층마다 요괴 속성, 유리한 공격 +10% · 불리한 공격 -5%
-const YOKAI_EL = [
-  { k: "shadow", n: "그림자", col: "#9b6bff", strong: ["light", "thunder"], weak: ["dark", "soul"] },
+const YOKAI_EL = [ // 12-03 3차: 그림자 보라·독 형광 → 먹 청회·올리브(보라·네온 금지, 우두머리 기운 색)
+  { k: "shadow", n: "그림자", col: "#7d8aa6", strong: ["light", "thunder"], weak: ["dark", "soul"] },
   { k: "frost", n: "서리", col: "#9fe8ff", strong: ["fire", "thunder"], weak: ["frost", "water"] },
   { k: "fire", n: "불", col: "#ff7a3d", strong: ["water", "frost"], weak: ["fire", "earth"] },
-  { k: "poison", n: "독", col: "#8fdc5a", strong: ["wind", "light"], weak: ["poison", "water"] },
+  { k: "poison", n: "독", col: "#9bb06a", strong: ["wind", "light"], weak: ["poison", "water"] },
   { k: "soul", n: "저승", col: "#6fb8ff", strong: ["light", "fire"], weak: ["soul", "dark"] },
 ];
 const EL_NAME = { fire: "불", frost: "서리", thunder: "번개", poison: "독", wind: "바람", light: "빛", dark: "어둠", earth: "대지", water: "물", soul: "혼" };
@@ -621,10 +645,12 @@ const MID_BOSSES = Object.keys(BOSSES).filter((k) => BOSSES[k].mid);
 const FLOOR_BOSSES = Object.keys(BOSSES).filter((k) => !BOSSES[k].mid);
 const MINIBOSS = { b_boss6: true };
 // 패시브 중첩 단계별 효과 글 (사용자 요청 11-12: "5% → 10%"처럼 보이기). n = 중첩 수
-const BOON_LBL = { atk: ["공격력 +", "%"], hp: ["최대 체력 +", "%"], spd: ["이동 속도 +", "%"], as: ["기본 공격 속도 +", "%"], crit: ["치명타 확률 +", "%"], cdr: ["스킬 대기 -", "%"],
+const BOON_LBL = { atk: ["공격력 +", "%"], hp: ["최대 체력 +", "%"], spd: ["이동 속도 +", "%"], as: ["기본 공격 속도 +", "%"], crit: ["치명타 확률 +", "%"], cdr: ["기술 대기 -", "%"],
   dr: ["받는 피해 -", "%"], regen: ["초당 체력 ", "% 회복"], gold: ["엽전 획득 +", "%"], critdmg: ["치명타 피해 +", "%"], ls: ["흡혈 ", "%"], thorns: ["반사 ", "%"], area: ["범위 +", "%"],
-  shieldRoom: ["방마다 보호막 ", "%"], ultcd: ["궁극기 대기 -", "%"], execute: ["25% 확률 즉사 · 체력 ", "% 이하"], echo: ["대기 초기화 확률 ", "%"] };
-const BOON_SPECIAL = { burn: (n) => `불태움 ${3 + 1.5 * (n - 1)}초`, chill: (n) => `느려짐 ${Math.min(75, 35 + 10 * (n - 1))}%`, arc: (n) => `번개 ${2 + n}명 · ${80 + 30 * (n - 1)}%`,
+  shieldRoom: ["방마다 보호막 ", "%"], ultcd: ["비기 대기 -", "%"], execute: ["25% 확률 즉사 · 체력 ", "% 이하"], echo: ["대기 초기화 확률 ", "%"] };
+const BOON_SPECIAL = { tf_dash: (n) => `한 번 더 베기 ${50 + 35 * n}%`, tf_nova: (n) => `되울림 ${45 + 25 * n}%`, tf_proj: (n) => `양옆 갈래 ${40 + 20 * n}%`, tf_buff: (n) => `둘레 느려짐 ${15 + 10 * n}% · ${(0.6 + 0.6 * n).toFixed(1)}초`, tf_heal: (n) => `넘친 회복의 ${25 + 25 * n}% 보호막`,
+  tf_zone: (n) => `넓이 +${10 + 15 * n}% · 안의 요괴 +${10 + 10 * n}% 아픔`, tf_blink: (n) => `떠난 자리 폭발 ${60 + 40 * n}%`, tf_summon: (n) => `한 번에 +${Math.min(2, n)}마리`, tf_bolt: (n) => `곁으로 튐 ${45 + 25 * n}%`,
+  burn: (n) => `불태움 ${3 + 1.5 * (n - 1)}초`, chill: (n) => `느려짐 ${Math.min(75, 35 + 10 * (n - 1))}%`, arc: (n) => `번개 ${2 + n}명 · ${80 + 30 * (n - 1)}%`,
   explode: (n) => `폭발 ${100 + 50 * (n - 1)}%`, multi: (n) => `투사체 +${Math.min(3, n)}${n >= 3 ? " (최대)" : ""}`, phoenixPerk: (n) => `부활 ${n}번`, glass: (n) => `공격력 +${40 * n}%, 받는 피해 +${15 * n}%` };
 function boonShow(k, n) {
   if (BOON_SPECIAL[k]) return BOON_SPECIAL[k](n);
@@ -634,11 +660,11 @@ function boonShow(k, n) {
 }
 function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}</span> → <b>${boonShow(k, n + 1)}</b></p>` : ""; }
 
-// ===== 스킬 가챠 (Q·W·E·R 칸마다 따로) =====
-// 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 스킬
+// ===== 기술 가챠 (Q·W·E·R 칸마다 따로) =====
+// 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 기술
 const SK_GRADE = { D: { p: 0.5, col: "#a0968a" }, C: { p: 0.33, col: "#93b17f" }, B: { p: 0.11, col: "#86a89a" }, A: { p: 0.055, col: "#7a4a3a" }, S: { p: 0.005, col: "#e6b560" } };
 const SK_GRADES = ["D", "C", "B", "A", "S"];
-// 11-29 사용자: 스킬 등급도 영어 글자 대신 — 하급 < 중급 < 상급 < 비전(秘傳) < 절세(絶世). 영어판은 예전 글자(D·"D급") 그대로라 영어 사전이 맞음
+// 11-29 사용자: 기술 등급도 영어 글자 대신 — 하급 < 중급 < 상급 < 비전(秘傳) < 절세(絶世). 영어판은 예전 글자(D·"D급") 그대로라 영어 사전이 맞음
 const SK_NAME = { D: "하급", C: "중급", B: "상급", A: "비전", S: "절세" };
 const skName = (g, withGeup) => (typeof I18N !== "undefined" && I18N.lang === "en" ? (withGeup ? g + "급" : g) : SK_NAME[g] || g);
 const SKILL_GACHA = { cost: { Q: 2, W: 2, E: 2, R: 3 }, cost10: { Q: 18, W: 18, E: 18, R: 27 }, maxLv: 5 };
@@ -671,7 +697,7 @@ const SKILLS = {
   ce_wall: S_("E", "B", "철벽", "🛡️", 13, "4초 동안 받는 피해 -55%", [{ t: "buff", dur: 4, dr: 0.55, col: "#ffd27a" }]),
   ce_sanct: S_("E", "A", "신성한 결계", "🔆", 14, "5초 결계 (안에서 받는 피해 -40%, 적 초당 130%)", [{ t: "zone", r: 210, dur: 5, dps: 1.3, slow: 0.35, guard: 0.4, col: "#ffe9a0", at: "self" }]),
   ce_immortal: S_("E", "S", "불멸의 맹세", "👼", 22, "3초 무적 + 체력 30% 회복", [{ t: "buff", dur: 3, inv: true, col: "#ffe9a0" }, { t: "heal", pct: 0.3 }]),
-  // --- 공용 R (궁극기) ---
+  // --- 공용 R (비기) ---
   cr_boom: S_("R", "D", "큰 폭발", "💣", 36, "주변 380% 폭발", [{ t: "nova", r: 230, d: 3.8, col: "#ff7a3d" }]),
   cr_dogs: S_("R", "D", "원혼 부르기", "👻", 38, "원혼 3마리 10초", [{ t: "summon", kind: "ghost", n: 3, dur: 10 }]),
   cr_meteor: S_("R", "C", "유성 낙하", "🌠", 38, "커서 주변 유성 6개 각 280%", [{ t: "strike", n: 6, scatter: 200, r: 110, d: 2.8, delay: 0.6, stagger: 0.15, col: "#ffb547" }]),
@@ -693,7 +719,7 @@ const SKILLS = {
   u_gunner1: S_("E", "B", "연막탄", "🌫️", 13, "자리에 연막 4초 (적 느려짐, 안에서 피해 -35%)", [{ t: "zone", r: 190, dur: 4, dps: 0.4, slow: 0.6, guard: 0.35, col: "#bdbdbd", at: "self" }], "gunner"),
   u_gunner2: S_("Q", "A", "관통탄", "🔫", 5, "모두 꿰뚫는 탄 320%", [{ t: "proj", d: 3.2, spd: 1600, life: 0.7, r: 9, col: "#ffe2a0", pierce: 99 }], "gunner"),
   u_priest1: S_("Q", "B", "오색 방울", "🎐", 4, "따라가는 방울 5개 각 100%", [{ t: "proj", n: 5, spread: 1.0, d: 1, spd: 650, life: 1.1, r: 11, col: "#ffd6ef", home: 3 }], "priest"),
-  u_priest2: S_("R", "S", "천신 강림", "🌈", 46, "10초 동안 받는 피해 -80%, 초당 체력 5% 회복, 주변 초당 150%", [{ t: "buff", dur: 10, dr: 0.8, regen: 0.05, aura: 1.5, col: "#ffb3e0" }], "priest"),
+  u_priest2: S_("R", "S", "천신 강림", "🌈", 46, "10초 동안 받는 피해 -80%, 초당 체력 5% 회복, 주변 초당 150%", [{ t: "buff", dur: 10, dr: 0.8, regen: 0.05, aura: 1.5, col: "#e8b450" }], "priest"),
   u_necro1: S_("E", "A", "뼈 감옥", "🦴", 12, "커서의 적 2.5초 가둠 + 160%", [{ t: "strike", n: 1, r: 160, d: 1.6, delay: 0.3, stun: 2.5, col: "#d8d0ff" }], "necro"),
   u_necro2: S_("W", "B", "망령 걸음", "👣", 6, "순간이동 후 원혼 1마리", [{ t: "blink", dist: 320 }, { t: "summon", kind: "ghost", n: 1, dur: 8 }], "necro"),
   u_assassin1: S_("Q", "A", "급소 찌르기", "🎯", 5, "앞쪽 380%, 반드시 치명타", [{ t: "arc", d: 3.8, r: 120, ang: 1.0, col: "#ff6a85", crit: true }], "assassin"),
@@ -712,13 +738,13 @@ const SKILLS = {
   u_thunder2: S_("E", "B", "피뢰침", "🔱", 12, "커서에 5초 피뢰침 (초당 200% 감전)", [{ t: "zone", r: 180, dur: 5, dps: 2, col: "#fff27a", at: "cursor", rune: true }], "thunder"),
   u_fox1: S_("W", "B", "여우 둔갑", "🦊", 8, "3초 동안 이동 +50%, 은신", [{ t: "buff", dur: 3, spd: 0.5, stealth: true, col: "#ff8a3d" }], "fox"),
   u_fox2: S_("R", "S", "구미호 본색", "🌕", 40, "8초 동안 공격력 +80%, 여우불 9개 회전", [{ t: "buff", dur: 8, atk: 0.8, col: "#ff8a3d" }, { t: "orbit", n: 9, dur: 8, r: 130, d: 1.3, col: "#7fd8ff" }], "fox"),
-  u_reaper1: S_("W", "A", "저승 걸음", "🚶", 6, "돌진하며 지나간 적 200%, 무적", [{ t: "dash", dist: 360, d: 2, inv: 0.4, col: "#b06bff" }], "reaper"),
-  u_reaper2: S_("E", "B", "명부 낙인", "📕", 11, "주변 적 2초 느려짐 + 5초 동안 받는 피해 +25%", [{ t: "nova", r: 220, d: 0.8, slow: 0.5, slowDur: 2, mark: 0.25, col: "#9b5bff" }], "reaper"),
+  u_reaper1: S_("W", "A", "저승 걸음", "🚶", 6, "돌진하며 지나간 적 200%, 무적", [{ t: "dash", dist: 360, d: 2, inv: 0.4, col: "#8a98b2" }], "reaper"),
+  u_reaper2: S_("E", "B", "명부 낙인", "📕", 11, "주변 적 2초 느려짐 + 5초 동안 받는 피해 +25%", [{ t: "nova", r: 220, d: 0.8, slow: 0.5, slowDur: 2, mark: 0.25, col: "#7d8aa6" }], "reaper"),
 };
 const SKILL_KEYS = Object.keys(SKILLS);
 
 // ===== 전직 (레벨 10·20·30에 두 갈래 중 하나) — 사용자 요청 11-10 =====
-// 첫째 = 공격형(공격력·치명타·스킬 위력), 둘째 = 수호·기술형(체력·받는 피해·스킬 대기)
+// 첫째 = 공격형(공격력·치명타·기술 위력), 둘째 = 수호·기술형(체력·받는 피해·기술 대기)
 const JOB_NAMES = {
   dolsoe: [["의병", "쟁기꾼"], ["의병장", "철농부"], ["의병대장", "풍년신"]], pojol: [["포교", "순라군"], ["포도부장", "종사관"], ["포도대장", "금부도사"]],
   yakcho: [["약초의원", "독초꾼"], ["명의", "독술사"], ["신의", "백초선"]], namu: [["도끼꾼", "산사람"], ["산적두목", "산신 도끼"], ["산신령", "금도끼 장사"]],
@@ -791,10 +817,10 @@ const JOB_TRAITS = {
   eulji: [{ atk: .10, area: .10 }, { dr: .08, hp: .10 }], haemosu: [{ atk: .10, critdmg: .20 }, { ultcd: .10, shieldRoom: .05 }],
   jipsin: [{ thorns: .12, atk: .06 }, { hp: .18, dr: .05 }],
 };
-// 전직하면 스킬이 바뀜: 1~4차는 1·2·3·4번 칸 하나씩, 5차(초월)는 모든 스킬. 공격 갈래 = 위력, 수비 갈래 = 대기 시간
+// 전직하면 기술이 바뀜: 1~4차는 1·2·3·4번 칸 하나씩, 5차(초월)는 모든 기술. 공격 갈래 = 위력, 수비 갈래 = 대기 시간
 const JOB_SK_SLOT = ["Q", "W", "E", "R", "ALL"], JOB_SK_TAG = ["날선", "깊은", "극(極)", "각성", "초월"];
 const JOB_K = [1, 1.15, 1.3, 1.45, 1.6]; // 11-13 밸런스: 5차까지 같은 갈래면 합 6.5배 (예전 8.5배)
-// ===== 밸런스 상한 (사용자 요청 11-13: "궁극기 쿨타임 감소가 강화를 끝까지 하면 너무 자주 사용 가능" 같은 무너짐 막기) =====
+// ===== 밸런스 상한 (사용자 요청 11-13: "비기 쿨타임 감소가 강화를 끝까지 하면 너무 자주 사용 가능" 같은 무너짐 막기) =====
 // 패시브는 같은 것을 Lv.3까지. 능력치는 패시브·아티팩트·펫·칭호·전직·상점을 다 합쳐도 아래 값을 넘지 않는다.
 const BOON_MAX = 3;
 // ===== 근거리·원거리 밸런스 (사용자 요청 11-14: "원거리 캐릭터가 근접에 비해 게임 난이도가 압도적으로 쉬워") =====
@@ -802,7 +828,8 @@ const BOON_MAX = 3;
 // 실제 플레이어는 더 잘 피하므로 차이는 더 크다 → 근거리에 '근접 투지', 원거리는 위력 조금 줄임
 const ROLE_OF = (range) => (/원거리/.test(range) && !/근접/.test(range) ? "ranged" : /중거리|근접\/원거리/.test(range) ? "mid" : /근접\(긴\)/.test(range) ? "reach" : "melee");
 // 같은 등급 안에서 많이 약했던 캐릭터 (11-15 사용자: 약한 캐릭터 밸런스 패치). 시뮬레이션(받은 피해·정리 시간)을 등급 중간값 근처로
-const CHAR_TUNE = { archer: { atk: -0.04, hp: 0.00 }, assassin: { atk: 0.20, hp: 0.00 }, berserker: { atk: -0.25, hp: 0.00 }, bong: { atk: -0.15, hp: 0.00 }, cheonrang: { atk: -0.20, hp: 0.00 }, danbi: { atk: 0.06, hp: 0.00 }, dosa: { atk: 0.08, hp: 0.08 }, eosa: { atk: -0.23, hp: 0.00 }, eulji: { atk: -0.25, hp: 0.00 }, geommu: { atk: 0.20, hp: 0.00 }, gunner: { atk: -0.13, hp: 0.00 }, haerang: { atk: 0.30, hp: 0.00 }, hwaryeon: { atk: 0.02, hp: 0.00 }, monk: { atk: 0.21, hp: 0.00 }, moon: { atk: 0.06, hp: 0.00 }, mudang: { atk: 0.10, hp: 0.00 }, namu: { atk: 0.64, hp: 0.06 }, necro: { atk: 0.07, hp: 0.00 }, pojol: { atk: 0.18, hp: 0.12 }, priest: { atk: 0.26, hp: 0.25 }, reaper: { atk: 0.04, hp: 0.10 }, sorikun: { atk: 0.21, hp: 0.08 }, spear: { atk: -0.01, hp: 0.00 }, summoner: { atk: -0.25, hp: 0.00 }, thunder: { atk: 0.19, hp: 0.00 }, yakcho: { atk: 0.32, hp: 0.12 }, yinyang: { atk: 0.28, hp: 0.10 } }; // 11-15 등급 안 편차 줄이기(허수아비 딜 측정: 한 마리·무리 점수를 등급 중간값 쪽으로 70%)
+// 12-04 dps_bench(1장 우두머리·Lv15): 청운 64초(B 중간 47), 도윤 86초(C 중간 67) → 공격력 올림(원거리 안전값 감안해 중간값까지는 안 올림)
+const CHAR_TUNE = { archer: { atk: -0.04, hp: 0.00 }, assassin: { atk: 0.20, hp: 0.00 }, berserker: { atk: -0.25, hp: 0.00 }, bong: { atk: -0.15, hp: 0.00 }, cheonrang: { atk: -0.20, hp: 0.00 }, danbi: { atk: 0.06, hp: 0.00 }, dosa: { atk: 0.20, hp: 0.08 }, eosa: { atk: -0.23, hp: 0.00 }, eulji: { atk: -0.25, hp: 0.00 }, geommu: { atk: 0.20, hp: 0.00 }, gunner: { atk: -0.13, hp: 0.00 }, haerang: { atk: 0.30, hp: 0.00 }, hwaryeon: { atk: 0.02, hp: 0.00 }, monk: { atk: 0.21, hp: 0.00 }, moon: { atk: 0.06, hp: 0.00 }, mudang: { atk: 0.10, hp: 0.00 }, namu: { atk: 0.64, hp: 0.06 }, necro: { atk: 0.07, hp: 0.00 }, pojol: { atk: 0.18, hp: 0.12 }, priest: { atk: 0.26, hp: 0.25 }, reaper: { atk: 0.04, hp: 0.10 }, sorikun: { atk: 0.21, hp: 0.08 }, spear: { atk: 0.14, hp: 0.00 }, summoner: { atk: -0.25, hp: 0.00 }, thunder: { atk: 0.19, hp: 0.00 }, yakcho: { atk: 0.32, hp: 0.12 }, yinyang: { atk: 0.28, hp: 0.10 } }; // 11-15 등급 안 편차 줄이기(허수아비 딜 측정: 한 마리·무리 점수를 등급 중간값 쪽으로 70%)
 for (const c of CHARS) { const t = CHAR_TUNE[c.id]; if (!t) continue; if (t.atk) c.atk = Math.round(c.atk * (1 + t.atk)); if (t.hp) c.hp = Math.round(c.hp * (1 + t.hp));
   if (c.forms) for (const f of Object.values(c.forms)) { if (t.atk && f.atk) f.atk = Math.round(f.atk * (1 + t.atk)); if (t.hp && f.hp) f.hp = Math.round(f.hp * (1 + t.hp)); } }
 const ROLE_MODS = {
@@ -814,9 +841,9 @@ const ROLE_MODS = {
 // 11-21 강화 인플레 막기: 넘는 만큼은 절반만 (Lv.50 공격만 고르면 강화로 공격 8.3배 → 약 6배, 아무거나 고르면 거의 그대로)
 const SOFT_CAP = { atk: 0.6, as: 0.4, hp: 0.8 };
 const STAT_CAP = { cdr: 0.40, ultcd: 0.30, echo: 0.25, crit: 0.80, critdmg: 2.0, as: 1.2, spd: 0.6, area: 0.8, dr: 0.6, ls: 0.10, regen: 0.01, thorns: 1.5, shieldRoom: 0.35, execute: 0.3 };
-const ULT_MIN = 0.45; // 궁극기 대기는 모든 감소를 합쳐도 원래의 45% 아래로 내려가지 않는다
+const ULT_MIN = 0.45; // 비기 대기는 모든 감소를 합쳐도 원래의 45% 아래로 내려가지 않는다
 function jobSkillText(cid, tier, kind) {
-  const slot = JOB_SK_SLOT[tier], lab = slot === "ALL" ? "모든 스킬" : `${{ Q: 1, W: 2, E: 3, R: 4 }[slot]}번 스킬`;
+  const slot = JOB_SK_SLOT[tier], lab = slot === "ALL" ? "모든 기술" : `${{ Q: 1, W: 2, E: 3, R: 4 }[slot]}번 기술`;
   return kind === "atk" ? `${lab}이 '${JOB_SK_TAG[tier]}'으로 바뀜 · 위력 +${slot === "ALL" ? 15 : 30}%` : `${lab}이 '${JOB_SK_TAG[tier]}'으로 바뀜 · 대기 -${slot === "ALL" ? 12 : 22}% · 위력 +10%`;
 }
 function jobModText(m) { return Object.entries(m).map(([k, v]) => { const L = BOON_LBL[k]; if (!L) return ""; const n = k === "regen" ? (v * 100).toFixed(1) : Math.round(v * 100); return L[0] + n + L[1]; }).filter(Boolean).join(" · "); }
@@ -835,10 +862,10 @@ const CURSES = {
   swarm: { name: "무리의 저주", ic: "💀", desc: "방마다 요괴 +40%" },
   armor: { name: "강철의 저주", ic: "🛡️", desc: "요괴가 받는 피해 -20%" },
   grudge: { name: "원한의 저주", ic: "💥", desc: "쓰러진 요괴가 잠시 뒤 터져요" },
-  seal: { name: "봉인의 저주", ic: "🔒", desc: "스킬·액티브 대기 시간 +30%" },
+  seal: { name: "봉인의 저주", ic: "🔒", desc: "기술·품속 물건 대기 시간 +30%" },
 };
 // 저주 확률 (사용자 요청 11-12: 너무 자주도, 너무 드물지도 않게)
-// 관문마다 15% · 바로 앞 관문이 저주였으면 안 걸림 · 8관문 연속 없으면 45% · 10관문 연속 없으면 꼭 걸림 · 층 최종보스 관문과 첫 관문은 저주 없음
+// 관문마다 15% · 바로 앞 관문이 저주였으면 안 걸림 · 8관문 연속 없으면 45% · 10관문 연속 없으면 꼭 걸림 · 층 최종우두머리 관문과 첫 관문은 저주 없음
 // → 평균 약 6~7관문에 1번 (스토리 50관문 중 약 7번)
 const CURSE_P = 0.15, CURSE_PITY_N = 8, CURSE_PITY_P = 0.45, CURSE_SURE_N = 10;
 
@@ -850,13 +877,13 @@ const SHOP_ITEMS = {
   armor: { name: "철갑", ic: "🥋", desc: "이번 원정 동안 최대 체력 +15%", price: 90, m: { hp: 0.15 } },
   eye: { name: "매의 깃", ic: "🪶", desc: "이번 원정 동안 치명타 +6%", price: 90, m: { crit: 0.06 } },
   wind: { name: "바람 신발", ic: "👟", desc: "이번 원정 동안 이동 속도 +10%", price: 80, m: { spd: 0.1 } },
-  coin: { name: "뽑기 코인", ic: "🪙", desc: "뽑기 코인 1개", price: 260 },
+  coin: { name: "뽑기 은전", ic: "🪙", desc: "뽑기 은전 1개", price: 260 },
 };
 
 // ===== 등급·사거리·조각·강화 — 사용자 요청 11-11 =====
 // 등급이 높을수록 기본 체력·공격력이 높다 (C 기본·미션 < B 특수·층 < A 봉냥이 < S 가챠)
 const CHAR_GRADE = { musa: "C", archer: "C", spear: "C", monk: "C", gunner: "C", priest: "B", necro: "B", assassin: "B", dosa: "B", yinyang: "B", summoner: "B", berserker: "B", bong: "A", moon: "S", thunder: "S", fox: "S", reaper: "S", haerang: "A", danbi: "A", cheonrang: "SS", hwaryeon: "SS", dolsoe: "C", pojol: "C", yakcho: "C", namu: "C", geommu: "B", mudang: "B", hwarang: "B", eosa: "A", sorikun: "A", eulji: "S", haemosu: "SS", jipsin: "A" };
-const GRADE_INFO = { C: { mul: 1.0, col: "#b3a894", name: "오품" }, B: { mul: 1.12, col: "#86a89a", name: "사품" }, A: { mul: 1.24, col: "#a86a80", name: "삼품" }, S: { mul: 1.3, col: "#e6b560", name: "이품" }, SS: { mul: 1.45, col: "#e0603e", name: "일품" } };
+const GRADE_INFO = { C: { mul: 1.0, col: "#b3a894", name: "오품" }, B: { mul: 1.12, col: "#86a89a", name: "사품" }, A: { mul: 1.24, col: "#6a84a0", name: "삼품" }, S: { mul: 1.3, col: "#e6b560", name: "이품" }, SS: { mul: 1.45, col: "#e0603e", name: "일품" } };
 // 11-29 사용자: 영웅 등급 이름은 영어 대신 품계로 (일품이 가장 높음). 화면에는 늘 gName(g). 영어판은 예전 글("C급")을 돌려 영어 사전이 그대로 맞게
 const gName = (g) => (typeof I18N !== "undefined" && I18N.lang === "en" ? g + "급" : (GRADE_INFO[g] && GRADE_INFO[g].name) || g + "급");
 // 기본 공격 사거리 (근거리 = 휘두르는 거리, 원거리 = 날아가는 거리)
@@ -881,6 +908,7 @@ const PET_RAR_MUL = { 1: 1.0, 2: 1.2, 3: 1.45, 4: 1.8 };
 
 // 가챠 영웅 등급별 확률 (사용자 요청 11-11): 높은 등급일수록 낮게. 당첨이면 그 영웅 조각 20개 (40개면 해금)
 // 11-19 출시 준비: 캐릭터 순차 공개 (출시일 LAUNCH 를 정하면 RELEASE_PLAN 순서대로 2주마다 2명씩 열림. null 이면 모두 공개 — 지금은 꺼 둠)
+// 12-04 사용자: 공개 주기는 아직 정하지 않음. 출시 뒤 인기(영웅별 판 수)와 영웅 소비 시간(run_end 의 char·sec)을 재서 정함. 위 '2주마다 2명'은 임시 값.
 const LAUNCH = null; // 예: "2027-01-15"
 const RELEASE_STEP_DAYS = 14, RELEASE_PER_STEP = 2;
 // 11-29 쓰지 않음(순서는 LAUNCH_LATER 가 정함)
@@ -897,17 +925,17 @@ const PITY_GRADE = { A: 0.7, S: 0.25, SS: 0.05 };
 
 // ===== 일일·주간·월간 미션 (사용자 요청 11-11) — 기간이 시작될 때의 기록과의 차이로 셈 =====
 const PERIOD_MISSIONS = {
-  d: [{ id: "d_kill", stat: "kills", n: 100, coin: 1, name: "요괴 100마리" }, { id: "d_room", stat: "rooms", n: 15, coin: 1, name: "방 15개 정리" }, { id: "d_boss", stat: "bosses", n: 1, coin: 1, name: "보스 1마리" },
-      { id: "d_skill", stat: "skillsUsed", n: 60, coin: 1, name: "스킬 60번" }, { id: "d_chest", stat: "chests", n: 3, coin: 1, name: "보물상자 3개" }],
-  w: [{ id: "w_kill", stat: "kills", n: 1000, coin: 3, name: "요괴 1000마리" }, { id: "w_boss", stat: "bosses", n: 10, coin: 3, name: "보스 10마리" }, { id: "w_room", stat: "rooms", n: 120, coin: 3, name: "방 120개 정리" },
-      { id: "w_raid", stat: "raidClear", n: 1, coin: 4, name: "보스 레이드 완료" }, { id: "w_duel", stat: "duelWins", n: 3, coin: 2, name: "1대1 3승" }],
-  m: [{ id: "m_kill", stat: "kills", n: 5000, coin: 8, name: "요괴 5000마리" }, { id: "m_boss", stat: "bosses", n: 40, coin: 8, name: "보스 40마리" }, { id: "m_room", stat: "rooms", n: 600, coin: 8, name: "방 600개 정리" },
+  d: [{ id: "d_kill", stat: "kills", n: 100, coin: 1, name: "요괴 100마리" }, { id: "d_room", stat: "rooms", n: 15, coin: 1, name: "방 15개 정리" }, { id: "d_boss", stat: "bosses", n: 1, coin: 1, name: "우두머리 1마리" },
+      { id: "d_skill", stat: "skillsUsed", n: 60, coin: 1, name: "기술 60번" }, { id: "d_chest", stat: "chests", n: 3, coin: 1, name: "보물상자 3개" }],
+  w: [{ id: "w_kill", stat: "kills", n: 1000, coin: 3, name: "요괴 1000마리" }, { id: "w_boss", stat: "bosses", n: 10, coin: 3, name: "우두머리 10마리" }, { id: "w_room", stat: "rooms", n: 120, coin: 3, name: "방 120개 정리" },
+      { id: "w_raid", stat: "raidClear", n: 1, coin: 4, name: "우두머리 토벌전 완료" }, { id: "w_duel", stat: "duelWins", n: 3, coin: 2, name: "1대1 3승" }],
+  m: [{ id: "m_kill", stat: "kills", n: 5000, coin: 8, name: "요괴 5000마리" }, { id: "m_boss", stat: "bosses", n: 40, coin: 8, name: "우두머리 40마리" }, { id: "m_room", stat: "rooms", n: 600, coin: 8, name: "방 600개 정리" },
       { id: "m_story", stat: "storyClear", n: 1, coin: 10, name: "스토리 완료" }, { id: "m_chest", stat: "chests", n: 50, coin: 6, name: "보물상자 50개" }],
 };
 // 11-29 사용자 "임무가 한 번에 뭉탱이로 깨짐" → 일일 임무는 9가지 중 날마다 5가지(판 2~3번은 해야 다 됨). 예전 5개는 한 판이면 다 끝났음
 const DAILY_POOL = [
   { id: "d_kill", stat: "kills", n: 250, coin: 1, name: "요괴 250마리" }, { id: "d_room", stat: "rooms", n: 35, coin: 1, name: "방 35개 정리" },
-  { id: "d_boss", stat: "bosses", n: 2, coin: 1, name: "보스 2마리" }, { id: "d_skill", stat: "skillsUsed", n: 150, coin: 1, name: "스킬 150번" },
+  { id: "d_boss", stat: "bosses", n: 2, coin: 1, name: "우두머리 2마리" }, { id: "d_skill", stat: "skillsUsed", n: 150, coin: 1, name: "기술 150번" },
   { id: "d_chest", stat: "chests", n: 6, coin: 1, name: "보물상자 6개" }, { id: "d_dodge", stat: "perfectDodge", n: 5, coin: 1, name: "완벽 회피 5번" },
   { id: "d_event", stat: "events", n: 2, coin: 1, name: "괴이한 방 2번" }, { id: "d_trial", stat: "trials", n: 1, coin: 1, name: "시련의 방 1번 통과" },
   { id: "d_tale", stat: "dailyRuns", n: 1, coin: 1, name: "오늘의 괴담 도전" },
@@ -918,7 +946,7 @@ Object.defineProperty(PERIOD_MISSIONS, "d", { get() { return dailyPick(typeof NO
 const PERIOD_NAME = { d: "일일", w: "주간", m: "월간" };
 
 // ===================== 11-19 2.2 이야기 개편 (사용자: "스토리가 주가 되고 중간중간 전투", "스토리칸 전체 화면") =====================
-// 장면마다 [말하는 사람, 대사] 줄. "나" = 지금 영웅(음성 없이 글만). 장마다 시작 → 3관문 → 중간보스(5) → 7관문 → 보스(10) → 마무리.
+// 장면마다 [말하는 사람, 대사] 줄. "나" = 지금 영웅(음성 없이 글만). 장마다 시작 → 3관문 → 중간 우두머리(5) → 7관문 → 우두머리(10) → 마무리.
 // 줄거리 축: 이름 없는 사냥꾼 무영 — 십 년 전 마지막 장 앞에서 저승사자에게 이름을 팔았다. 장마다 단서 하나씩.
 const STORY_LINES = {
   open: [
@@ -1144,4 +1172,333 @@ for (const [k, L] of Object.entries(STORY_LINES)) {
   const m = STORY_META[k], s = STORY[k] || (STORY[k] = { img: m ? m[0] : "sc_open", title: m ? m[1] : k, text: "" });
   if (m) { if (!s.imgOld && s.img !== m[0]) s.imgOld = s.img; s.img = m[0]; s.title = m[1]; }
   s.lines = L; s.text = L.map(([w, t]) => (w === "해설" ? t : `${w}: "${t}"`)).join("\n");
+}
+
+// ===================== 12-14 1부 새 이야기 초안 (디렉터 확정: 통합요약 2판·소설 5.2판 줄거리 그대로) =====================
+// 아직 게임에 연결하지 않음(build 에 안 들어감). 검토·그림·7장 코드가 준비되면 story_lines.js 를 이것으로 바꿈.
+// 형식은 옛 판과 같음: 장면마다 [말하는 사람, 대사]. "나" = 스토리 주인공 사당지기(12-14 디렉터: 남·여 선택, 화면엔 플레이어가 지은 이름). 영웅은 만남 장면(<장>_meet_<id>)으로 녹임 — 스킬 story-hero-weave.
+// 장 = 1 집 · 2 뒷산 석굴 · 3 동구 밖 석빙고 · 4 장터 대장간 · 5 개울가 늪 · 6 상엿집 아래 저승길 · 7 마을 어귀 장승.
+// 장마다 시작 → 3관문(s3) → 중간 우두머리(mid, 5관문) → 7관문(s7) → 우두머리(boss, 10관문) → 맺음(clear). 'end'(엔딩) 없음 — 7장 맺음이 2부 고을로 넘기는 걸이.
+// 12-14 GPT 검토 반영: 장면 2~10줄(서장 12줄), '나' 대사는 직업·무기·성별·출신 언급 금지(17명 누구나), 반디 정체는 1부에서 확정 안 함, 설명보다 관찰.
+// 반디 단서는 1부에서 셋만: 묵은 벼루 냄새(1장 s7) · 봉인하면 밝아짐(곳곳) · 성주 한 마디(1장 boss).
+const STORY_LINES_1214 = {
+  open: [
+    ["해설", "마을에서 제일 오래된 집, 그 뒤 작은 사당. 오방색 다섯 끈으로 묶인 검은 궤짝 안에 시조께서 요괴를 붓으로 묶어 둔 책, 요괴록이 있다."],
+    ["달래 할멈", "이름을 대충 부르면 그분들도 대충 듣는다. 다시. 조왕 할미, 터주 대감, 업 구렁이, 측신 각시, 성주 대감."],
+    ["나", "보이지도 않는데 무슨 상관이에요."],
+    ["해설", "그믐 전날, 할멈이 앓아누워 제사를 처음으로 걸렀다. 해 질 녘 사당 마당엔 낯선 신발 자국과 시큼한 먹 냄새. 나는 빗자루로 쓸어 버렸다."],
+    ["???", "…반디야… 숨이 막혀… 매듭이 조여… 풀어 줘…"],
+    ["나", "조금만 보고 바로 다시 묶으면 돼."],
+    ["해설", "푸른 매듭은 손이 떨렸다. 그런데 붉은 매듭부터는 이상하게 떨리지 않았다. 마지막 검은 매듭이 풀리는 순간 등불이 꺼졌다."],
+    ["해설", "책장들이 새 떼처럼 날아올랐다. 몇 장은 멀리 가지 못하고 집 안으로 쏟아져 들어갔다. 부엌으로, 장독대로, 곳간으로, 대청으로."],
+    ["반디", "휴, 살았다! 고마워. 나는 이 책의 정령 반디야."],
+    ["나", "책장이 다 날아갔어… 내가 풀어서."],
+    ["반디", "괜찮아. 이 책은 사당지기 핏줄의 손으로만 다시 묶을 수 있어. 내가 도와줄게."],
+    ["해설", "마당에서 쿵 소리. 할멈이 날아가는 책장의 먹 기운을 맞고 쓰러져 있었다. 손등이 먹물처럼 검게 물들어 있었다."],
+    ["반디", "집 안에 떨어진 장들을 되찾으면 걷힐 거야. 서둘러. 부엌 쪽이야!"],
+  ],
+
+  // ── 1장 · 집 (새 맵: 부엌 → 장독대 → 곳간 → 뒷간 → 대청) ──
+  1: [
+    ["해설", "아궁이에서 검은 불이 타고 있었다. 장작도 없이, 소리도 없이. 아침마다 대충 놓던 정화수 그릇이 깨져 있었다."],
+    ["해설", "검은 불 속에서 쪽 찐 머리에 앞치마를 두른 무언가가 일어섰다. 머리 위로 먹 글씨가 떠올랐다. 재를 먹는 불귀."],
+    ["반디", "요괴야! 바닥의 물 자국을 밟아. 그 위에선 검은 불이 수그러들어!"],
+  ],
+  f1_s3: [
+    ["해설", "부엌의 불귀는 책에 빨려 들어가기 전, 깨진 정화수 그릇 쪽으로 손을 뻗었다."],
+    ["나", "…왜 그쪽으로 손을 뻗었을까."],
+    ["해설", "장독대. 독마다 금이 가며 검은 장이 흘러나온다. 독이 다 깨지기 전에 장 귀신을 막아야 한다."],
+    ["해설", "쓰러진 독 귀신이 손가락으로 땅에 말 마(午) 자를 그었다. 말날. 장 담그는 날. 올봄 할멈이 앓느라 장을 못 담갔던 게 떠올랐다."],
+  ],
+  f1_mid: [
+    ["해설", "곳간에서 쥐 떼가 쏟아져 나왔다. 그 뒤에서 비늘마다 먹이 번진 구렁이가 똬리를 틀고 있었다. 곡식을 훔치는 구렁이."],
+    ["반디", "봉인해! 책에 묶는 게 법도야."],
+  ],
+  f1_s7: [
+    ["해설", "구렁이가 쓰러지자 곳간 안쪽에 우리 집 곡식이 하나도 빠짐없이 쌓여 있었다. 훔친 게 아니라 지키고 있었던 것이다."],
+    ["반디", "먹에 물들면 다 이상한 짓을 해. 그래서 묶는 거야."],
+    ["측신 각시", "…삼천이백열둘, 삼천이백열셋… 아이고! 너 때문에 까먹었잖아!"],
+    ["측신 각시", "너 옆에 그거. 냄새 나. 묵은 벼루 냄새."],
+    ["반디", "무, 무슨 냄새!"],
+    ["측신 각시", "아니다, 됐어. 뒷간 귀신이 냄새 타령하면 웃기지. 삼천이백… 아, 또 까먹었다."],
+  ],
+  f1_boss: [
+    ["해설", "대청에 들어서자 집 전체가 비틀렸다. 대들보의 상량문이 검게 번져 있었다. 집 전체를 짊어진 듯한 늙은 대감이 내려왔다. 집을 무너뜨리는 대들보 귀신."],
+    ["반디", "네 기둥에 표식이 있어! 동서남북 하나씩 밟아!"],
+  ],
+  f1_clear: [
+    ["성주 대감", "…너는… 등불 장의 아이가…"],
+    ["반디", "얼른 봉인해!"],
+    ["나", "방금 뭐라고 했어?"],
+    ["반디", "먹에 물들면 헛소리를 해."],
+    ["해설", "다섯 장이 돌아오자 할멈이 눈을 떴다. 할멈은 첫 장 '재를 먹는 불귀'에 등불을 가까이 댔다. 검은 글씨 아래로 희미하게 다른 글씨가 비쳤다."],
+    ["달래 할멈", "조왕 할미는… 무사하시냐. 얘야, 이 책은 누가 고쳐 쓰고 있다. 그리고 맨 끝 장에 있는 그것이…"],
+    ["해설", "할멈의 손등에서 먹이 확 번졌다. 할멈은 다시 깊은 잠에 빠졌다. 사당 마루 밑에는 검은 붓 자국과 하얀 등잔 재가 남아 있었다."],
+    ["반디", "나머지 장들은 마을로 흩어졌어. 다 찾아야 할머니가 깨어나셔."],
+    ["나", "조왕 할미, 터주 대감, 업 구렁이, 측신 각시, 성주 대감. …갔다 올게요."],
+  ],
+
+  // ── 2장 · 뒷산 석굴 ──
+  2: [
+    ["해설", "뒷산 석굴에서 도깨비들이 패를 갈라 싸우고 있었다. 서로를 '왕'이라 부른다. 누가 진짜 왕인지 이름이 뒤섞여 버렸다."],
+    ["반디", "이쪽을 치면 저쪽이 덤벼. 한 무리씩!"],
+  ],
+  f2_s3: [
+    ["해설", "굽이마다 도깨비를 막던 삿갓 쓴 남자가 돌아보았다."],
+    ["무영", "무영이라 불러라. 떠돌이 토벌꾼이다. 이 마을에 먹 냄새가 퍼져서 왔다."],
+    ["무영", "벽의 저 손바닥 먹 자국은 만지지 마라. 이름을 덧쓰는 먹이다. 나는 이런 먹을 십 년째 쫓고 있다."],
+    ["나", "왜요?"],
+    ["무영", "…잃어버린 게 있어서."],
+  ],
+  f2_mid: [
+    ["해설", "두 패의 도깨비 우두머리가 한꺼번에 덤빈다. 서로 자기가 왕이라며."],
+  ],
+  f2_s7: [
+    ["반디", "여긴 바람이 안 드는데 등불이 흔들려. 빨리 묶자."],
+    ["무영", "책 정령치고는 서두르는군."],
+  ],
+  f2_boss: [
+    ["해설", "석굴 맨 안쪽, 깨진 갓을 쓴 도깨비 왕이 방망이를 들고 앉아 있다. 머리 위 먹 글씨는 '아이를 홀리는 도깨비 왕'."],
+    ["무영", "씨름판 금 안에서 맞서라. 도깨비는 힘겨루기를 피하는 놈을 얕본다."],
+  ],
+  f2_clear: [
+    ["해설", "도깨비 왕은 씨름에 진 도깨비답게 껄껄 웃더니, 다 닳은 관솔불 하나를 내 손에 쥐여 주었다. 밤길 잃은 아이에게 쥐여 주듯이."],
+    ["해설", "그러고는 말없이 책 속으로 들어갔다. 반디의 빛이 또 조금 밝아졌다."],
+    ["나", "…아이를 홀리는 도깨비가, 왜."],
+  ],
+
+  // ── 3장 · 동구 밖 석빙고 ──
+  3: [
+    ["해설", "동구 밖 석빙고에서 서리가 뿜어져 나와 개울이 한여름 밤에 얼었다. 얼음이 마을 우물 쪽으로 번진다."],
+    ["반디", "우물까지 얼면 마을 물이 끊겨! 서둘러!"],
+  ],
+  f3_s3: [
+    ["해설", "얼음 기둥마다 빙고를 지키던 군사들이 갇혀 있다. 얼음 속으로 검은 먹이 실처럼 번져 있다."],
+  ],
+  f3_mid: [
+    ["해설", "검은 갓을 쓴 사람들이 길을 막았다. 낡은 아전 옷, 떠돌이 필사꾼 행색. 손에는 먹을 머금은 커다란 붓."],
+    ["무영", "흑필회다. 이름을 잃은 자들이 모인 무리다."],
+    ["흑필회 아전", "나는 호적에서 지워진 사람이다. 서리가 붓 한 번 그었더니 없는 사람이 되더군. 이름은 종이 위의 먹일 뿐. 다시 쓰면 그만이다."],
+    ["흑필회 아전", "그분은 우리가 잃은 이름을 다시 적어 주실 거다."],
+  ],
+  f3_s7: [
+    ["해설", "흑필회는 허공에 검은 획을 긋고 사라졌다. 바닥에 종잇조각 하나. 지워진 이름들이 빼곡히 적힌 명단이었다."],
+    ["나", "그분이… 누구야?"],
+  ],
+  f3_boss: [
+    ["해설", "가장 깊은 얼음방. 서리 낀 갑옷의 장군이 일어선다. 얼음이 우물에 닿기 전에."],
+  ],
+  f3_clear: [
+    ["해설", "갑옷에서 먹이 흘러내렸다. 늙은 군관이었다. 그는 말을 하지 못하고, 얼어붙은 손으로 석빙고 문밖을 가리켰다."],
+    ["해설", "마을 아이들이 여름마다 얼음을 받아 가던 자리였다."],
+  ],
+
+  // ── 4장 · 장터 대장간 ──
+  4: [
+    ["해설", "장날 밤, 대장간 불이 지붕보다 높이 치솟아 장터로 번졌다. 불가사리 떼가 장꾼들의 쇠붙이를 노린다."],
+    ["반디", "갇힌 장꾼들부터 빼내!"],
+  ],
+  f4_s3: [
+    ["해설", "쇳물 위에 흰 도포에 검은 갓을 쓴 남자가 서 있었다. 먹을 머금은 듯 검은 입술. 장꾼들이 '먹선비'라고 수군거렸다."],
+    ["해설", "무영의 얼굴이 굳었다. 처음 보는 표정이었다."],
+  ],
+  f4_mid: [
+    ["먹선비 연", "연이라 한다. 오늘은 싸우러 온 게 아니다. 인사를 하러 왔지."],
+    ["먹선비 연", "그날 밤 매듭을 푼 손이 이 손이로구나. 네가 풀었다고 믿느냐?"],
+    ["나", "…제가 풀었어요."],
+    ["먹선비 연", "그래. 그렇게 믿어라. 그게 편하겠지."],
+    ["해설", "연은 붓으로 검은 획을 요괴로 바꿔 던지고 사라졌다."],
+  ],
+  f4_s7: [
+    ["해설", "쇳물 위에 글씨 한 줄이 식어 가고 있었다. 다섯 번째 매듭은 쉬웠느냐."],
+    ["나", "아는 사람이에요?"],
+    ["해설", "무영은 대답하지 않았다."],
+  ],
+  f4_boss: [
+    ["해설", "가장 큰 화로 속에서 불 도깨비 왕이 쇠못 박힌 방망이를 꺼낸다."],
+    ["반디", "우물물 표식으로 불을 꺼 가며 싸워!"],
+  ],
+  f4_clear: [
+    ["해설", "쓰러진 도깨비 왕 곁에 빈 막걸리 사발이 굴러다녔다."],
+    ["장꾼", "대장장이 영감이 첫 쇠 뽑을 때마다 화로에 한 사발씩 올리던 건데…"],
+  ],
+
+  // ── 5장 · 개울가 늪 ──
+  5: [
+    ["해설", "미나리꽝이 썩은 늪이 되었다. 안개 속에서 아홉 꼬리 여인이 물 위를 걸어왔다. 머리 위 먹 글씨는 '사람을 홀리는 여우'."],
+    ["구미호", "길을 알려 줄까? 두꺼비 왕은 서쪽 갈대밭에 있단다."],
+  ],
+  f5_s3: [
+    ["해설", "서쪽은 진흙 구덩이와 독 안개뿐이었다."],
+    ["반디", "여우 말대로 왔는데… 함정이야!"],
+  ],
+  f5_mid: [
+    ["해설", "여우가 '피해!' 하면 꼬리를 휘두르지 않고, '가만있어!' 하면 꼬리를 내리친다. 말과 반대로 움직여야 산다."],
+  ],
+  f5_s7: [
+    ["구미호", "…홀린 게 아니야… 서쪽으로 가지 말라고… 거긴 깊다고… 말이 거꾸로 나와…"],
+    ["무영", "동쪽이다."],
+  ],
+  f5_boss: [
+    ["해설", "동쪽 늪 바닥에서 동전 목걸이를 단 두꺼비 왕이 솟아올랐다."],
+    ["반디", "소금 표식을 밟아! 독이 씻겨!"],
+  ],
+  f5_clear: [
+    ["해설", "두꺼비 왕이 토해 낸 장을 등불 아래 펼쳤다. 이번에는 덧칠 아래 원래 글씨가 또렷했다. 시조의 단정한 글씨."],
+    ["해설", "개울을 지키는 늙은 두꺼비 신. 가뭄 든 해에는 제 몸의 물을 짜내 논에 대 주었다. 묶지 말 것. 이름만 적어 기억할 것."],
+    ["해설", "그 위에, 시큼한 먹으로 거칠게 덧칠한 글씨. 돈을 삼키는 두꺼비."],
+    ["나", "반디야, 넌 책에 살았잖아. 몰랐어?"],
+    ["반디", "…난 잠들어 있었어. 아주 오래. 그러니까 더 빨리 다 묶어야 해. 누가 또 덧칠하기 전에."],
+  ],
+
+  // ── 6장 · 상엿집 아래 저승길 ──
+  6: [
+    ["해설", "마을 끝 상엿집 마룻바닥 아래로 끝없는 돌계단이 나 있었다. 저승길이다."],
+    ["반디", "…저승 기운 때문인가. 빛이 자꾸 흐려져."],
+  ],
+  f6_s3: [
+    ["판관", "이름을 모르는 자는 이 문을 지날 수 없다."],
+  ],
+  f6_mid: [
+    ["해설", "소머리 옥졸과 말머리 옥졸이 길을 막는다."],
+  ],
+  f6_s7: [
+    ["해설", "지하 궁궐 옥좌. 저승사자는 칼을 뽑지 않았다. 대신 물었다."],
+    ["저승사자", "사당 집 아이야. 네가 봉인한 부엌 불귀. 그 원래 이름이 무엇이냐."],
+    ["나", "…조왕 할미."],
+    ["저승사자", "장독대 귀신은. 곳간 구렁이는. 대들보 귀신은."],
+    ["나", "터주 대감. 업 구렁이. 성주 대감. …제가 우리 집 신들을 책에 가뒀어요."],
+  ],
+  f6_boss: [
+    ["저승사자", "네 시조는 사람을 해치는 것만 묶었다. 누군가 몇백 년 동안 책장에 먹을 덧칠해 신들을 '요괴'로 바꿔 끌어들였다."],
+    ["저승사자", "말로 배운 것은 금방 잊는다. 내 앞에서 버텨 보아라."],
+  ],
+  f6_clear: [
+    ["저승사자", "진짜 요괴는 묶고, 덧칠된 신은 먹을 씻고 원래 이름을 불러 보내 주어라. 그것을 위령이라 한다. 가려내는 것이 사당지기의 일이다."],
+    ["반디", "위령은 위험해. 이름을 잘못 부르면 령이 찢어져. 봉인이 법도야."],
+    ["저승사자", "맞는 말이다. 큰 신들은 이름 조각이 없으면 아직 못 보낸다. 작은 것부터 해 보아라."],
+    ["해설", "가장 작은 이름부터 불렀다. 석빙고의 늙은 군관. 먹이 씻겨 나가고 군관이 책 밖으로 걸어 나왔다."],
+    ["늙은 군관", "아이들 여름 얼음… 이제야 생각났구나."],
+    ["저승사자", "그리고 아이야. 곁에 있는 것의 이름도 언젠가 불러 보아라."],
+  ],
+
+  // ── 7장 · 마을 어귀 장승 (흑필회 중간 보스) ──
+  7: [
+    ["해설", "마을로 돌아오는 길, 장승 앞에 흑필회가 기다리고 있었다. 석빙고의 아전, 떠돌이 필사꾼, 처음 보는 몰락 양반 차림의 사내."],
+    ["해설", "셋이 동시에 붓을 휘두르자 장승의 얼굴이 검게 덧칠되었다. 마을을 닫는 장승."],
+  ],
+  f7_s3: [
+    ["무영", "붓부터 쳐 내라. 덧칠할 틈을 주지 마."],
+    ["해설", "무영이 처음으로 칼을 들고 나란히 섰다."],
+  ],
+  f7_mid: [
+    ["해설", "흑필회가 바닥에 붓질을 할 때마다 쓰러진 도깨비들이 다시 일어선다."],
+  ],
+  f7_s7: [
+    ["흑필회 필사꾼", "책을 다 모으면 네 할멈이 깨어난다고? 누가 그러더냐."],
+  ],
+  f7_boss: [
+    ["몰락 양반", "우리 집안 이름은 족보에서 파였다. 역적 하나 났다고 삼대가 지워졌지. 그분은 다시 적어 주겠다고 하셨다."],
+  ],
+  f7_clear: [
+    ["몰락 양반", "꼬마야, 그 책… 다 모으면 누가 기뻐할지 생각은 해 봤느냐."],
+    ["해설", "장승의 먹을 씻어 내자 두 장승이 원래 얼굴로 돌아왔다. 천하대장군, 지하여장군. 나는 이름을 한 번 더 불렀다. 이번엔 대충이 아니었다."],
+    ["해설", "사당에서 되찾은 장들을 책에 묶었다. 이상했다. 봉인한 장들의 가장자리에서 검은 먹이 조금씩 번지고 있었다. 위령으로 보낸 군관의 장만 깨끗했다."],
+    ["반디", "책이 낫는 중이야. 장이 다 모이면 할머니도 깨어나실 거야."],
+    ["해설", "그날 밤, 책 맨 끝의 빈 장 위로 검은 먹이 저절로 스며 나와 한 줄을 썼다."],
+    ["???", "잘했다, 작은 문지기야. 다음 종이는 더 넓구나."],
+    ["해설", "먹은 연기가 되어 장승 사이를 지나, 고을로 가는 길로 낮게 깔려 흘러갔다."],
+    ["무영", "나는 저 먹을 따라간다. 너는?"],
+    ["반디", "고을로 가자. 장이 아직 많이 남았어."],
+    ["해설", "1부 · 집과 마을 — 끝이 아니다. 2부 고을로 이어진다."],
+  ],
+};
+
+// 장면 그림 키·제목 (그림은 새로 만들 것: st3_*). 장 제목은 '장'.
+const STORY_META_1214 = {
+  open: ["st3_open", "서장 · 그믐밤의 사당"],
+  1: ["st3_ch1", "1장 · 집"], 2: ["st3_ch2", "2장 · 뒷산 석굴"], 3: ["st3_ch3", "3장 · 동구 밖 석빙고"], 4: ["st3_ch4", "4장 · 장터 대장간"],
+  5: ["st3_ch5", "5장 · 개울가 늪"], 6: ["st3_ch6", "6장 · 상엿집 아래 저승길"], 7: ["st3_ch7", "7장 · 마을 어귀 장승"],
+  f1_s3: ["st3_f1_s3", "말날"], f1_mid: ["st3_f1_mid", "곳간의 구렁이"], f1_s7: ["st3_f1_s7", "묵은 벼루 냄새"], f1_boss: ["st3_f1_boss", "대들보 귀신"], f1_clear: ["st3_f1_clear", "고쳐 쓴 글씨"],
+  f2_s3: ["st3_f2_s3", "떠돌이 토벌꾼"], f2_boss: ["st3_f2_boss", "씨름판"], f2_clear: ["st3_f2_clear", "닳은 관솔불"],
+  f3_mid: ["st3_f3_mid", "흑필회"], f3_s7: ["st3_f3_s7", "지워진 이름들"], f3_clear: ["st3_f3_clear", "여름 얼음"],
+  f4_s3: ["st3_f4_s3", "먹선비"], f4_mid: ["st3_f4_mid", "네가 풀었다고 믿느냐"], f4_s7: ["st3_f4_s7", "다섯 번째 매듭"], f4_clear: ["st3_f4_clear", "막걸리 사발"],
+  f5_s3: ["st3_f5_s3", "서쪽 갈대밭"], f5_s7: ["st3_f5_s7", "거꾸로 나오는 말"], f5_clear: ["st3_f5_clear", "시조의 글씨"],
+  f6_s7: ["st3_f6_s7", "이름을 묻다"], f6_clear: ["st3_f6_clear", "위령"],
+  f7_s3: ["st3_f7_s3", "나란히 선 칼"], f7_boss: ["st3_f7_boss", "족보에서 파인 이름"], f7_clear: ["st3_f7_clear", "다음 종이는 더 넓구나"],
+  f2_mid: ["st3_f2_mid", "두 패의 왕"], f2_s7: ["st3_f2_s7", "바람 없는 등불"],
+  f3_s3: ["st3_f3_s3", "얼음 속 군사들"], f3_boss: ["st3_f3_boss", "서리 낀 장군"],
+  f4_boss: ["st3_f4_boss", "불 도깨비 왕"],
+  f5_mid: ["st3_f5_mid", "거꾸로 말하는 여우"], f5_boss: ["st3_f5_boss", "동전 목걸이 두꺼비"],
+  f6_s3: ["st3_f6_s3", "이름 없는 자"], f6_mid: ["st3_f6_mid", "소머리와 말머리"], f6_boss: ["st3_f6_boss", "저승사자의 칼"],
+  f7_mid: ["st3_f7_mid", "다시 일어서는 도깨비"], f7_s7: ["st3_f7_s7", "흑필회 필사꾼"],
+};
+
+// ===================== 12-14 스토리 7장 구조 (1부 · 집과 마을) =====================
+// 디렉터 확정 줄거리(통합요약 2판·소설 5.2판) → story_lines_1214_draft.js 대사를 게임에 연결.
+// 기본은 꺼짐(지금 배포판 그대로). 시험 서버에서만: 개발자 도구에서 localStorage.story7 = "1" 뒤 새로 고침.
+// 무한의 방은 FLOORS 5층 그대로, 스토리만 CHAPTERS 7장. fi = 요괴 묶음·중간 우두머리·기운을 빌려 쓰는 옛 층 번호(0부터).
+// 새 맵(집 다섯 칸 room_h1_*, 마을 어귀 room_v1_*)이 들어오면 h1·v1 의 room 을 "h1"·"v1" 로 바꿈 — 그 전엔 옛 1층·5층 방을 빌림.
+const STORY7 = (() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("story7") === "1"; } catch (e) { return false; } })();
+// 12-14 7장 우두머리(흑필회 몰락 양반) — 7장 켬일 때만 BOSSES 에 넣음(무한의 방 FLOOR_BOSSES·배포판 도감에 끼지 않게). GPT: 먹붓 부채꼴·족보 지우기 직선·먹 손 3연타. 그림은 3D 완성 전까지 b_boss5 빌림
+if (STORY7 && typeof BOSSES !== "undefined" && !BOSSES.b_yangban) BOSSES.b_yangban = { name: "몰락 양반", hp: 5600, dmg: 44, spd: 110, r: 64, style: "ranged", pats: ["flamewave", "fissure", "slam"], near: ["blink"], art: "b_yangban" }; /* 12-14 ④ 3D 뼈대 띠(fd 한 방향) 설치 — 소매 주머니 칸은 PICK 으로 건너뜀 */
+const CHAPTERS = [
+  Object.assign({}, FLOORS[0], { id: "h1", name: "집", fi: 0, bgRoom: "h1", bgN: 5, bgSeq: 1, haz: null, look: "f1", enemies: ["slime", "jongi", "kkoma", "kkokdu"] }), /* 12-14 첫 플레이 시험: 부엌에 해골 궁수·피박쥐(무덤·동굴 요괴) → 먹·종이·집 요괴로(있는 그림), 해골·박쥐는 2장 석굴에 그대로 */
+  Object.assign({}, FLOORS[0], { id: "f1", name: "뒷산 석굴", fi: 0 }),
+  Object.assign({}, FLOORS[1], { id: "f2", name: "동구 밖 석빙고", fi: 1, bgRoom: "i1", bgN: 3, look: "f1" }),
+  Object.assign({}, FLOORS[2], { id: "f3", name: "장터 대장간", fi: 2 }),
+  Object.assign({}, FLOORS[3], { id: "f4", name: "개울가 늪", fi: 3 }),
+  Object.assign({}, FLOORS[4], { id: "f5", name: "상엿집 아래 저승길", fi: 4 }),
+  Object.assign({}, FLOORS[4], { id: "v1", name: "마을 어귀 장승", fi: 4, bgRoom: "v1", haz: null, look: "f1", boss: "b_yangban", bossName: "몰락 양반", el: 0, enemies: ["skel", "brute", "wisp", "clone", "jangseung", "sotdae", "gaksi"] }),
+];
+const storyFloors = () => (STORY7 ? CHAPTERS : FLOORS);
+const storyLen = () => storyFloors().length;
+const chFi = (f) => (STORY7 ? (CHAPTERS[f - 1] || CHAPTERS[0]).fi : (f - 1) % 5);
+/* 12-18 Fable round32 8번: 7장이 옛 5층 fi 를 빌려 '저승 기운'으로 뜸 → 장에 el(YOKAI_EL 번호)이 있으면 그것을 씀(7장 마을 어귀 = 그림자) */
+const chEl = (f) => { const c = STORY7 ? CHAPTERS[f - 1] : null; return c && c.el != null ? c.el : chFi(f) % 5; };
+if (STORY7 && typeof STORY_LINES_1214 !== "undefined") {
+  const old = {};
+  for (const k of Object.keys(STORY)) if (/^(open|\d|f\d_(s3|mid|s7|boss|clear)|end)$/.test(k)) { old[k] = STORY[k].img; delete STORY[k]; }
+  for (const [k, L] of Object.entries(STORY_LINES_1214)) {
+    const m = (typeof STORY_META_1214 !== "undefined" && STORY_META_1214[k]) || null;
+    STORY[k] = { img: m ? m[0] : "sc_open", imgOld: old[k] || old.open || "sc_open", title: m ? m[1] : k, lines: L, text: L.map(([w, t]) => (w === "해설" ? t : `${w}: "${t}"`)).join("\n") };
+  }
+}
+
+// ===================== 12-19 스토리 주인공 '사당지기' — 싸우는 캐릭터 자리 (제16차 부서회의) =====================
+// 7장 켬(STORY7)일 때만. CHARS(영웅 목록·뽑기·도감·상점)에는 넣지 않고 CHAR 표에만 넣어 스토리 전용으로 씀.
+// 여 = 원거리 오방색 매듭 추(완성), 남 = 근거리 등불 장대(제작 중 → 고르기 창에서 잠금).
+// 기술 초안 GPT 프로듀서(묶기 0.65배·뒷걸음 0.8배·보호막 8%), 장판·비기 값은 다른 영웅 딜과 맞춰 Claude 가 정함.
+const KEEPER_READY = { f: true, m: true };
+const keeperId = (sex) => "keeper_" + (sex === "m" ? "m" : "f");
+const isKeeper = (id) => /^keeper_[fm]$/.test(id || "");
+if (STORY7) {
+  const C5 = "#d1a03a";
+  CHAR.keeper_f = { id: "keeper_f", name: "사당지기", job: "매듭꾼", storyOnly: true, unlock: { type: "start", text: "스토리에서 만나요" }, col: "#d1a03a", hp: 200, atk: 25, spd: 260, range: "원거리",
+    basic: { name: "매듭 추", cd: 0.48, fx: [{ t: "proj", d: 1, spd: 820, life: 0.76, r: 11, col: C5, shape: "knot", pierce: 1 }] },
+    sk: [
+      { name: "오방 매듭 묶기", ic: "", cd: 6, desc: "매듭 추 3개를 부채꼴로 던져 각 90% 피해, 맞은 요괴는 느려짐", fx: [{ t: "proj", n: 3, spread: 0.62, d: 0.9, spd: 600, life: 0.95, r: 13, col: C5, shape: "knot", pierce: 2, slow: 0.35 }] },
+      { name: "뒷걸음 매듭", ic: "", cd: 8, desc: "뒤로 구르며 잠깐 무적, 앞으로 매듭 추를 던져 120% 피해 + 밀쳐냄", fx: [{ t: "proj", d: 1.2, spd: 820, life: 0.7, r: 14, col: C5, shape: "knot", pierce: 1, knock: 90 }, { t: "dash", dist: 220, d: 0, inv: 0.4, back: true, col: C5 }] },
+      { name: "반디 부르기", ic: "", cd: 12, desc: "4초 동안 반디 빛이 곁을 돌며 초당 110% 피해, 요괴를 느리게 함", fx: [{ t: "zone", r: 170, dur: 4, dps: 1.1, slow: 0.25, follow: true, col: C5, at: "self" }] },
+      { name: "다섯 빛", ic: "", cd: 42, ult: true, desc: "다섯 매듭의 빛이 다섯 번 퍼져 각 110% 피해, 최대 체력 12% 보호막", fx: [{ t: "repeat", n: 5, gap: 0.28, fx: { t: "nova", r: 250, d: 1.1, col: C5, follow: true } }, { t: "heal", shield: 0.12 }] },
+    ] };
+  CHAR_GRADE.keeper_f = "C"; CHAR_RANGE.keeper_f = 620;
+  JOB_NAMES.keeper_f = [["매듭지기", "등불지기"], ["오방 매듭꾼", "사당 문지기"], ["이름지기", "요괴록지기"]];
+  JOB_NAMES_EX.keeper_f = [["매듭 명인", "큰 등불지기"], ["이름을 부르는 이", "요괴록의 주인"]];
+  JOB_TRAITS.keeper_f = [{ atk: .08, as: .08 }, { hp: .10, cdr: .08 }];
+  // 남 = 근접 등불 장대: 넓게 휘두르고 등불을 세워 버팀(그림 완성 전에는 KEEPER_READY.m 이 잠금)
+  CHAR.keeper_m = { id: "keeper_m", name: "사당지기", job: "등불지기", storyOnly: true, unlock: { type: "start", text: "스토리에서 만나요" }, col: "#c9783a", hp: 250, atk: 24, spd: 255, range: "근접",
+    basic: { name: "등불 장대", cd: 0.52, fx: [{ t: "arc", d: 1.1, r: 145, ang: 1.5, col: "#e0a85a" }] },
+    sk: [
+      { name: "등불 휘두르기", ic: "", cd: 7, desc: "장대를 한 바퀴 크게 휘둘러 160% 피해 + 밀쳐냄", fx: [{ t: "nova", r: 175, d: 1.6, knock: 140, col: "#e0a85a" }] },
+      { name: "앞걸음 후리기", ic: "", cd: 8, desc: "앞으로 내달리며 잠깐 무적, 지나간 적에게 150% 피해", fx: [{ t: "dash", dist: 240, d: 1.5, inv: 0.35, col: "#e0a85a" }] },
+      { name: "등불 세우기", ic: "", cd: 13, desc: "5초 동안 선 자리에 등불을 세워 초당 100% 피해, 요괴를 느리게 함 + 최대 체력 8% 보호막", fx: [{ t: "zone", r: 180, dur: 5, dps: 1.0, slow: 0.3, col: "#e0a85a", at: "self" }, { t: "heal", shield: 0.08 }] },
+      { name: "온 마을의 등불", ic: "", cd: 42, ult: true, desc: "겨눈 곳 둘레에 등불 12개가 떨어져 각 190% 피해, 최대 체력 12% 보호막", fx: [{ t: "strike", n: 12, scatter: 200, r: 85, d: 1.9, delay: 0.5, stagger: 0.08, col: "#e0a85a" }, { t: "heal", shield: 0.12 }] },
+    ] };
+  CHAR_GRADE.keeper_m = "C"; CHAR_RANGE.keeper_m = 145;
+  JOB_NAMES.keeper_m = [["등불 무사", "등불지기"], ["큰 등불꾼", "사당 문지기"], ["이름지기", "요괴록지기"]];
+  JOB_NAMES_EX.keeper_m = [["등불 명인", "큰 등불지기"], ["이름을 부르는 이", "요괴록의 주인"]];
+  JOB_TRAITS.keeper_m = [{ atk: .08, as: .08 }, { hp: .10, cdr: .08 }];
+  // data.js 가 4·5차 이름을 합친 뒤에 이 파일이 실행되므로 여기서 직접 이어 붙임(12-19 Fable: 4·5차가 3차와 같은 이름)
+  for (const k of ["keeper_f", "keeper_m"]) JOB_NAMES[k].push(...JOB_NAMES_EX[k]);
 }
