@@ -1770,10 +1770,10 @@ function updateMob(m, dt) {
     else if (m.t <= 0) meleeWind(m, tg, ai === "weave" ? 0.32 : 0.45);
   } else if (ai === "ranged") {
     if (d > 460) moveToward(m, tg.x, tg.y, spd, dt); else if (d < 260) { const a = angTo(tg, m); moveToward(m, m.x + Math.cos(a) * 60, m.y + Math.sin(a) * 60, spd, dt); }
-    if (m.t <= 0) { m.st = "wind"; m.t = 0.35; m.flash = 0.35; const a = angTo(m, tg); schedule(0.35, () => { if (!m.alive || m.stunT > 0) return; const n = m.elite ? 3 : 1; for (let i = 0; i < n; i++) eShot(m, a + (i - (n - 1) / 2) * 0.22, m.def.shot.spd, m.dmg); }); m.t = m.def.shot.cd * rnd(0.85, 1.2) + 0.35; }
+    if (m.t <= 0) { m.st = "wind"; m.t = 0.35; m.flash = 0.35; const a = angTo(m, tg); m.face = a; if (Math.abs(Math.cos(a)) > 0.2) m.flip = Math.cos(a) < 0; /* 12-20 공격 준비 때 대상 쪽을 봄 — 없으면 공격 띠가 앞모습(영웅이 위에 있어도 얼굴) */ schedule(0.35, () => { if (!m.alive || m.stunT > 0) return; const n = m.elite ? 3 : 1; for (let i = 0; i < n; i++) eShot(m, a + (i - (n - 1) / 2) * 0.22, m.def.shot.spd, m.dmg); }); m.t = m.def.shot.cd * rnd(0.85, 1.2) + 0.35; }
   } else if (ai === "charger") {
     if (m.t <= 0 && d < 650) {
-      const a = angTo(m, tg); m.st = "wind"; m.t = 0.75;
+      const a = angTo(m, tg); m.st = "wind"; m.t = 0.75; m.face = a; if (Math.abs(Math.cos(a)) > 0.2) m.flip = Math.cos(a) < 0; /* 12-20 공격 준비 때 대상 쪽을 봄 — 없으면 공격 띠가 앞모습(영웅이 위에 있어도 얼굴) */
       G.tele.push({ shape: "line", x: m.x, y: m.y, a, len: 480, w: m.r * 2, t: 0, max: 0.75, team: 1, src: m, dmg: 0, follow: m });
       schedule(0.75, () => { if (!m.alive || m.stunT > 0) return; m.st = "charge"; m.t = 0.42; m.cvx = Math.cos(a) * 1150; m.cvy = Math.sin(a) * 1150; m.chit = false; });
       m.t = 0.75;
@@ -1789,7 +1789,7 @@ function updateMob(m, dt) {
   }
 }
 function meleeWind(m, tg, wind) {
-  const a = angTo(m, tg), R = m.r + 70;
+  const a = angTo(m, tg), R = m.r + 70; m.face = a; if (Math.abs(Math.cos(a)) > 0.2) m.flip = Math.cos(a) < 0; /* 12-20 공격 준비 때 대상 쪽을 봄 — 없으면 공격 띠가 앞모습(영웅이 위에 있어도 얼굴) */
   G.tele.push({ shape: "arc", x: m.x, y: m.y, a, r: R, w: 1.6, t: 0, max: wind, team: 1, src: m, dmg: m.dmg, follow: m });
   m.st = "wind"; m.t = wind;
   schedule(wind, () => { if (m.alive) m.t = rnd(0.7, 1.1); });
