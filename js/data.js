@@ -1464,6 +1464,8 @@ if (STORY7 && typeof STORY_LINES_1214 !== "undefined") {
     STORY[k] = { img: m ? m[0] : "sc_open", imgOld: old[k] || old.open || "sc_open", title: m ? m[1] : k, lines: L, text: L.map(([w, t]) => (w === "해설" ? t : `${w}: "${t}"`)).join("\n") };
   }
 }
+// 12-21 Gemini S5 방법 (다): 대사창에 말하는 인물 초상 — 없던 8명 새로, 저승사자·구미호는 게임 몸 그림 대신 같은 수묵 초상, 반디는 눈·입 없는 빛무리(1부 정체 숨김 규칙). 7장 켬일 때만.
+if (STORY7 && typeof STORY_FACE !== "undefined") Object.assign(STORY_FACE, { "측신 각시": "face_chuksin", "성주 대감": "face_seongju", "흑필회 아전": "face_ajeon", "흑필회 필사꾼": "face_pilsa", "먹선비 연": "face_meoksb", "장꾼": "face_jangkkun", "늙은 군관": "face_gungwan", "몰락 양반": "face_yangban", "저승사자": "face_jeoseung", "구미호": "face_gumiho7", "반디": "face_bandi7", "무영": "face_muyeong7" });
 
 // ===================== 12-19 스토리 주인공 '사당지기' — 싸우는 캐릭터 자리 (제16차 부서회의) =====================
 // 7장 켬(STORY7)일 때만. CHARS(영웅 목록·뽑기·도감·상점)에는 넣지 않고 CHAR 표에만 넣어 스토리 전용으로 씀.
