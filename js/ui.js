@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.159";
+const GAME_VERSION = "3.6.160";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -2603,6 +2603,8 @@ UI.vn = function (key, then) {
     <div class="vnctl"><button id="vnauto">자동</button><button id="vnlogb">지난 대사</button><button id="vnskip">건너뛰기</button></div>
     <div class="vnbox"><div class="vnface"></div><div class="vnmain"><div class="vnname"></div><p class="vntext"></p></div><span class="vnnext"></span></div><div class="vnlog" hidden></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+  { const VF = { f5_boss: 52 }, fy = VF[key]; if (fy != null) { const b = el.querySelector(".vnbg"); b.style.backgroundPosition = `center ${fy}%`; b.style.transformOrigin = `center ${fy}%`; b.style.animationName = "vnkbz"; } }
+  // 12-22 Gemini 72차: 바닥 사물이 대사창에 가리는 장면만 초점 세로값, 켄번스는 줌만(1→1.04)
   let i = -1, typing = null, vh = null, auto = !!(SAVE.settings && SAVE.settings.vnAuto), shown = 0, full = "", t0 = 0, closed = false, autoT = null;
   const faceOf = (w) => w === "나" ? imgSrc("card_" + charArt(heroId)) : STORY_FACE[w] ? imgSrc(STORY_FACE[w]) : "";
   const stopV = () => { if (vh) { vh.stop(); vh = null; } clearTimeout(autoT); };
@@ -2618,7 +2620,7 @@ UI.vn = function (key, then) {
     el.querySelector(".vnname").textContent = w === "해설" ? "" : nm;
     full = I18N.lang === "en" ? I18N.tr(t) : t; shown = 0; t0 = performance.now(); el.querySelector(".vntext").textContent = ""; // 11-21 영어: 한 자씩 찍기 전에 통째로 번역
     const lg = el.querySelector(".vnlog"); lg.insertAdjacentHTML("beforeend", `<p>${w === "해설" ? "" : `<b>${esc(nm)}</b>`}${esc(t)}</p>`);
-    if (w !== "나" && typeof voice === "function" && !/autotest/.test(location.hash)) vh = voice(`s2_${key}_${i}`);
+    if (w !== "나" && typeof voice === "function" && !/autotest/.test(location.hash)) vh = voice(`${typeof STORY7 !== "undefined" && STORY7 ? "s7" : "s2"}_${key}_${i}`);
     typing = requestAnimationFrame(tick);
   };
   const kh = (e) => { if (e.code === "Escape") { e.preventDefault(); finish(); } else if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); next(); } };

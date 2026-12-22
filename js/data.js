@@ -1436,10 +1436,10 @@ const STORY_META_1214 = {
 
 // ===================== 12-14 스토리 7장 구조 (1부 · 집과 마을) =====================
 // 디렉터 확정 줄거리(통합요약 2판·소설 5.2판) → story_lines_1214_draft.js 대사를 게임에 연결.
-// 기본은 꺼짐(지금 배포판 그대로). 시험 서버에서만: 개발자 도구에서 localStorage.story7 = "1" 뒤 새로 고침.
+// 12-22 디렉터 "완벽히 완료된 작업은 게임에 얹어서 출시 준비" → 기본 켜짐(출시 기준표 S1). 옛 판 비교 시험만 localStorage.story7 = "0" 뒤 새로 고침.
 // 무한의 방은 FLOORS 5층 그대로, 스토리만 CHAPTERS 7장. fi = 요괴 묶음·중간 우두머리·기운을 빌려 쓰는 옛 층 번호(0부터).
 // 새 맵(집 다섯 칸 room_h1_*, 마을 어귀 room_v1_*)이 들어오면 h1·v1 의 room 을 "h1"·"v1" 로 바꿈 — 그 전엔 옛 1층·5층 방을 빌림.
-const STORY7 = (() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("story7") === "1"; } catch (e) { return false; } })();
+const STORY7 = (() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("story7") !== "0"; } catch (e) { return true; } })();
 // 12-14 7장 우두머리(흑필회 몰락 양반) — 7장 켬일 때만 BOSSES 에 넣음(무한의 방 FLOOR_BOSSES·배포판 도감에 끼지 않게). GPT: 먹붓 부채꼴·족보 지우기 직선·먹 손 3연타. 그림은 3D 완성 전까지 b_boss5 빌림
 if (STORY7 && typeof BOSSES !== "undefined" && !BOSSES.b_yangban) BOSSES.b_yangban = { name: "몰락 양반", hp: 5600, dmg: 44, spd: 110, r: 64, style: "ranged", pats: ["flamewave", "fissure", "slam"], near: ["blink"], art: "b_yangban" }; /* 12-14 ④ 3D 뼈대 띠(fd 한 방향) 설치 — 소매 주머니 칸은 PICK 으로 건너뜀 */
 const CHAPTERS = [
