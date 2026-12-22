@@ -2599,7 +2599,8 @@ function drawGuide(g) {
   else { const L = G.cur.links || {}; const ds = Object.keys(L); const boss = ds.find((d) => { const t = G.rooms.get(L[d]); return t && (t.type === "boss" || t.type === "exit") && !t.cleared; }); const nv = ds.find((d) => { const t = G.rooms.get(L[d]); return t && !t.visited; });
     const d = boss || (firstRun && G.cur.cleared ? nv : null); if (!d) return; [tx, ty] = DP[d]; label = boss ? (G.rooms.get(L[boss]).type === "boss" ? "우두머리" : "출구") : "안 가 본 방"; }
   const dd = Math.hypot(tx - p.x, ty - p.y); if (dd < 140) return;
-  const a = Math.atan2(ty - p.y, tx - p.x), rr = 70, pul = 0.6 + Math.sin(G.time * 5) * 0.3;
+  const a = Math.atan2(ty - p.y, tx - p.x), rr = 70 + Math.max(0, -Math.sin(a)) * 92, pul = 0.6 + Math.sin(G.time * 5) * 0.3;
+  /* 12-23 안내 화살표가 위쪽 문을 가리킬 때 영웅 얼굴을 가림 → 위쪽일수록 반지름을 키워 머리 위로 */
   g.save(); g.translate(p.x + Math.cos(a) * rr, p.y - 20 + Math.sin(a) * rr); g.rotate(a); if (firstRun && !SAVE.settings.guide) g.scale(1.6, 1.6); g.globalAlpha = pul;
   g.fillStyle = label === "우두머리" ? "#ff6a5a" : "#ffd27a"; g.shadowColor = g.fillStyle; g.shadowBlur = 12;
   g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -10); g.lineTo(-3, 0); g.lineTo(-8, 10); g.closePath(); g.fill(); g.restore();
