@@ -4,6 +4,16 @@ const NET_SIGNAL = "";
 // 방장(host)이 게임을 돌리고, 친구(guest)는 조작만 보내고 방장이 보낸 화면 상태를 그린다.
 // 협동: 스토리·무한의 방 (둘 다 같은 편) / 대전: 1대1 (친구가 상대편)
 "use strict";
+// 12-23 Fable A4: 손님이 보낸 load 값 거르기 (영웅·기술·펫·칭호는 있는 것만, 숫자는 범위 안, 없으면 기본값)
+function netLoad(l) {
+  l = l && typeof l === "object" ? l : {}; const num = (v, a, z, d) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(z, Math.round(v))) : d; };
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), eq = {}, lv = {};
+  for (const [k, v] of Object.entries(obj(l.equip)).slice(0, 8)) if (typeof v === "string" && typeof SKILLS !== "undefined" && SKILLS[v]) eq[String(k).slice(0, 4)] = v;
+  for (const [k, v] of Object.entries(obj(l.skillLv)).slice(0, 12)) if (typeof SKILLS !== "undefined" && SKILLS[k]) lv[k] = num(v, 1, 99, 1);
+  const mods = (Array.isArray(l.mods) ? l.mods : []).slice(0, 12).map((m) => { const o = {}; for (const [k, v] of Object.entries(obj(m)).slice(0, 16)) if (typeof v === "number" && Number.isFinite(v)) o[String(k).slice(0, 24)] = Math.max(-5, Math.min(5, v)); return o; });
+  const pet = typeof l.pet === "string" && typeof PETS !== "undefined" && PETS[l.pet] ? l.pet : null, title = typeof l.title === "string" && typeof TITLES !== "undefined" && TITLES[l.title] ? l.title : null;
+  return { char: typeof l.char === "string" && typeof CHAR !== "undefined" && CHAR[l.char] && !CHAR[l.char].dummy ? l.char : "musa", enh: num(l.enh, 0, 99, 0), equip: eq, skillLv: lv, mods, pet, petLv: num(l.petLv, 1, 99, 1), title };
+}
 const NET = {
   role: null, client: false, peer: null, conn: null, code: "", lobby: null, rin: null, guestHero: null, sentFx: new WeakSet(), sentTx: new WeakSet(),
   lastSnap: 0, roomSent: null, bannerSent: null, uid: 0, cmap: new Map(), sendT: 0,
@@ -82,8 +92,8 @@ const NET = {
     return { char: S.sel, enh: (S.enh && S.enh[S.sel]) || 0, equip: eq, skillLv: lv, mods, pet: S.equip.pet, petLv: S.pets[S.equip.pet] || 1, title: S.equip.title };
   },
   onHost(m) {
-    if (m.t === "hello") { this.lobby.guest = { name: m.name, load: m.load, ver: m.ver, ready: true, fc: typeof m.fc === "string" ? m.fc.slice(0, 8) : "" }; this.send({ t: "lobby", mode: this.lobby.mode, host: nick(), ver: GAME_VERSION, char: SAVE.sel, diff: this.lobby.diff || "normal", fc: typeof FR !== "undefined" ? FR.code() : "" }); this.lobby.onUpdate && this.lobby.onUpdate(); }
-    else if (m.t === "load") { if (this.lobby && this.lobby.guest) { this.lobby.guest.load = m.load; this.lobby.onUpdate && this.lobby.onUpdate(); } }
+    if (m.t === "hello") { this.lobby.guest = { name: String(m.name == null ? "" : m.name).slice(0, 16), load: netLoad(m.load), ver: String(m.ver || ""), ready: true, fc: typeof m.fc === "string" ? m.fc.slice(0, 8) : "" }; this.send({ t: "lobby", mode: this.lobby.mode, host: nick(), ver: GAME_VERSION, char: SAVE.sel, diff: this.lobby.diff || "normal", fc: typeof FR !== "undefined" ? FR.code() : "" }); this.lobby.onUpdate && this.lobby.onUpdate(); }
+    else if (m.t === "load") { if (this.lobby && this.lobby.guest) { this.lobby.guest.load = netLoad(m.load); this.lobby.onUpdate && this.lobby.onUpdate(); } }
     else if (m.t === "i") { const cm = {}; for (const [k, v] of Object.entries(m)) { if (k === "t" || k === "__proto__" || k === "constructor" || k === "prototype") continue; if (typeof v === "number") { if (Number.isFinite(v)) cm[k] = v; } else if (typeof v === "boolean") cm[k] = v; else if (k === "keys" && v && typeof v === "object") { const kk = {}; for (const [a2, b2] of Object.entries(v)) if (typeof b2 === "boolean" && a2.length < 16) kk[a2] = b2; cm.keys = kk; } } m = cm; /* 12-11 Fable 2차: 손님 이동 신호에 글자·NaN 이 오면 방장 위치가 깨짐 → 숫자·참거짓만 받음 */ this.rin = Object.assign(this.rin || { keys: {} }, m); this.rin.mouseT = m.mt ? performance.now() : -1e9; const h = this.guestHero; if (h && m.tseq && m.tseq !== h._tseq) { h._tseq = m.tseq; h.tx = clamp(m.tx, 0, RW); h.ty = clamp(m.ty, 0, RH); } }
     else if (m.t === "k") { const h = this.guestHero; const okS = ["Q", "W", "E", "R", "D", "A"].includes(m.s), okXY = m.x == null || (Number.isFinite(m.x) && Number.isFinite(m.y)); /* 12-11 Fable 2차: 없는 기술 이름이면 방장 오류 */ if (h && G && !G.paused && okS && okXY) useSkill(h, m.s, m.x != null ? aimClamp(h, m.x, m.y, placeInfo(h, m.s).range) : undefined); }
     else if (m.t === "lock") { const h = this.guestHero; if (h) { if (m.on == null) toggleActLock(h); else h.actLock = !!m.on; } } // 11-15 방 이동 뒤 풀리던 버그: 켜기·끄기 값으로

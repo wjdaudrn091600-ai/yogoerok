@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.160";
+const GAME_VERSION = "3.6.161";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -2126,7 +2126,7 @@ const DAILY_BAD = [
   { k: "frail", n: "약해진 몸", d: "받는 피해 +20%", m: { dr: -0.2 } },
   { k: "swarm", n: "요괴 떼", d: "요괴 공격력 +25%", hp: 1, dmg: 1.25 },
 ];
-const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const dayKey = (d = new Date(NOW())) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 function mulberry(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function dailyInfo() {
   const key = dayKey(), R = mulberry(key * 2654435761), pool = CHARS.filter((c) => !c.unlock.secret && !c.forms && (typeof isReleased !== "function" || isReleased(c.id)));
@@ -2299,7 +2299,7 @@ function buildHtml() {
 // 참고: Slay the Spire·Dead Cells 일일/주간 순위, 모바일 히트작 주간 랭킹. Firestore weekly/<주>/rows/<uid>. 규칙이 아직 없으면 '준비 중'.
 /* 12-04: 이번 주 최고 기록은 로그인과 상관없이 폰에 — 넘으면 true */
 function wkLocal(score) { try { const wk = weekKey(); SAVE.wkBest = SAVE.wkBest || {}; const old = SAVE.wkBest[wk] || 0; if (score <= old) return false; SAVE.wkBest = { [wk]: score }; saveGame(); return old > 0; } catch (e) { return false; } }
-const weekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + "w" + String(w).padStart(2, "0"); };
+const weekKey = (d = new Date(NOW())) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + "w" + String(w).padStart(2, "0"); };
 const BOARD = {
   url(wk) { return `https://firestore.googleapis.com/v1/projects/${CLOUD.proj}/databases/(default)/documents/weekly/${wk}`; },
   async put(score, ch) {
@@ -2329,7 +2329,7 @@ function histAdd(r) {
   try { if (typeof guardRunEnd === "function") guardRunEnd(r); } catch (e) { } // 11-29 속도 조작·순위 기록 확인
   if (r && r.mode === "endless" && typeof BOARD !== "undefined" && !(G && G.opt && (G.opt.multi || G.opt.daily)) && (r.endless || 0) > 0) { r.wkNew = wkLocal(r.endless); if (r.wkNew) setTimeout(() => UI.toast(`이번 주 최고를 넘었어요 · ${r.endless}번째 방`, 3200), 900); BOARD.put(r.endless, G && G.p && G.p.id); }
   if (!SAVE || !G || !G.p || !["story", "endless", "raid", "duel"].includes(r.mode)) return;
-  SAVE.hist = SAVE.hist || []; const d = new Date();
+  SAVE.hist = SAVE.hist || []; const d = new Date(NOW());
   SAVE.hist.unshift({ t: `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, c: G.p.id, m: r.mode, dy: !!(G.opt && G.opt.daily), w: !!(r.win || r.storyDone), f: r.floor, s: r.stage, e: r.endless, k: r.kills, l: r.lvl, so: r.soulInfo ? r.soulInfo.total : 0, cb: r.comboMax || 0, sec: Math.round(G.time || 0) });
   SAVE.hist = SAVE.hist.slice(0, 30);
 }
@@ -2512,7 +2512,7 @@ function pickupHero() { // 주마다 바뀌는 픽업 (공개된 뽑기 영웅 �
   const wk = Math.floor((NOW() / 864e5 + 3) / 7); return hs[wk % hs.length].id;
 }
 function pickupHtml() {
-  const id = pickupHero(); if (!id) return ""; const c = CHAR[id], g = CHAR_GRADE[id], d = new Date(), left = 7 - ((Math.floor(NOW() / 864e5) + 3) % 7);
+  const id = pickupHero(); if (!id) return ""; const c = CHAR[id], g = CHAR_GRADE[id], d = new Date(NOW()), left = 7 - ((Math.floor(NOW() / 864e5) + 3) % 7);
   return `<div class="pickup"><div class="pimg" style="background-image:url(${imgSrc("card_" + charArt(id))})"></div><div><b>이번 주 길한 영웅 · ${c.name} (${c.job})</b><span>${gName(g)} 영웅이 나오면 <b>${Math.round(PICKUP_SHARE * 100)}%</b> 확률로 <b>${c.name}</b> <i style="font-style:normal">· ${left}일 뒤 바뀜</i></span></div></div>`;
 }
 
@@ -2718,7 +2718,7 @@ UI.heroReveal = function (list, done) {
 };
 // ===================== 11-21 처음 실행 언어 선택 · 공지창 =====================
 // 상업용 게임처럼: 첫 실행에 언어 고르기(한 번), 접속하면 새 공지·하루 한 번 공지창(오늘 하루 보지 않기), 메인 위 '공지' 버튼(새 공지면 빨간 점)
-const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const todayKey = () => { const d = new Date(NOW()); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 const noticeMax = () => (typeof NOTICES !== "undefined" && NOTICES.length ? Math.max(...NOTICES.map((n) => n.id)) : 0);
 function noticeNew() { return noticeMax() > (+ls.get("ygr_notice_seen") || 0); }
 function noticeAutoOk() {
@@ -2975,7 +2975,7 @@ function adReviveAsk(u) {
     };
     setTimeout(() => {
       UI.modal(`<h2>다시 일어나시겠어요?</h2><p style="text-align:center;line-height:1.8">저승 문턱에서 등불 하나가 손짓해요.<br>${SAVE.noAds ? "" : "짧은 광고를 보면 "}체력 절반으로 이 자리에서 다시 일어나요. <span class="muted">(이번 판 1번 · 오늘 ${ADS.left("revive")}번)</span></p><div class="center"><button class="btn gold" id="adrv">${SAVE.noAds ? "다시 일어나기" : "광고 보고 다시 일어나기"}</button><button class="btn" id="adrvno">그만두고 결과 보기</button></div>`);
-      $("#adrv").onclick = () => { $("#adrv").disabled = true; ADS.show("revive", (ok) => finish(ok)); };
+      $("#adrv").onclick = () => { $("#adrv").disabled = true; ADS.show("revive", (ok) => { if (ok) { finish(true); return; } const bt = $("#adrv"); if (bt && G && G.adAsk) { bt.disabled = false; bt.textContent = "다시 시도"; } }); }; /* 12-23 Fable A1: 광고 실패·끝까지 안 봄이면 죽이지 않고 창을 그대로 — 다시 시도 또는 그만두기 */
       $("#adrvno").onclick = () => finish(false);
       const watch = () => { if (!G || !G.adAsk) return; if (!UI.modalOpen()) { finish(false); return; } setTimeout(watch, 500); }; setTimeout(watch, 800); // 창이 다른 길로 닫히면 그대로 결과로
     }, 0);
@@ -3201,7 +3201,7 @@ function mergePaid(dst, src) {
   const n0 = mergeProgress(dst, src); if (typeof IAP === "undefined") return n0;
   const A = (dst.iapOrders = dst.iapOrders || {}), B = src.iapOrders || {}; let n = n0;
   for (const k in B) if (!A[k] && B[k] && B[k].sku) { const it = (IAP.items || []).find((x) => x.sku === B[k].sku);
-    try { if (it && !B[k].void && !(it.season && new Date(B[k].t || 0).getMonth() !== new Date().getMonth())) iapGive(it, B[k].t); } catch (e) { }
+    try { if (it && !B[k].void && !(it.season && new Date(B[k].t || 0).getMonth() !== new Date(NOW()).getMonth())) iapGive(it, B[k].t); } catch (e) { }
     A[k] = B[k]; n++; }
   if (src.noAds && !dst.noAds) { dst.noAds = 1; n++; }
   return n;
@@ -3582,13 +3582,13 @@ const MEET_LINES_1214 = {
     ["설아", "먹 실만 끊으면 얼음이 녹아. 사람은 다치지 않고."],
     ["설아", "실은 내가 끊을게. 녹아 나오는 사람들을 밖으로 데려가 줘. 셋을 세면 한 사람씩 꺼내 줘."],
     ["나", "하나, 둘…"],
-    ["해설", "셋에 화살이 날았고, 얼음 속 군사 하나가 숨을 몰아쉬며 쓰러졌다. 나는 그 팔을 어깨에 걸었다."],
+    ["해설", "셋을 세자 화살이 날았고, 얼음 속 군사 하나가 숨을 몰아쉬며 쓰러졌다. 나는 그 팔을 어깨에 걸었다."],
     ["설아", "손이 차구나. 다 끝나면 화롯가에서 녹여."],
   ],
   f4_meet_gunner: [
     ["해설", "연이 남기고 간 불가사리들이 장꾼들의 수레로 몰려들었다. 그 앞에 긴 창을 든 이가 버티고 섰다."],
     ["도윤", "수레 뒤로! 이 창 안쪽으로는 한 놈도 못 들어온다."],
-    ["해설", "지붕 위에서 탕, 하고 화약 터지는 소리가 났다. 맨 앞 불가사리의 쇠 껍질이 깨졌다."],
+    ["해설", "지붕 위에서 탕, 하고 화약 터지는 소리가 났다. 맨 앞 불가사리의 철 껍질이 깨졌다."],
     ["철매", "껍질은 내가 깬다. 깨진 틈에 네 등불을 비춰. 거기가 숨 쉬는 구멍이야."],
     ["나", "비췄어요!"],
     ["해설", "나는 등불을 깨진 틈에 바짝 들이댔다. 불빛이 스며들자 불가사리가 삼킨 쇠붙이를 토해 내고 주저앉았다. 장꾼들이 그제야 숨을 돌렸다."],
