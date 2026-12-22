@@ -1753,11 +1753,17 @@ function moveToward(u, tx, ty, spd, dt) {
   const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < 1) return d;
   u.x += (dx / d) * spd * dt; u.y += (dy / d) * spd * dt; if (Math.abs(dx) > 3) u.flip = dx < 0;
   // 서로 겹치지 않게
-  for (const o of G.units) if (o !== u && o.alive && o.team === u.team && (o.kind === "mob" || o.kind === "boss")) { const ox = u.x - o.x, oy = u.y - o.y, od = Math.hypot(ox, oy), mm = (u.r + o.r) * 0.8; if (od < mm && od > 0.1) { u.x += (ox / od) * (mm - od) * 0.5; u.y += (oy / od) * (mm - od) * 0.5; } }
+  /* 12-23 [결정] B12 요괴 뭉침: 밀어내는 거리 (r1+r2)×0.8 → ×1.0, 멈춰 공격 중인 요괴도 절반 힘으로(updateMob 맨 앞) · 정한 이: GPT·Gemini 일치(GPT 1.0·50%, Gemini 0.95~1.0·0.4~0.5) / 영웅 둘레 자리 나누기는 멈춘 요괴끼리 밀어내기로 약하게 생김(Claude 판단), 정지 거리 늘리기는 Gemini 만 → 그대로 */
+  sepMob(u, 1); u._mv = true;
   collide(u); return d;
+}
+function sepMob(u, k) {
+  const K = (typeof window !== "undefined" && window.__sepK) || 1.0;
+  for (const o of G.units) if (o !== u && o.alive && o.team === u.team && (o.kind === "mob" || o.kind === "boss")) { const ox = u.x - o.x, oy = u.y - o.y, od = Math.hypot(ox, oy), mm = (u.r + o.r) * K; if (od < mm && od > 0.1) { u.x += (ox / od) * (mm - od) * 0.5 * k; u.y += (oy / od) * (mm - od) * 0.5 * k; } }
 }
 function updateMob(m, dt) {
   if (m.dummy) return;
+  if (!m._mv && m.alive && m.kind === "mob" && !window.__noSepIdle) { sepMob(m, 0.5); collide(m); } m._mv = false;
   const tg = mobTarget(m); m.t -= dt; m.ph += dt;
   if (m.holdT > 0) { m.holdT -= dt; const hit = m.hp < m.maxHp || (G.dmgBy && Object.values(G.dmgBy).some((v) => v > 0)); if (hit) m.holdT = Math.min(m.holdT, 1.2); if (m.holdT > 0) return; m.t = Math.max(m.t, 0.8); }
   const spd = spdOf(m);
