@@ -1757,9 +1757,10 @@ function moveToward(u, tx, ty, spd, dt) {
   sepMob(u, 1); u._mv = true;
   collide(u); return d;
 }
+/* 12-23 Fable 재검수: 우두머리 옆 졸개가 밀려 공격 시간 53%→5~13% → 우두머리가 낀 쌍은 예전 ×0.8 그대로(Claude 판단 표시) */
 function sepMob(u, k) {
   const K = (typeof window !== "undefined" && window.__sepK) || 1.0;
-  for (const o of G.units) if (o !== u && o.alive && o.team === u.team && (o.kind === "mob" || o.kind === "boss")) { const ox = u.x - o.x, oy = u.y - o.y, od = Math.hypot(ox, oy), mm = (u.r + o.r) * K; if (od < mm && od > 0.1) { u.x += (ox / od) * (mm - od) * 0.5 * k; u.y += (oy / od) * (mm - od) * 0.5 * k; } }
+  for (const o of G.units) if (o !== u && o.alive && o.team === u.team && (o.kind === "mob" || o.kind === "boss")) { const ox = u.x - o.x, oy = u.y - o.y, od = Math.hypot(ox, oy), mm = (u.r + o.r) * (o.kind === "boss" || u.kind === "boss" ? 0.8 : K); if (od < mm && od > 0.1) { u.x += (ox / od) * (mm - od) * 0.5 * k; u.y += (oy / od) * (mm - od) * 0.5 * k; } }
 }
 function updateMob(m, dt) {
   if (m.dummy) return;
