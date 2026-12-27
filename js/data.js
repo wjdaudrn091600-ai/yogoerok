@@ -367,21 +367,21 @@ const BOONS = {
   spd: { name: "바람 신발", ic: "👟", rar: 1, desc: "이동 속도 +10%", m: { spd: 0.1 } },
   as: { name: "가벼운 손", ic: "🤲", rar: 1, desc: "기본 공격 속도 +15%", m: { as: 0.15 } },
   crit: { name: "매의 눈", ic: "👁️", rar: 1, desc: "치명타 확률 +8%", m: { crit: 0.08 } },
-  cdr: { name: "부적 다발", ic: "📿", rar: 1, desc: "기술 대기 -8%", m: { cdr: 0.08 } },
+  cdr: { name: "부적 다발", ic: "📿", rar: 1, desc: "기술 대기시간 -8%", m: { cdr: 0.08 } },
   dr: { name: "돌 피부", ic: "🪨", rar: 1, desc: "받는 피해 -7%", m: { dr: 0.07 } },
-  regen: { name: "약초 주머니", ic: "🌿", rar: 1, desc: "초당 체력 0.4% 회복", m: { regen: 0.004 } },
+  regen: { name: "약초 주머니", ic: "🌿", rar: 1, desc: "1초마다 최대 체력의 0.4% 회복", m: { regen: 0.004 } },
   gold: { name: "복주머니", ic: "👛", rar: 1, desc: "엽전 획득 +30%", m: { gold: 0.3 } },
   critdmg: { name: "급소 찌르기", ic: "🎯", rar: 2, desc: "치명타 피해 +35%", m: { critdmg: 0.35 } },
   ls: { name: "피의 맹세", ic: "🩸", rar: 2, desc: "피해의 4% 흡혈", m: { ls: 0.04 } },
-  thorns: { name: "가시 갑옷", ic: "🌵", rar: 2, desc: "맞으면 공격자에게 내 공격력 150% 반사", m: { thorns: 1.5 } },
-  multi: { name: "갈래 기운", ic: "🔱", rar: 2, desc: "투사체 +1 (원거리 기본 공격)", m: { multi: 1 } },
+  thorns: { name: "가시 갑옷", ic: "🌵", rar: 2, desc: "맞으면 때린 요괴에게 내 공격력의 150% 피해", m: { thorns: 1.5 } },
+  multi: { name: "갈래 기운", ic: "🔱", rar: 2, desc: "기본 공격이 한 발 더 나감. 단, 둘 다 같은 적에 맞으면 추가 한 발은 피해가 30%로 줄어듦", m: { multi: 1 } },
   wide: { name: "넓은 베기", ic: "🌙", rar: 2, desc: "근접 공격 범위 +20%, 폭발 범위 +15%", m: { area: 0.18 } },
-  burn: { name: "화염 깃든 무기", ic: "🔥", rar: 2, desc: "기본 공격에 불태움 (3초 동안 60%)", m: { burn: 1 } },
-  chill: { name: "서리 깃든 무기", ic: "❄️", rar: 2, desc: "기본 공격이 적을 1초 느리게", m: { chill: 1 } },
+  burn: { name: "화염 깃든 무기", ic: "🔥", rar: 2, desc: "기본 공격에 맞은 적이 불탐. 3초 동안 공격력의 60% 피해", m: { burn: 1 } },
+  chill: { name: "서리 깃든 무기", ic: "❄️", rar: 2, desc: "기본 공격에 맞은 적이 1초 동안 35% 느려짐", m: { chill: 1 } },
   shieldRoom: { name: "방패 주문", ic: "🛡️", rar: 2, desc: "방에 들어갈 때마다 체력 15% 보호막", m: { shieldRoom: 0.15 } },
   ultcd: { name: "깨달음", ic: "🧠", rar: 2, desc: "비기 대기 -20%", m: { ultcd: 0.2 } },
-  arc: { name: "연쇄 번개", ic: "⚡", rar: 3, desc: "치명타 때 번개가 3명에게 튐 (80%)", m: { critArc: 1 } },
-  explode: { name: "시체 폭발", ic: "💥", rar: 3, desc: "적이 죽을 때 주변 100% 폭발", m: { corpse: 1 } },
+  arc: { name: "연쇄 번개", ic: "⚡", rar: 3, desc: "치명타가 터지면 번개가 3명에게 튐 (한 명당 공격력의 80%)", m: { critArc: 1 } },
+  explode: { name: "시체 폭발", ic: "💥", rar: 3, desc: "적이 죽으면 터져서 주변에 공격력의 100% 피해", m: { corpse: 1 } },
   glass: { name: "유리 대포", ic: "🔮", rar: 3, desc: "공격력 +40%, 받는 피해 +15%", m: { atk: 0.4, dr: -0.15 } },
   execute: { name: "사신의 낫", ic: "⚰️", rar: 3, desc: "체력 12% 이하 적을 맞힐 때마다 25% 확률로 즉시 처치 (우두머리 제외)", m: { execute: 0.12 } },
   echo: { name: "메아리", ic: "🔊", rar: 3, desc: "기술 사용 시 25% 확률로 대기 초기화", m: { echo: 0.25 } },
@@ -402,15 +402,15 @@ const BOONS = {
 };
 // 12-04 Gemini 토론: 숫자만 올리는 강화가 많아 고르는 재미가 약함 → 내 영웅 기술의 '효과 종류'에 따라 기술 모양을 바꾸는 강화(tf). 기본 공격 말고 기술에만, 내 영웅에게 그 종류 기술이 있을 때만 나옴. 그림은 그 기술 그림을 씀(ui bnKey).
 Object.assign(BOONS, {
-  tf_dash: { name: "불길 자취", ic: "", rar: 2, tf: ["dash"], lore: "내달린 길목마다 칼바람이 한 번 더 스치더라.", desc: "돌진하며 스친 요괴를 한 번 더 베고(85%), 멈춘 뒤 잠깐 다치지 않는다", m: { tf_dash: 1 } },
-  tf_nova: { name: "메아리 파동", ic: "", rar: 2, tf: ["nova"], lore: "한 번 울린 기운이 산울림처럼 되돌아온다.", desc: "둘레를 치는 기술이 잠시 뒤 한 번 더 울려(70%) 요괴를 밀쳐 낸다", m: { tf_nova: 1 } },
-  tf_proj: { name: "갈래 부적", ic: "", rar: 2, tf: ["proj"], lore: "부적 한 장이 셋으로 갈라져 날아간다.", desc: "날리는 기술이 양옆으로 하나씩 더 나가(60%) 맞은 요괴 발을 묶는다", m: { tf_proj: 1 } },
-  tf_buff: { name: "쇠가죽 울림", ic: "", rar: 2, tf: ["buff"], lore: "몸을 굳히며 내지른 기합에 요괴 발목이 묶인다.", desc: "몸을 다지는 기술을 쓰면 둘레 요괴가 느려진다 (25%, 1.2초)", m: { tf_buff: 1 } },
-  tf_heal: { name: "넘치는 기운", ic: "", rar: 2, tf: ["heal"], lore: "가득 찬 기운이 넘쳐 몸을 감싼다.", desc: "넘친 회복의 절반이 보호막이 된다", m: { tf_heal: 1 } },
-  tf_zone: { name: "넓어지는 결계", ic: "", rar: 2, tf: ["zone"], lore: "땅에 그은 결계가 넓어지며 요괴 숨통을 죈다.", desc: "깔아 두는 기술이 25% 넓어지고, 안의 요괴가 20% 더 아파한다", m: { tf_zone: 1 } },
-  tf_blink: { name: "잔상 폭발", ic: "", rar: 2, tf: ["blink"], lore: "몸이 떠난 자리에 남은 그림자가 뒤늦게 터진다.", desc: "순간 옮겨 가면 떠난 자리가 터져(100%) 요괴가 잠깐 얼어붙는다", m: { tf_blink: 1 } },
-  tf_summon: { name: "겹몸 부름", ic: "", rar: 2, tf: ["summon"], lore: "그림자 속에서 같은 벗이 하나 더 일어난다.", desc: "부르는 기술이 한 마리 더 부른다", m: { tf_summon: 1 } },
-  tf_bolt: { name: "벼락 갈래", ic: "", rar: 2, tf: ["beam", "strike", "chain"], lore: "내리친 벼락이 곁의 요괴에게 갈라져 튄다.", desc: "빛줄기·벼락 기술이 맞힌 요괴 곁 하나에게 튀어(70%) 잠깐 굳힌다", m: { tf_bolt: 1 } },
+  tf_dash: { name: "불길 자취", ic: "", rar: 2, tf: ["dash"], lore: "내달린 길목마다 칼바람이 한 번 더 스치더라.", desc: "돌진으로 스친 요괴를 한 번 더 벰 (돌진 피해의 85%). 멈춘 뒤 잠깐 다치지 않음", m: { tf_dash: 1 } },
+  tf_nova: { name: "메아리 파동", ic: "", rar: 2, tf: ["nova"], lore: "한 번 울린 기운이 산울림처럼 되돌아온다.", desc: "내 둘레를 치는 기술이 0.5초 뒤 한 번 더 터짐 (원래 피해의 70%). 맞은 요괴를 밀쳐 냄", m: { tf_nova: 1 } },
+  tf_proj: { name: "갈래 부적", ic: "", rar: 2, tf: ["proj"], lore: "부적 한 장이 셋으로 갈라져 날아간다.", desc: "날리는 기술이 양옆으로 한 발씩 더 나감 (한 발 피해 60%). 맞은 요괴는 25% 느려짐", m: { tf_proj: 1 } },
+  tf_buff: { name: "쇠가죽 울림", ic: "", rar: 2, tf: ["buff"], lore: "몸을 굳히며 내지른 기합에 요괴 발목이 묶인다.", desc: "몸을 지키는 기술을 쓰면 둘레 요괴가 1.2초 동안 25% 느려짐", m: { tf_buff: 1 } },
+  tf_heal: { name: "넘치는 기운", ic: "", rar: 2, tf: ["heal"], lore: "가득 찬 기운이 넘쳐 몸을 감싼다.", desc: "체력이 가득 차고 남은 회복의 절반이 보호막이 됨", m: { tf_heal: 1 } },
+  tf_zone: { name: "넓어지는 결계", ic: "", rar: 2, tf: ["zone"], lore: "땅에 그은 결계가 넓어지며 요괴 숨통을 죈다.", desc: "바닥에 까는 기술이 25% 넓어짐. 그 안의 요괴는 받는 피해 20% 증가", m: { tf_zone: 1 } },
+  tf_blink: { name: "잔상 폭발", ic: "", rar: 2, tf: ["blink"], lore: "몸이 떠난 자리에 남은 그림자가 뒤늦게 터진다.", desc: "순간 이동하면 떠난 자리가 터짐 (공격력의 100%). 맞은 요괴는 0.4초 기절", m: { tf_blink: 1 } },
+  tf_summon: { name: "겹몸 부름", ic: "", rar: 2, tf: ["summon"], lore: "그림자 속에서 같은 벗이 하나 더 일어난다.", desc: "소환 기술이 한 마리 더 부름", m: { tf_summon: 1 } },
+  tf_bolt: { name: "벼락 갈래", ic: "", rar: 2, tf: ["beam", "strike", "chain"], lore: "내리친 벼락이 곁의 요괴에게 갈라져 튄다.", desc: "빛줄기·벼락 기술이 옆의 요괴 하나에게 튐 (원래 피해의 70%). 0.25초 기절", m: { tf_bolt: 1 } },
 });
 /* 12-10 세 AI 절충안(희소성 피드백: 설화가 그림·이름에만 있음) — 강화 카드마다 오방 부적 표시(효과 종류로 자동), 표시 2장+2장 모으면 '오방 부적' 숨은 카드가 나옴 */
 const OBANG = { 목: { c: "#5f8a5a", n: "푸른 부적", h: "木" }, 화: { c: "#c0442a", n: "붉은 부적", h: "火" }, 토: { c: "#c19a3e", n: "누런 부적", h: "土" }, 금: { c: "#a9a597", n: "흰 부적", h: "金" }, 수: { c: "#3d4a63", n: "검은 부적", h: "水" } };
@@ -419,7 +419,7 @@ function boonObang(k) { const b = BOONS[k]; if (!b || b.duo || !b.m) return null
 Object.assign(BOONS, {
   ob_rain: { name: "비를 부르는 부적", ic: "🌧️", rar: 3, duo: 1, oreq: ["목", "수"], lore: "가뭄 든 고을에서 무당이 쓰던 기우 부적. 빗줄기가 상처를 씻는다.", desc: "[오방 부적] 푸른 부적 2+검은 부적 2 → 초당 체력 0.6% 회복, 기술 대기 -8%", m: { regen: 0.006, cdr: 0.08 } },
   ob_nail: { name: "장승의 쇠못", ic: "🪵", rar: 3, duo: 1, oreq: ["토", "금"], lore: "마을 어귀 장승에 박아 둔 쇠못. 경계를 넘는 것은 꿰뚫린다.", desc: "[오방 부적] 누런 부적 2+흰 부적 2 → 받는 피해 -8%, 치명타 피해 +30%", m: { dr: 0.08, critdmg: 0.3 } },
-  ob_gate: { name: "남문 불도장", ic: "🔥", rar: 3, duo: 1, oreq: ["화", "토"], lore: "도성 남문은 불의 문. 그 문지방에 찍은 붉은 도장은 요괴를 태운다.", desc: "[오방 부적] 붉은 부적 2+누런 부적 2 → 공격력 +12%, 맞으면 공격자에게 내 공격력 100% 반사", m: { atk: 0.12, thorns: 1.0 } },
+  ob_gate: { name: "남문 불도장", ic: "🔥", rar: 3, duo: 1, oreq: ["화", "토"], lore: "도성 남문은 불의 문. 그 문지방에 찍은 붉은 도장은 요괴를 태운다.", desc: "[오방 부적] 붉은 부적 2+누런 부적 2 → 공격력 +12%, 맞으면 때린 요괴에게 공격력의 100% 피해", m: { atk: 0.12, thorns: 1.0 } },
 });
 const BOON_KEYS = Object.keys(BOONS);
 
@@ -651,14 +651,22 @@ const BOON_LBL = { atk: ["공격력 +", "%"], hp: ["최대 체력 +", "%"], spd:
 const BOON_SPECIAL = { tf_dash: (n) => `한 번 더 베기 ${50 + 35 * n}%`, tf_nova: (n) => `되울림 ${45 + 25 * n}%`, tf_proj: (n) => `양옆 갈래 ${40 + 20 * n}%`, tf_buff: (n) => `둘레 느려짐 ${15 + 10 * n}% · ${(0.6 + 0.6 * n).toFixed(1)}초`, tf_heal: (n) => `넘친 회복의 ${25 + 25 * n}% 보호막`,
   tf_zone: (n) => `넓이 +${10 + 15 * n}% · 안의 요괴 +${10 + 10 * n}% 아픔`, tf_blink: (n) => `떠난 자리 폭발 ${60 + 40 * n}%`, tf_summon: (n) => `한 번에 +${Math.min(2, n)}마리`, tf_bolt: (n) => `곁으로 튐 ${45 + 25 * n}%`,
   burn: (n) => `불태움 ${3 + 1.5 * (n - 1)}초`, chill: (n) => `느려짐 ${Math.min(75, 35 + 10 * (n - 1))}%`, arc: (n) => `번개 ${2 + n}명 · ${80 + 30 * (n - 1)}%`,
-  explode: (n) => `폭발 ${100 + 50 * (n - 1)}%`, multi: (n) => `투사체 +${Math.min(3, n)}${n >= 3 ? " (최대)" : ""}`, phoenixPerk: (n) => `부활 ${n}번`, glass: (n) => `공격력 +${40 * n}%, 받는 피해 +${15 * n}%` };
-function boonShow(k, n) {
-  if (BOON_SPECIAL[k]) return BOON_SPECIAL[k](n);
+  explode: (n) => `폭발 ${100 + 50 * (n - 1)}%`, multi: (n) => `추가 ${Math.min(3, n)}발${n >= 3 ? " (최대)" : ""}`, phoenixPerk: (n) => `부활 ${n}번`, glass: (n) => `공격력 +${40 * n}%, 받는 피해 +${15 * n}%` };
+/* 12-27: 단계 글이 영어판에서 169줄 모두 한국어로 남던 고장 — 글을 만드는 곳에서 영어로 */
+const BOON_LBL_EN = { atk: ["Attack +", "%"], hp: ["Max HP +", "%"], spd: ["Move speed +", "%"], as: ["Basic attack speed +", "%"], crit: ["Crit chance +", "%"], cdr: ["Skill cooldown -", "%"],
+  dr: ["Damage taken -", "%"], regen: ["Restores ", "% HP per second"], gold: ["Coins +", "%"], critdmg: ["Crit damage +", "%"], ls: ["Lifesteal ", "%"], thorns: ["Reflect ", "%"], area: ["Area +", "%"],
+  shieldRoom: ["Shield each room ", "%"], ultcd: ["Ultimate cooldown -", "%"], execute: ["25% chance to slay below ", "% HP"], echo: ["Cooldown reset chance ", "%"] };
+const BOON_SPECIAL_EN = { tf_dash: (n) => `Extra strike ${50 + 35 * n}%`, tf_nova: (n) => `Echo ${45 + 25 * n}%`, tf_proj: (n) => `Side shots ${40 + 20 * n}%`, tf_buff: (n) => `Nearby slow ${15 + 10 * n}% · ${(0.6 + 0.6 * n).toFixed(1)}s`, tf_heal: (n) => `${25 + 25 * n}% of excess healing becomes a shield`,
+  tf_zone: (n) => `Area +${10 + 15 * n}% · Yokai inside take +${10 + 10 * n}%`, tf_blink: (n) => `Departure blast ${60 + 40 * n}%`, tf_summon: (n) => `+${Math.min(2, n)} per summon`, tf_bolt: (n) => `Jumps nearby ${45 + 25 * n}%`,
+  burn: (n) => `Burn ${3 + 1.5 * (n - 1)}s`, chill: (n) => `Slow ${Math.min(75, 35 + 10 * (n - 1))}%`, arc: (n) => `Lightning hits ${2 + n} · ${80 + 30 * (n - 1)}%`,
+  explode: (n) => `Blast ${100 + 50 * (n - 1)}%`, multi: (n) => `+${Math.min(3, n)} shots${n >= 3 ? " (max)" : ""}`, phoenixPerk: (n) => `Revive ×${n}`, glass: (n) => `Attack +${40 * n}%, Damage taken +${15 * n}%` };
+function boonShow(k, n) { const en = typeof I18N !== "undefined" && I18N.lang === "en", LB = en ? BOON_LBL_EN : BOON_LBL, SP = en ? BOON_SPECIAL_EN : BOON_SPECIAL;
+  if (SP[k]) return SP[k](n);
   const m = BOONS[k].m, parts = [];
-  for (const key in m) { const L = BOON_LBL[key]; if (!L) continue; const v = Math.round(Math.abs(m[key]) * n * 1000) / 10; const cap = typeof STAT_CAP !== "undefined" && STAT_CAP[key] && m[key] > 0 ? ` (최대 ${Math.round(STAT_CAP[key] * 1000) / 10}${L[1].trim() || "%"})` : ""; parts.push(L[0] + v + L[1] + cap); }
+  for (const key in m) { const L = LB[key]; if (!L) continue; const v = Math.round(Math.abs(m[key]) * n * 1000) / 10; const cap = typeof STAT_CAP !== "undefined" && STAT_CAP[key] && m[key] > 0 ? ` (${en ? "max" : "최대"} ${Math.round(STAT_CAP[key] * 1000) / 10}${en ? "%" : L[1].trim() || "%"})` : ""; parts.push(L[0] + v + L[1] + cap); }
   return parts.join(", ") || BOONS[k].desc;
 }
-function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}</span> → <b>${boonShow(k, n + 1)}</b></p>` : ""; }
+function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}</span> <b>→ ${boonShow(k, n + 1)}</b></p>` : ""; }
 
 // ===== 기술 가챠 (Q·W·E·R 칸마다 따로) =====
 // 등급 확률: D 50% / C 33% / B 11% / A 5.5% / S 0.5%. owner 가 있으면 그 캐릭터 고유 기술
