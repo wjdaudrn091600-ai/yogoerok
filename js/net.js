@@ -95,7 +95,7 @@ const NET = {
     if (m.t === "hello") { this.lobby.guest = { name: String(m.name == null ? "" : m.name).slice(0, 16), load: netLoad(m.load), ver: String(m.ver || ""), ready: true, fc: typeof m.fc === "string" ? m.fc.slice(0, 8) : "" }; this.send({ t: "lobby", mode: this.lobby.mode, host: nick(), ver: GAME_VERSION, char: SAVE.sel, diff: this.lobby.diff || "normal", fc: typeof FR !== "undefined" ? FR.code() : "" }); this.lobby.onUpdate && this.lobby.onUpdate(); }
     else if (m.t === "load") { if (this.lobby && this.lobby.guest) { this.lobby.guest.load = netLoad(m.load); this.lobby.onUpdate && this.lobby.onUpdate(); } }
     else if (m.t === "i") { const cm = {}; for (const [k, v] of Object.entries(m)) { if (k === "t" || k === "__proto__" || k === "constructor" || k === "prototype") continue; if (typeof v === "number") { if (Number.isFinite(v)) cm[k] = v; } else if (typeof v === "boolean") cm[k] = v; else if (k === "keys" && v && typeof v === "object") { const kk = {}; for (const [a2, b2] of Object.entries(v)) if (typeof b2 === "boolean" && a2.length < 16) kk[a2] = b2; cm.keys = kk; } } m = cm; /* 12-11 Fable 2차: 손님 이동 신호에 글자·NaN 이 오면 방장 위치가 깨짐 → 숫자·참거짓만 받음 */ this.rin = Object.assign(this.rin || { keys: {} }, m); this.rin.mouseT = m.mt ? performance.now() : -1e9; const h = this.guestHero; if (h && m.tseq && m.tseq !== h._tseq) { h._tseq = m.tseq; h.tx = clamp(m.tx, 0, RW); h.ty = clamp(m.ty, 0, RH); } }
-    else if (m.t === "k") { const h = this.guestHero; const okS = ["Q", "W", "E", "R", "D", "A"].includes(m.s), okXY = m.x == null || (Number.isFinite(m.x) && Number.isFinite(m.y)); /* 12-11 Fable 2차: 없는 기술 이름이면 방장 오류 */ if (h && G && !G.paused && okS && okXY) useSkill(h, m.s, m.x != null ? aimClamp(h, m.x, m.y, placeInfo(h, m.s).range) : undefined); }
+    else if (m.t === "k") { const h = this.guestHero; const okS = ["Q", "W", "E", "R", "D", "A", "B"].includes(m.s), okXY = m.x == null || (Number.isFinite(m.x) && Number.isFinite(m.y)); /* 12-11 Fable 2차: 없는 기술 이름이면 방장 오류 */ if (h && G && !G.paused && okS && okXY) { if (m.s === "B") { if (h.cd.B <= 0 && h.alive && !(h.stunT > 0) && !h.dash) { h.buf = null; basicAttack(h); } else bufPress("B", h); } else { const at = m.x != null ? aimClamp(h, m.x, m.y, placeInfo(h, m.s).range) : undefined; if (!useSkill(h, m.s, at)) bufPress(m.s, h, at); } } } /* 12-27 손님도 준비 직전에 누른 것을 기억 · 짧게 톡 친 공격이 0.05초 신호 사이에 빠지지 않게 누름을 따로 보냄 */
     else if (m.t === "lock") { const h = this.guestHero; if (h) { if (m.on == null) toggleActLock(h); else h.actLock = !!m.on; } } // 11-15 방 이동 뒤 풀리던 버그: 켜기·끄기 값으로
     else if (m.t === "boon") { const h = this.guestHero; if (h && BOONS[m.k]) { const q = h._lvQ || [], qi = q.findIndex((o) => o.includes(m.k)); if (qi >= 0) { q.splice(qi, 1); takeBoon(h, m.k); } } }
     else if (m.t === "jobpick") { const h = this.guestHero; if (h && (h.jobs || []).length === m.tier && Number.isInteger(m.i)) { const jo = (jobOptions(h.id, m.tier) || [])[m.i]; if (jo) { applyJob(h, jo); jobCatchUp(h); } } }
@@ -217,7 +217,7 @@ const NET = {
       Object.assign(u, { kind, team, nx: x, ny: y, r, flip: !!flip, moving: mv === 1, dash: mv === 2 ? {} : null, atkAnim: aa, skillAnim: sa, hurtT: ht, hitT: hi, stunT: st, face: fc ?? u.face, invT: iv ? 1 : 0, elite: !!el, ph2: !!p2, flash: fl,
         hp, maxHp: mh, shield: sh, spawnT: sp, e, life: lf, burn: bu ? {} : null, markT: mk ? 1 : 0, st: bp ? "charge" : "move", t: 0, alive: !!alive, def: Object.assign(u.def || {}, { col, name: (nm || "").split(" · ")[0], job: kind === "hero" ? ((nm || "").split(" · ")[1] || "").replace(/(.*)/, "") : undefined }), name: nm });
       u._s = [art, col, nm, jn];
-      if (kind === "hero") { if (u.art !== art) needPack(charPack(art)); u.art = art; u.lvl = lvl; u.jobName = jn || null; } else u.img = art;
+      if (kind === "hero") { if (u.art !== art) needPack(charPack(art)); u.art = art; u.lvl = lvl; u.jobName = jn || null; } else { u.img = art; if (art === "b_seongju") u.fx = "b_boss"; }
       u.buffs = []; if (sth) u.buffs.push({ stealth: true, t: 1 }); if (ring) u.buffs.push({ col: ring, dr: 1, t: 1 }); if (iv) u.buffs.push({ inv: true, t: 1 });
       if (Math.hypot(u.x - x, u.y - y) > 200) { u.x = x; u.y = y; }
       seen.add(id); list.push(u);
@@ -378,3 +378,5 @@ function iceLoad(force) {
 }
 iceLoad();
 setInterval(() => iceLoad(), 3600e3);
+
+;(window.__JV = window.__JV || {})["js/net.js"] = "9ee361632c";

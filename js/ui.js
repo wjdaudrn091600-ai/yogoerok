@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.168";
+const GAME_VERSION = "3.6.169";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -48,7 +48,7 @@ function checkUpdate() {
   fetch(UPDATE_URL + "version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((j) => {
     if (verNum(j.version) <= verNum(GAME_VERSION)) return;
     const d = document.createElement("div"); d.className = "toast"; d.style.pointerEvents = "auto";
-    d.innerHTML = `🆕 새 버전 v${esc(j.version)}이 나왔어요. <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(j.note) + "</small>" : ""}`;
+    d.innerHTML = `🆕 새 버전 v${esc(j.version)}이 나왔어요. <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(String(j.note).split("\n")[0].slice(0, 160)) + "</small>" : ""}`;
     $("#toasts").appendChild(d); setTimeout(() => d.remove(), 15000);
   }).catch(() => { });
 }
@@ -707,9 +707,9 @@ const UI = {
   cutin(b) {
     if (!b || (G && G.opt && G.opt.multi && NET.client)) return;
     const d = BOSSES[b.type] || {}, Y = typeof yokaiEl === "function" ? yokaiEl(b) : null, im = ASSETS.img[b.img] || ASSETS.img[d.art] || "";
-    const lk = LORE[b.type] ? b.type : LORE[b.img] ? b.img : LORE[d.art] ? d.art : null, lore = lk && typeof LORE[lk] === "string" ? (LORE[lk].match(/^[^.!?…]+[.!?…]/) || [LORE[lk]])[0].trim() : "";
+    const lk = isHouseBoss(b) ? null : LORE[b.type] ? b.type : LORE[b.img] ? b.img : LORE[d.art] ? d.art : null, lore = lk && typeof LORE[lk] === "string" ? (LORE[lk].match(/^[^.!?…]+[.!?…]/) || [LORE[lk]])[0].trim() : "";
     const el = document.createElement("div"); el.className = "cutin" + (b.mini ? "" : " big");
-    el.innerHTML = `<div class="cbar"></div><img src="${im}" alt=""><div class="ctx"><small>${b.mini ? "중간 우두머리" : (G && G.mode === "endless" ? "층 우두머리" : "장 우두머리")} · ${d.style === "ranged" ? "원거리" : "근거리"}${Y ? " · " + Y.n + " 속성" : ""}</small><b>${d.name || b.name}</b>${lore ? `<i class="clore">${esc(lore)}</i>` : ""}</div>`;
+    el.innerHTML = `<div class="cbar"></div><img src="${im}" alt=""><div class="ctx"><small>${b.mini ? "중간 우두머리" : (G && G.mode === "endless" ? "층 우두머리" : "장 우두머리")} · ${d.style === "ranged" ? "원거리" : "근거리"}${Y ? " · " + Y.n + " 속성" : ""}</small><b>${isHouseBoss(b) ? b.name : d.name || b.name}</b>${lore ? `<i class="clore">${esc(lore)}</i>` : ""}</div>`;
     if (lore) { el.style.animationDuration = "3s"; el.classList.add("haslore"); } // 11-21 B3 우두머리 등장: 이름 아래 세계관 한 줄(LORE 첫 문장) — 읽을 시간만큼 조금 길게
     document.body.appendChild(el); setTimeout(() => el.remove(), lore ? 3100 : 2300);
     { for (const c of ["t", "b"]) { const x = document.createElement("div"); x.className = "lbox " + c + (b.mini ? " mini" : ""); document.body.appendChild(x); setTimeout(() => x.remove(), lore ? 3400 : 2700); } if (G) G.camFocus = { u: b, t: (b.mini ? 1.1 : 1.7) + (lore ? 0.6 : 0) }; } // 11-17 하이엔드 우두머리 등장: 띠 + 카메라가 우두머리를 비춤
@@ -861,7 +861,7 @@ const UI = {
         start += `<button class="btn gold" id="go" style="width:100%;font-size:1.3rem">${!own ? "🎯 체험해 보기 ▶" : "이 영웅으로 출발 ▶"}</button>`;
       }
       $("#cdet").innerHTML = `<div class="big anim-card">${animCard(art, true)}</div>
-        <h3 style="margin-top:10px">${c.name} · ${c.job} ${(SAVE.enh || {})[id] ? `<span class="stars">+${SAVE.enh[id]}</span>` : ""}</h3>
+        <h3 class="cdname" style="margin-top:10px">${c.name} · ${c.job} ${(SAVE.enh || {})[id] ? `<span class="stars">+${SAVE.enh[id]}</span>` : ""}</h3>
         ${HERO_LINES[id] ? `<p class="hline">“${esc(HERO_LINES[id][0])}”</p>` : ""}
         ${heroStyleLine(def)}${(() => { /* 12-04 Gemini 24차: 아직 못 본 조합 수 */ const all = BOON_KEYS.filter((k) => BOONS[k].duo), seen = all.filter((k) => (SAVE.duo || {})[k]).length, left = all.length - seen; return left > 0 ? `<p class="muted" style="margin:0 0 6px;font-size:.82rem">모든 영웅 공통 · 아직 못 본 조합 ${left}가지</p>` : ""; })()}
         ${c.forms ? `<p class="muted">🎲 출발할 때마다 <b>늑대인간(남)</b> 또는 <b>구미호(여)</b> 모습이 그때그때 정해져요. 늑대인간은 근접 발톱, 구미호는 여우 구슬(원거리)</p>` : ""}
@@ -887,7 +887,7 @@ const UI = {
       if (document.querySelector('#dsel [data-d="rank"]')) diff = "rank";
       const tbSum = (k) => { const n = (SAVE.taboo || []).length, c = k && CURSES[k]; if ($("#tbsum")) $("#tbsum").innerHTML = (c ? `<b>${esc(c.name.replace("의 저주", ""))}</b> — ${esc(c.desc)}${(SAVE.taboo || []).includes(k) ? "" : " (뺌)"}<br>` : "") + (n ? `금기 ${n}개 · 혼불 +${n * 20}%` : "고르지 않으면 평소처럼"); goLbl(); }; /* 12-05 Gemini 122차: 폰에선 금기 설명이 숨어 있어 누른 금기 설명을 아래에 */
       document.querySelectorAll(".tbc").forEach((b) => (b.onclick = () => { const k = b.dataset.tb, T = (SAVE.taboo = SAVE.taboo || []); const i = T.indexOf(k); if (i >= 0) T.splice(i, 1); else T.push(k); b.classList.toggle("on", i < 0); saveGame(); tbSum(k); })); tbSum();
-      goLbl(); if ($("#go") && $("#cdet")) { $("#cdet").appendChild($("#go")); $("#go").classList.add("gostick"); } /* 12-04: 폰 가로에서 출발 버튼이 1400px 아래 → 옆 칸 아래에 붙여 둠 */
+      { const sp = document.querySelector("#cdet .big .aspr"), nm = document.querySelector("#cdet .cdname"); if (sp && nm) { const w = document.createElement("div"); w.className = "cdhead"; nm.before(w); w.append(sp, nm); } } /* 12-27 GPT 결정: 작은 게임 캐릭터가 큰 얼굴 그림 위에 겹쳐 뜨던 것 → 이름 옆 자리로 */ goLbl(); if ($("#go") && $("#cdet")) { $("#cdet").appendChild($("#go")); $("#go").classList.add("gostick"); } /* 12-04: 폰 가로에서 출발 버튼이 1400px 아래 → 옆 칸 아래에 붙여 둠 */
       if ($("#go")) $("#go").onclick = () => { if (own) { SAVE.sel = id; saveGame(); } UI.startRun({ mode, char: id, floor, diff: diff === "rank" ? "normal" : diff, ranked: mode === "duel" && diff === "rank", taboo: (mode === "story" || mode === "endless") && $(".tbc") ? (SAVE.taboo || []).slice() : [], back: opt.back }); };
       if ($("#toSk")) $("#toSk").onclick = () => UI.skills({ char: id });
       if ($("#toPr")) $("#toPr").onclick = () => { UI.startRun({ mode: "practice", char: id, floor: 1, diff: "normal", taboo: [], back: mode || "" }); };
@@ -1359,10 +1359,10 @@ const UI = {
       let drag = null;
       el.onpointerdown = (e) => {
         e.preventDefault(); e.stopPropagation(); if (!G || G.paused) return;
-        if (s === "B") { /* 12-04 Gemini 34차: 엄지가 버튼 밖으로 조금 미끄러져도 손 뗄 때까지 계속 공격 */ try { el.setPointerCapture(e.pointerId); } catch (er) { } input.atkHeld = true; if (!NET.client && G.p.cd.B <= 0) basicAttack(G.p); return; }
+        if (s === "B") { /* 12-04 Gemini 34차: 엄지가 버튼 밖으로 조금 미끄러져도 손 뗄 때까지 계속 공격 */ try { el.setPointerCapture(e.pointerId); } catch (er) { } input.atkHeld = true; if (NET.client) NET.sendKey("B"); else { if (G.p.cd.B <= 0) { input.buf = null; basicAttack(G.p); } else bufPress("B"); } return; }
         const me = NET.client ? G.p : G.p;
         if (me && s !== "D" && isPlaceFx(slotFx(me, s))) { try { el.setPointerCapture(e.pointerId); } catch (er) { } drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false }; return; }
-        UI.skHint(s); if (NET.client) NET.sendKey(s); else if (!useSkill(G.p, s)) UI.flashSlot(s);
+        UI.skHint(s); if (NET.client) NET.sendKey(s); else if (!useSkill(G.p, s) && !bufPress(s)) UI.flashSlot(s);
       };
       el.onpointermove = (e) => {
         if (!drag || e.pointerId !== drag.id || !G || !G.p) return;
@@ -1374,7 +1374,7 @@ const UI = {
         if (s === "B") { input.atkHeld = false; return; }
         if (!drag) return; const d = drag; drag = null;
         if (d.moved) { finishAim(e.type === "pointercancel"); return; }
-        if (NET.client) NET.sendKey(s); else if (G && !useSkill(G.p, s)) UI.flashSlot(s);
+        if (NET.client) NET.sendKey(s); else if (G && !useSkill(G.p, s) && !(e.type === "pointerup" && bufPress(s))) UI.flashSlot(s);
       };
       el.onpointerleave = () => { if (s === "B") input.atkHeld = false; };
     });
@@ -1406,7 +1406,7 @@ const UI = {
     const stC = innerHeight <= 560 && (G.mode === "story" || G.mode === "endless") && typeof roomLocked === "function" && roomLocked() && (G.roomT || 0) > 2 ? (G.mode === "story" ? `${G.floor}장 · ${G.stage}/${STAGES_PER_FLOOR} 관문` /* 12-18 Fable round33 1-마: 싸우는 동안에도 몇 장인지 */ : `${(G.endlessN || 0) + 1}번째 방`) + yTag + cu : null;
     { const hs = $("#hstage"), stv = stC || st; if (hs.dataset.k !== stv) { hs.dataset.k = stv; hs.textContent = stv; } } // 바뀔 때만 (깜빡임 방지, 11-12)
     const b = G.mode === "duel" ? G.bot : G.bossUnit && G.bossUnit.alive ? G.bossUnit : null;
-    $("#hboss").hidden = !b; { const hu = $("#hud"); if (hu && hu._bo !== !!b) { hu._bo = !!b; hu.classList.toggle("boss", !!b); this._bfT = 0; } } if (b && IS_TOUCH && performance.now() > (this._bfT || 0)) { this._bfT = performance.now() + 700; setTimeout(UI.fitBoss, 60); /* 영어 번역이 글을 바꾼 뒤 폭으로 잼 */ } if (b) $("#hboss").classList.toggle("rage", !!b.ph2); if (b) { $("#hbn").textContent = b.kind === "hero" ? `${b.guestName ? b.guestName + " — " : ""}${(b.def.name || b.name || "").replace(/\(.*\)/, "")}${b.def.job ? " · " + b.def.job : ""}${b.formName ? "(" + b.formName + ")" : ""}` : b.name; $("#hbhp").style.width = (Math.max(0, b.hp) / b.maxHp) * 100 + "%"; { const gq = $("#hbgate"), gk = (b.gates0 || []).filter((q) => Math.abs(q - 0.5) > 0.02), gs = gk.join() + "|" + (b.gates || []).length; if (gq && gq.dataset.k !== gs) { gq.dataset.k = gs; gq.innerHTML = gk.map((q) => `<i class="gt${(b.gates || []).includes(q) ? "" : " done"}" style="left:${q * 100}%"></i>`).join(""); } } { const sl = $("#hseal"), sd = b.seal, S = typeof SEAL !== "undefined" && SEAL[b.type]; if (sl) { const h = sd && S ? `<span class="sp">${Array.from({ length: sd.n }, (_, i) => `<i class="${i < sd.got ? "on" : ""}"></i>`).join("")}</span><span class="st">${sd.done ? "봉인 준비 · 쓰러뜨리면 요괴록에" : S.hint}</span>` : ""; if (sl._h !== h) { sl._h = h; sl.innerHTML = h; sl.style.setProperty("--sc", S ? S.c : "#c19a3e"); } } } hpLag("b" + (b.id || b.name), Math.max(0, b.hp) / b.maxHp, $("#hbhpl")); }
+    $("#hboss").hidden = !b; { const hu = $("#hud"); if (hu && hu._bo !== !!b) { hu._bo = !!b; hu.classList.toggle("boss", !!b); this._bfT = 0; } } if (b && IS_TOUCH && performance.now() > (this._bfT || 0)) { this._bfT = performance.now() + 700; setTimeout(UI.fitBoss, 60); /* 영어 번역이 글을 바꾼 뒤 폭으로 잼 */ } if (b) $("#hboss").classList.toggle("rage", !!b.ph2); if (b) { $("#hbn").textContent = b.kind === "hero" ? `${b.guestName ? b.guestName + " — " : ""}${(b.def.name || b.name || "").replace(/\(.*\)/, "")}${b.def.job ? " · " + b.def.job : ""}${b.formName ? "(" + b.formName + ")" : ""}` : b.name; $("#hbhp").style.width = (Math.max(0, b.hp) / b.maxHp) * 100 + "%"; { const gq = $("#hbgate"), gk = (b.gates0 || []).filter((q) => Math.abs(q - 0.5) > 0.02), gs = gk.join() + "|" + (b.gates || []).length; if (gq && gq.dataset.k !== gs) { gq.dataset.k = gs; gq.innerHTML = gk.map((q) => `<i class="gt${(b.gates || []).includes(q) ? "" : " done"}" style="left:${q * 100}%"></i>`).join(""); } } { const sl = $("#hseal"), sd = b.seal, S = typeof SEAL !== "undefined" && sealDef(b); if (sl) { const h = sd && S ? `<span class="sp">${Array.from({ length: sd.n }, (_, i) => `<i class="${i < sd.got ? "on" : ""}"></i>`).join("")}</span><span class="st">${sd.done ? "봉인 준비 · 쓰러뜨리면 요괴록에" : S.hint}</span>` : ""; if (sl._h !== h) { sl._h = h; sl.innerHTML = h; sl.style.setProperty("--sc", S ? S.c : "#c19a3e"); } } } hpLag("b" + (b.id || b.name), Math.max(0, b.hp) / b.maxHp, $("#hbhpl")); }
     const fr = G.units.find((u) => u.kind === "hero" && u !== p && u.team === p.team);
     $("#fbox").hidden = !fr; $("#boons").style.top = fr ? "150px" : "92px";
     if (fr) { $("#fface").style.backgroundImage = `url(${imgSrc("card_" + fr.art)})`; const nm = (fr.def && fr.def.name) || fr.name || ""; const job = fr.def && fr.def.job ? fr.def.job : (CHARS.find((c) => fr.art && fr.art.startsWith(c.id)) || {}).job || "";
@@ -3843,3 +3843,5 @@ if (typeof STORY7 !== "undefined" && STORY7) {
     document.querySelectorAll(".kpick").forEach((b) => (b.onclick = () => { const k = b.dataset.k; if (!KEEPER_READY[k]) { UI.toast(`${k === "m" ? "남자" : "여자"}아이는 아직 준비 중이에요`, 2200); return; } SAVE.keeperSex = k; saveGame(); UI.closeModal(); then(); }));
   };
 }
+
+;(window.__JV = window.__JV || {})["js/ui.js"] = "a92129ec6f";

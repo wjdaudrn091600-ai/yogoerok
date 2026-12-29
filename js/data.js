@@ -1451,7 +1451,7 @@ const STORY7 = (() => { try { return typeof localStorage !== "undefined" && loca
 // 12-14 7장 우두머리(흑필회 몰락 양반) — 7장 켬일 때만 BOSSES 에 넣음(무한의 방 FLOOR_BOSSES·배포판 도감에 끼지 않게). GPT: 먹붓 부채꼴·족보 지우기 직선·먹 손 3연타. 그림은 3D 완성 전까지 b_boss5 빌림
 if (STORY7 && typeof BOSSES !== "undefined" && !BOSSES.b_yangban) BOSSES.b_yangban = { name: "몰락 양반", hp: 5600, dmg: 44, spd: 110, r: 64, style: "ranged", pats: ["flamewave", "fissure", "slam"], near: ["blink"], art: "b_yangban" }; /* 12-14 ④ 3D 뼈대 띠(fd 한 방향) 설치 — 소매 주머니 칸은 PICK 으로 건너뜀 */
 const CHAPTERS = [
-  Object.assign({}, FLOORS[0], { id: "h1", name: "집", fi: 0, bgRoom: "h1", bgN: 5, bgSeq: 1, haz: null, look: "f1", enemies: ["slime", "jongi", "kkoma", "kkokdu"] }), /* 12-14 첫 플레이 시험: 부엌에 해골 궁수·피박쥐(무덤·동굴 요괴) → 먹·종이·집 요괴로(있는 그림), 해골·박쥐는 2장 석굴에 그대로 */
+  Object.assign({}, FLOORS[0], { id: "h1", name: "집", fi: 0, bgRoom: "h1", bgN: 5, bgSeq: 1, haz: null, look: "f1", bossName: "대들보 귀신", enemies: ["slime", "jongi", "kkoma", "kkokdu"] }), /* 12-14 첫 플레이 시험: 부엌에 해골 궁수·피박쥐(무덤·동굴 요괴) → 먹·종이·집 요괴로(있는 그림), 해골·박쥐는 2장 석굴에 그대로 */
   Object.assign({}, FLOORS[0], { id: "f1", name: "뒷산 석굴", fi: 0 }),
   Object.assign({}, FLOORS[1], { id: "f2", name: "동구 밖 석빙고", fi: 1, bgRoom: "i1", bgN: 3, look: "f1" }),
   Object.assign({}, FLOORS[2], { id: "f3", name: "장터 대장간", fi: 2 }),
@@ -1512,3 +1512,5 @@ if (STORY7) {
   // data.js 가 4·5차 이름을 합친 뒤에 이 파일이 실행되므로 여기서 직접 이어 붙임(12-19 Fable: 4·5차가 3차와 같은 이름)
   for (const k of ["keeper_f", "keeper_m"]) JOB_NAMES[k].push(...JOB_NAMES_EX[k]);
 }
+
+;(window.__JV = window.__JV || {})["js/data.js"] = "3ff84d028d";
