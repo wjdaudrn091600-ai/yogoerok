@@ -238,7 +238,7 @@ const NET = {
     G.zones = m.z.map(([x, y, r, dur, t, col, rune, vk]) => ({ x, y, r, dur, t, col, rune, vk: vk || null }));
     if (m.d) G.drops = m.d; G.orbs = m.o.map(([x, y, col]) => ({ x, y, col }));
     for (const f of m.fx) G.fx.push(f);
-    for (const [x, y, s, col, size, big] of m.tx) G.texts.push({ x, y, s, col, size, big, t: 0 });
+    for (const [x, y, s0, col, size, big] of m.tx) { const s = typeof s0 === "string" ? s0.replace(/^레벨 업!\s+Lv\.(\d+)$/, "수련 $1") : s0; G.texts.push({ x, y, s, col, size, big, t: 0 }); } /* 12-30 방장이 영어여도 손님은 자기 말로 */
     if (m.bn) G.banner = m.bn;
     if (m.trans && m.trans[0] === "out") G.trans = { mode: "out", t: m.trans[1], max: m.trans[2] };
     G.snapAt = performance.now();
@@ -379,4 +379,4 @@ function iceLoad(force) {
 iceLoad();
 setInterval(() => iceLoad(), 3600e3);
 
-;(window.__JV = window.__JV || {})["js/net.js"] = "9ee361632c";
+;(window.__JV = window.__JV || {})["js/net.js"] = "5969f28ac4";

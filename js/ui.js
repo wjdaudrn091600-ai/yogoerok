@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.170";
+const GAME_VERSION = "3.6.171";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -48,14 +48,34 @@ function checkUpdate() {
   fetch(UPDATE_URL + "version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((j) => {
     if (verNum(j.version) <= verNum(GAME_VERSION)) return;
     const d = document.createElement("div"); d.className = "toast"; d.style.pointerEvents = "auto";
-    d.innerHTML = `🆕 새 버전 v${esc(j.version)}이 나왔어요. <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(String(j.note).split("\n")[0].slice(0, 160)) + "</small>" : ""}`;
+    d.innerHTML = `🆕 새 버전 v${esc(j.version)}${josa(j.version, "이", "가")} 나왔어요. <a href="${UPDATE_URL}" target="_blank" style="color:var(--gem)">온라인 최신판 열기</a> · <a href="${UPDATE_URL}${encodeURI("요괴록.html")}" download style="color:var(--gem)">파일 받기</a>${j.note ? "<br><small>" + esc(String(j.note).split("\n")[0].slice(0, 160)) + "</small>" : ""}`;
     $("#toasts").appendChild(d); setTimeout(() => d.remove(), 15000);
   }).catch(() => { });
 }
 let SAVE = null, ACCOUNT = null;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (typeof guardSealStr === "function" && typeof k === "string" && k.startsWith("dbm2_save_")) v = guardSealStr(k.slice(10), v); localStorage.setItem(k, v); return true; } catch (e) { if (typeof k === "string" && k.startsWith("dbm2_save_")) saveFailNotice(e); return false; } } };
+/* 12-30 저장 유실 막기: 브라우저·웹뷰는 localStorage 를 모아서 늦게(측정 최대 약 1분) 디스크에 씀 → 앱이 갑자기 죽으면 방금 얻은 것·이어하기가 예전으로 돌아감.
+   저장 열쇠(dbm2_save_*)만 IndexedDB 에도 '바로 디스크에'(durability strict) 한 벌 쓰고, 켤 때 사본의 저장 시각이 더 새 것이면 되살림. 이 기기에 그 계정 저장이 없으면 되살리지 않고, 지운 계정은 지웠다는 표시("")로 확실히 지움. 실패하면 예전과 똑같이 돎 */
+const SDUR = {
+  on: typeof indexedDB !== "undefined" && !/autotest/.test(location.hash), _db: null, q: {}, busy: false,
+  db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open("ygr_dur", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); this._db = null; }; d.onclose = () => { this._db = null; }; ok(d); }; r.onerror = r.onblocked = () => { this._db = null; no(r.error); }; })); },
+  put(k, v) { if (!this.on) return; this.q[k] = v; this.flush(); },
+  async flush() {
+    if (this.busy) return; this.busy = true;
+    try { while (Object.keys(this.q).length) { const q = this.q; this.q = {}; const d = await this.db(); await new Promise((ok, no) => { const t = d.transaction("s", "readwrite", { durability: "strict" }), o = t.objectStore("s"); for (const k in q) o.put(q[k] == null ? "" : q[k], k); /* "" = 지운 계정 표시 */ t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); } } catch (e) { }
+    this.busy = false;
+  },
+  async restore() {
+    if (!this.on) return 0; let n = 0, late = false;
+    const go = (async () => { const d = await this.db(), all = await new Promise((ok, no) => { const o = d.transaction("s").objectStore("s"), a = o.getAllKeys(), b = o.getAll(); b.onsuccess = () => ok(a.result.map((k, i) => [k, b.result[i]])); b.onerror = () => no(b.error); });
+      if (late) return; for (const [k, v] of all) { try { const cur = localStorage.getItem(k); if (!cur) continue; if (v === "") { localStorage.removeItem(k); continue; } /* 지운 직후 죽어 옛 저장이 남은 것 */ let ct = -1; try { const cj = JSON.parse(cur); if (cj && typeof cj === "object") ct = +cj.t || 0; } catch (e) { } /* 12-31: 저장이 깨지면 멀쩡한 사본이 있어도 처음부터 시작하던 것 → 사본으로 되살림 */ if ((+JSON.parse(v).t || 0) > ct) { localStorage.setItem(k, v); n++; } } catch (e) { } } })();
+    try { await Promise.race([go, new Promise((ok) => setTimeout(() => { late = true; ok(); }, 1500))]); } catch (e) { }
+    if (n) try { track("save_dur_restore", { n }); } catch (e) { }
+    return n;
+  },
+};
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (typeof guardSealStr === "function" && typeof k === "string" && k.startsWith("dbm2_save_")) v = guardSealStr(k.slice(10), v); localStorage.setItem(k, v); if (typeof k === "string" && k.startsWith("dbm2_save_")) SDUR.put(k, v); return true; } catch (e) { if (typeof k === "string" && k.startsWith("dbm2_save_")) saveFailNotice(e); return false; } } };
 let _saveFailT = 0;
 function saveFailNotice(e) { _saveJs = ""; const now = Date.now(); if (now - _saveFailT < 60000) return; _saveFailT = now; try { if (typeof track === "function") track("save_fail", { name: (e && e.name) || "", msg: String((e && e.message) || "").slice(0, 80) }); } catch (x) { } try { if (typeof UI !== "undefined" && UI.toast) { const o = UI._tqOff; UI._tqOff = 1; UI.toast("⚠ 이 기기에 진행을 적어 두지 못했어요. 폰 저장 공간을 비운 뒤 다시 해 주세요 (구글 연동이면 구름 저장은 계속돼요)", 6000); UI._tqOff = o; } } catch (x) { } }
 // 11-29 저장할 때 봉인(guard.js)
@@ -123,7 +143,9 @@ const CLOUD = {
     try { const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + this.key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal }); return await r.json(); }
     finally { clearTimeout(tm); }
   },
-  setTok(j) { this.uid = j.localId; this.tok = j.idToken; this.rt = j.refreshToken; this.exp = Date.now() + (+j.expiresIn || 3600) * 1000 - 60000; this.on = true; },
+  /* 12-31 known = 이번 접속에서 이 계정의 서버 진행을 확인했나. 확인 못 했으면(로그인하다 끊김) 올리지 않는다 — 예전엔 빈 진행으로 서버 진행을 덮었음 */
+  known: false, hold: false,
+  setTok(j) { if (this.uid !== j.localId) { this.known = false; this.upd = null; this.base = ""; } this.uid = j.localId; this.tok = j.idToken; this.rt = j.refreshToken; this.exp = Date.now() + (+j.expiresIn || 3600) * 1000 - 60000; this.on = true; },
   async token() {
     if (this.tok && Date.now() < this.exp) return this.tok;
     const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + this.key, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(this.rt) });
@@ -150,8 +172,8 @@ const CLOUD = {
   },
   async pull() {
     const r = await fetch(this.doc(), { headers: { Authorization: "Bearer " + (await this.token()) } });
-    if (r.status === 404) { this.upd = null; return null; } if (!r.ok) throw new Error("pull " + r.status);
-    const j = await r.json(), f = j.fields || {}; this.upd = j.updateTime || null; try { return { t: +((f.t && f.t.integerValue) || 0), save: JSON.parse(f.data.stringValue) }; } catch (e) { return null; }
+    if (r.status === 404) { this.upd = null; this.known = true; return null; } if (!r.ok) throw new Error("pull " + r.status);
+    const j = await r.json(), f = j.fields || {}; this.upd = j.updateTime || null; this.known = true; try { return { t: +((f.t && f.t.integerValue) || 0), save: JSON.parse(f.data.stringValue) }; } catch (e) { return null; }
   },
   // 11-26 구글 계정: link=true 면 지금 로그인된 계정(게스트)에 구글 계정을 붙이고, 아니면 그 구글 계정으로 들어간다
   async idp(gtok, link) {
@@ -159,8 +181,11 @@ const CLOUD = {
     if (link) body.idToken = await this.token();
     return this.api("signInWithIdp", body);
   },
-  async push(keep) {
-    if (!this.on || !ACCOUNT || !SAVE || ACCOUNT === DEV_ID) return;
+  /* 12-31: 서버와 마지막으로 맞춘 뒤 이 기기에서 진행이 바뀌지 않았으면(소리 설정 등만 바뀜) 다른 기기가 올린 진행을 받는다 — 예전엔 옛 재화로 덮었음. 둘 다 바뀌었으면 12-12 규칙(mergeProgress) 그대로 */
+  base: "", sig(s) { const o = Object.assign({}, s); for (const k of ["t", "settings", "_sg", "gateSeen", "heroSeen", "skSeen", "tips", "coinHint", "pdHint", "notifAsked", "reviewAsked", "resetNotice", "lastOpen", "lastSeen"]) delete o[k]; return JSON.stringify(o); }, /* 화면에 저절로 찍히는 표시는 진행이 아님 */
+  take(c) { if (G || !this.base || !c || !c.save || this.sig(SAVE) !== this.base) return false; const old = SAVE, set = SAVE.settings; saveBak(ACCOUNT); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(c.save)); SAVE = loadAccount(ACCOUNT); SAVE.settings = set; this.base = this.sig(SAVE); mergePaid(SAVE, old); saveGame(); sfxVol = set.sfx; UI.toast("☁️ 다른 기기에서 한 진행을 받아 왔어요", 3500); UI.menu(); return true; },
+  async push(keep) { if (_otherWin) return;
+    if (!this.on || this.hold || !ACCOUNT || !SAVE || ACCOUNT === DEV_ID) return;
     if (this.inflight && !keep) { this.again = true; return this.inflight; }
     this.inflight = this._push(keep); try { await this.inflight; } finally { this.inflight = null; }
     if (this.again) { this.again = false; return this.push(); }
@@ -169,26 +194,28 @@ const CLOUD = {
     this.dirty = false;
     try {
       // 11-26 마지막으로 본 서버 저장 뒤에 다른 기기가 올렸으면(수정 시각이 다르면) 서버가 거절 → 받아서 산 상품을 합친 뒤 다시 올린다(결제한 것이 덮여 사라지지 않게)
-      const send = async () => { const body = JSON.stringify({ fields: { data: { stringValue: JSON.stringify(SAVE) }, t: { integerValue: String(SAVE.t || Date.now()) }, ver: { stringValue: GAME_VERSION } } });
+      if (!this.known) { const c = await this.pull(); if (this.take(c)) { } else if (c && c.save && mergePaid(SAVE, c.save)) { SAVE.t = Date.now(); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(SAVE)); } }
+      let sent = ""; const send = async () => { sent = this.sig(SAVE); const body = JSON.stringify({ fields: { data: { stringValue: JSON.stringify(SAVE) }, t: { integerValue: String(SAVE.t || Date.now()) }, ver: { stringValue: GAME_VERSION } } });
         return fetch(this.doc() + (this.upd ? "?currentDocument.updateTime=" + encodeURIComponent(this.upd) : ""), { method: "PATCH", keepalive: !!keep && body.length < 60000, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await this.token()) }, body }); };
       let r = await send();
-      if (!r.ok && this.upd && r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 403) { const c = await this.pull(); if (c && c.save && mergePaid(SAVE, c.save)) { SAVE.t = Date.now(); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(SAVE)); } r = await send(); }
-      if (r.ok) { try { const j = await r.json(); this.upd = j.updateTime || this.upd; const sv = Date.parse(j.updateTime); if (sv) { const d = sv - Date.now(); _skew = Math.abs(d) > 600000 ? d : 0; } } catch (e) { } } else this.dirty = true;
+      if (!r.ok && this.upd && r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 403) { const c = await this.pull(); if (this.take(c)) { } else if (c && c.save && mergePaid(SAVE, c.save)) { SAVE.t = Date.now(); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(SAVE)); } r = await send(); }
+      if (r.ok) { this.base = sent; try { const j = await r.json(); this.upd = j.updateTime || this.upd; const sv = Date.parse(j.updateTime); if (sv) { const d = sv - Date.now(); _skew = Math.abs(d) > 600000 ? d : 0; } } catch (e) { } } else this.dirty = true;
     } catch (e) { this.dirty = true; }
     return true;
   },
   later() { if (!this.on) return; this.dirty = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = null; this.push(); }, G ? 180000 : 20000); }, // 11-22 서버비: 판 도중 3분·메뉴 20초에 한 번(예전 6초). 판 끝·앱 내릴 때·로그아웃·결제는 바로 올림
-  off() { clearTimeout(this.timer); this.timer = null; Object.assign(this, { uid: null, tok: null, rt: null, on: false, dirty: false }); },
+  off() { clearTimeout(this.timer); this.timer = null; Object.assign(this, { uid: null, tok: null, rt: null, on: false, dirty: false, base: "", known: false, upd: null }); },
   // 다른 기기에서 더 최근에 했으면 (판 밖에 있을 때) 받아 오기
   async refresh() {
     if (!this.on || G || this.busy || !ACCOUNT) return; if (Date.now() - (this._rt || 0) < 300000) return; this._rt = Date.now(); this.busy = true; // 11-22 다른 기기 확인은 5분에 한 번(읽기 줄임)
-    try { const c = await this.pull(); if (c && c.save && c.t > (SAVE.t || 0) + 1000 && !G) { const old = SAVE; (saveBak(ACCOUNT), ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(c.save))); SAVE = loadAccount(ACCOUNT); if (mergePaid(SAVE, old)) saveGame(); sfxVol = SAVE.settings.sfx; UI.toast("☁️ 다른 기기에서 한 진행을 받아 왔어요", 3500); UI.menu(); } } catch (e) { }
+    const u0 = this.upd; try { const c = await this.pull(); if (u0 && this.upd !== u0 && this.take(c)) { } else if (c && c.save && c.t > (SAVE.t || 0) + 1000 && !G) { const old = SAVE; (saveBak(ACCOUNT), ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(c.save))); SAVE = loadAccount(ACCOUNT); this.base = this.sig(SAVE); if (mergePaid(SAVE, old)) saveGame(); sfxVol = SAVE.settings.sfx; UI.toast("☁️ 다른 기기에서 한 진행을 받아 왔어요", 3500); UI.menu(); } else if (u0) this.upd = u0; /* 받지 않았으면 다음 올리기 때 서버가 알아채게 */ } catch (e) { }
     this.busy = false;
   },
 };
 /* 12-04 Gemini 27차: 판 도중 전화·앱 전환으로 꺼져도 이번 관문에서 얻은 레벨·강화·엽전은 남게 — 화면을 떠날 때 이어 하기 저장을 지금 상태로(관문 처음부터 다시 시작) */
 document.addEventListener("visibilitychange", () => { try { if (document.hidden && typeof G !== "undefined" && G && G.mode === "story" && !G.over && G.p && G.p.alive && G.opt && !G.opt.multi && !G.opt.daily && SAVE && SAVE.resume && typeof storySnap === "function") { SAVE.resume = storySnap(); saveGame(); } } catch (e) { } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (CLOUD.dirty || CLOUD.timer) CLOUD.push(true); } else CLOUD.refresh(); });
+window._lastIn = Date.now(); window.addEventListener("pointerdown", () => { const d = Date.now() - window._lastIn; window._lastIn = Date.now(); if (d > 300000 && !G) CLOUD.refresh(); }, true); /* 12-31 오래 켜 둔 메뉴를 다시 만질 때 다른 기기 진행 확인 */
 window.addEventListener("pagehide", () => { if (CLOUD.on) CLOUD.push(true); });
 function freshSave() {
   return { v: 1, coins: 5, gold: 0, chars: { musa: 1 }, stars: {}, shards: {}, enh: {}, pity: 0, skills: {}, skillEquip: {}, arts: {}, pets: {}, titles: {},
@@ -227,7 +254,11 @@ function loadAccount(id) {
 }
 // 내용이 바뀌었을 때만 저장 시각을 새로 찍음 (그래야 PC·폰 중 실제로 더 최근에 한 쪽이 이김)
 let _saveJs = "";
-function saveGame() { if (!(ACCOUNT && SAVE)) return; const t0 = SAVE.t; SAVE.t = 0; const js = ACCOUNT + JSON.stringify(SAVE); SAVE.t = t0; if (js === _saveJs) return; _saveJs = js; SAVE.t = Date.now(); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(SAVE)); CLOUD.later(); }
+/* 12-31: 같은 계정을 두 창에서 켜면 먼저 켠 창이 옛 진행으로 새 진행을 덮던 것 → 나중에 켠 창만 저장하고, 먼저 켠 창은 멈추고 알림 */
+let _otherWin = 0;
+window.addEventListener("storage", (e) => { if (_otherWin || !ACCOUNT || !SAVE || !e.newValue || e.key !== "dbm2_save_" + ACCOUNT || /autotest/.test(location.hash)) return; _otherWin = 1; if (typeof G !== "undefined" && G && !(G.opt && G.opt.multi) && !G.client) G.paused = true;
+  const d = document.createElement("div"); d.id = "otherwin"; d.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(8,7,6,.94);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center"; d.innerHTML = '<div style="max-width:460px"><h2>다른 창에서 하고 있어요</h2><p style="line-height:1.7">같은 진행을 다른 창에서 열었어요. 진행이 섞이지 않게 이 창은 멈췄어요.</p><div class="center"><button class="btn gold" id="owgo">이 창에서 이어 하기</button></div></div>'; document.body.appendChild(d); document.getElementById("owgo").onclick = () => location.reload(); });
+function saveGame() { if (!(ACCOUNT && SAVE) || _otherWin) return; const t0 = SAVE.t; SAVE.t = 0; const js = ACCOUNT + JSON.stringify(SAVE); SAVE.t = t0; if (js === _saveJs) return; _saveJs = js; SAVE.t = Date.now(); ls.set("dbm2_save_" + ACCOUNT, JSON.stringify(SAVE)); CLOUD.later(); }
 function login(id, pw, create, nk) {
   id = id.trim(); if (!id || !pw) return "아이디와 비밀번호를 넣어 주세요";
   if (id.length > 20) return "아이디는 20자까지";
@@ -277,7 +308,7 @@ async function loginCloud(id, pw, create, nk) {
   if (pw.length < 4) return create ? "비밀번호는 4자 이상" : "비밀번호가 달라요";
   const acc = accounts(), localOk = !!acc[id] && acc[id] === hashPw(id, pw);
   const r = await CLOUD.signIn(id, pw, create, localOk);
-  if (r.offline) { const e = login(id, pw, create, nk); if (!e) UI.toast("📴 인터넷이 안 돼서 이 기기 저장으로 시작해요 (연결되면 다음 로그인 때 맞춰져요)", 4500); return e; }
+  if (r.offline) { const e = login(id, pw, create, nk); if (!e) UI.toast("📴 인터넷 없음 · 연결되면 저장을 맞춰요", 4500); return e; }
   if (r.err) return r.err;
   acc[id] = hashPw(id, pw); ls.set("dbm2_accounts", JSON.stringify(acc));
   let local = null; try { local = JSON.parse(ls.get("dbm2_save_" + id) || "null"); } catch (e) { }
@@ -316,7 +347,9 @@ const gErr = (e) => (e === "cancel" || /Cancel/i.test(e) ? "구글 계정 고르
 async function googleEnter(tok) {
   let j; try { j = await CLOUD.idp(tok, false); } catch (e) { return "인터넷 연결을 확인해 주세요"; }
   if (!j || !j.idToken) return "구글 계정으로 들어가지 못했어요 (" + ((j && j.error && j.error.message) || "?") + ")";
-  CLOUD.setTok(j); CLOUD.upd = null; let c = null; try { c = await CLOUD.pull(); } catch (e) { }
+  const was = {}; for (const k of ["uid", "tok", "rt", "exp", "on", "upd", "base", "known"]) was[k] = CLOUD[k];
+  CLOUD.hold = true; let c = null; /* 받는 동안 지금 계정 진행이 구글 계정 자리에 올라가지 않게 */
+  try { CLOUD.setTok(j); c = await CLOUD.pull(); } catch (e) { Object.assign(CLOUD, was); return "인터넷 연결을 확인해 주세요"; } finally { CLOUD.hold = false; }
   const id = String((c && c.save && c.save.acc) || "구글" + String(j.localId).slice(0, 10)).slice(0, 20), pw = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   const acc = accounts(); acc[id] = hashPw(id, pw); ls.set("dbm2_accounts", JSON.stringify(acc));
   let local = null; try { local = JSON.parse(ls.get("dbm2_save_" + id) || "null"); } catch (e) { }
@@ -341,10 +374,10 @@ async function googleLink() {
 // ---------- 해금·미션 ----------
 // 오늘의 토벌령 (11-12): 날마다 지정 요괴 3마리 (스토리로 간 층까지의 중간 우두머리·층 우두머리 중에서)
 function ensureBounty() {
-  if (!SAVE) return null; const day = new Date(NOW()).toISOString().slice(0, 10);
+  if (!SAVE) return null; const _d = new Date(NOW()), day = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0"); // 12-31: 세계 표준시로 세어 한국에선 오전 9시에 바뀌던 것 → 다른 일일 보상처럼 자정에
   if (!SAVE.bounty || SAVE.bounty.day !== day) {
-    const maxF = Math.max(2, Math.min(5, SAVE.story.maxFloor || 1)), pool = [];
-    for (let f = 1; f <= maxF; f++) pool.push(FLOORS[f - 1].boss, ...MID_BY_FLOOR[f - 1]);
+    const maxF = Math.max(2, Math.min(storyLen(), SAVE.story.maxFloor || 1)), pool = [], fis = [];
+    for (let f = 1; f <= maxF; f++) { const c = storyFloors()[f - 1], fi = chFi(f); if (!pool.includes(c.boss)) pool.push(c.boss); if (!fis.includes(fi)) { fis.push(fi); pool.push(...MID_BY_FLOOR[fi]); } } /* 12-30 이야기로 간 장까지만 */
     let seed = [...day].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 2147483647; const rr = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const list = []; while (list.length < 3 && pool.length) list.push(pool.splice(Math.floor(rr() * pool.length), 1)[0]);
     SAVE.bounty = { day, list, done: {}, bonus: false }; saveGame();
@@ -398,7 +431,7 @@ function mVal(m) {
 function mClaim(m) { SAVE.missions[m.id] = 1; const c = mChain(m), nx = c[c.indexOf(m) + 1]; if (nx && M_CUM.has(m.stat)) { SAVE.mbase = SAVE.mbase || {}; SAVE.mbase[nx.id] = statVal(m.stat); } }
 const missionDone = (m) => mActive(m) && mVal(m) >= m.n;
 // 기간 미션: 날짜·주·달이 바뀌면 그때의 기록을 기준으로 다시 셈
-function periodKey(t) { const d = new Date(NOW()); if (t === "d") return d.toDateString(); if (t === "m") return d.getFullYear() + "-" + (d.getMonth() + 1); const j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
+function periodKey(t) { const d = new Date(NOW()); if (t === "d") return d.toDateString(); if (t === "m") return d.getFullYear() + "-" + (d.getMonth() + 1); /* 12-31: 주는 토요일에 시작 — 해가 바뀌는 주도 시작한 토요일의 해로 셈(1월 1일에 하루 일찍 초기화되던 것) */ d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); d.setHours(12, 0, 0, 0); const j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
 function periodState(t) { SAVE.period = SAVE.period || {}; const k = periodKey(t); let P = SAVE.period[t]; if (!P || P.key !== k) { P = SAVE.period[t] = { key: k, base: Object.assign({}, SAVE.stats), claimed: {} }; saveGame(); } return P; }
 const periodVal = (t, stat) => Math.max(0, (SAVE.stats[stat] || 0) - ((periodState(t).base || {})[stat] || 0));
 const periodUnclaimed = () => ["d", "w", "m"].reduce((a, t) => a + PERIOD_MISSIONS[t].filter((m) => periodVal(t, m.stat) >= m.n && !periodState(t).claimed[m.id]).length, 0);
@@ -438,8 +471,8 @@ function pullOne(kind, slot, atLeastRare) {
   }
   if (kind === "skill") {
     let r = Math.random(), acc = 0, gr = "D"; for (const g of ["S", "A", "B", "C", "D"]) { acc += SK_GRADE[g].p; if (r < acc) { gr = g; break; } }
-    let pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === gr);
-    if (!pool.length) pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === "D");
+    let pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === gr && skillShown(k));
+    if (!pool.length) pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === "D" && skillShown(k));
     const id = pick(pool), had = SAVE.skills[id];
     SAVE.skills[id] = Math.min(SKILL_GACHA.maxLv, (had || 0) + 1);
     return { kind: "skill", id, grade: gr, isNew: !had, label: SKILLS[id].name + (had ? ` ${lvT(SAVE.skills[id])}` : "") };
@@ -570,9 +603,11 @@ const UI = {
   modalOpen() { return !$("#modal").hidden; },
   typing() { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"); },
   music,
-  toast(msg, ms = 2600) { if (!UI._tqOff && !window.__bqOff && typeof G !== "undefined" && G && !G.over && !document.querySelector(".dock") && $("#modal").hidden && (G.banner || $("#toasts").children.length || (UI._bq && UI._bq.length))) { (UI._bq = UI._bq || []).push([msg, ms, performance.now()]); if (!UI._bqT) UI._bqT = setInterval(() => { const q = UI._bq; if (!q.length) { clearInterval(UI._bqT); UI._bqT = 0; return; } if ((G && !G.over && G.banner || $("#toasts").children.length) && performance.now() - q[0][2] < 4000) return; const it = q.shift(); UI._tqOff = 1; UI.toast(it[0], it[1]); UI._tqOff = 0; }, 200); return; } /* 12-25 전투 중 알림 두 개가 '우두머리 토벌!' 제목을 덮음 → 제목이 끝난 뒤 한 번에 하나씩(4초 넘게 밀리면 바로) */ if (UI._resOpen && !UI._tqOff) { (UI._tq = UI._tq || []).push([msg, ms]); return; } if (!UI._tqOff && document.querySelector(".dock") && $("#toasts").children.length) { (UI._mq = UI._mq || []).push([msg, ms]); if (!UI._mqT) { const nx = () => { const it = UI._mq.shift(); if (!it) { UI._mqT = 0; return; } UI._tqOff = 1; UI.toast(it[0], it[1]); UI._tqOff = 0; UI._mqT = setTimeout(nx, Math.max(2000, it[1])); }; UI._mqT = setTimeout(nx, 2000); } return; } /* 12-11 ⑦ Gemini: 메인 화면 알림은 한 번에 1개·2초 간격(여기서 시작 카드를 3개가 덮던 것) */ /* 12-10 POC 첫 플레이: 쓰러짐·결과 창 위 획득 알림이 할머니 말·버튼을 가림 → 창을 닫은 뒤 차례로 */ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; const tb = $("#toasts"); const k = String(msg).split(/[:：]/)[0].slice(0, 24); t.dataset.k = k; for (const o of [...tb.children]) if (o.dataset.k === k) o.remove(); while (tb.children.length >= 3) tb.firstChild.remove(); tb.appendChild(t); setTimeout(() => t.remove(), ms); }, // 11-29 같은 종류 알림은 바꿔 끼움(쌓이지 않게)
+  toast(msg, ms = 2600) { if (!UI._tqOff && !window.__bqOff && typeof G !== "undefined" && G && !G.over && !document.querySelector(".dock") && (document.querySelector(".cutin") || $("#modal").hidden && (G.banner || $("#toasts").children.length || (UI._bq && UI._bq.length)))) { (UI._bq = UI._bq || []).push([msg, ms, performance.now()]); if (!UI._bqT) UI._bqT = setInterval(() => { const q = UI._bq; if (!q.length) { clearInterval(UI._bqT); UI._bqT = 0; return; } if (document.querySelector(".cutin") && G && !G.over) return; /* 12-30 우두머리 소개 그림이 떠 있는 동안은 알림을 미룸 */ if ((G && !G.over && G.banner || $("#toasts").children.length) && performance.now() - q[0][2] < 4000) return; const it = q.shift(); UI._tqOff = 1; UI.toast(it[0], it[1]); UI._tqOff = 0; }, 200); return; } /* 12-25 전투 중 알림 두 개가 '우두머리 토벌!' 제목을 덮음 → 제목이 끝난 뒤 한 번에 하나씩(4초 넘게 밀리면 바로) */ if (UI._resOpen && !UI._tqOff) { (UI._tq = UI._tq || []).push([msg, ms]); return; } if (!UI._tqOff && document.querySelector(".dock") && $("#toasts").children.length) { (UI._mq = UI._mq || []).push([msg, ms]); if (!UI._mqT) { const nx = () => { const it = UI._mq.shift(); if (!it) { UI._mqT = 0; return; } UI._tqOff = 1; UI.toast(it[0], it[1]); UI._tqOff = 0; UI._mqT = setTimeout(nx, Math.max(2000, it[1])); }; UI._mqT = setTimeout(nx, 2000); } return; } /* 12-11 ⑦ Gemini: 메인 화면 알림은 한 번에 1개·2초 간격(여기서 시작 카드를 3개가 덮던 것) */ /* 12-10 POC 첫 플레이: 쓰러짐·결과 창 위 획득 알림이 할머니 말·버튼을 가림 → 창을 닫은 뒤 차례로 */ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; const tb = $("#toasts"); const k = String(msg).split(/[:：]/)[0].slice(0, 24); t.dataset.k = k; t._m = [msg, ms]; for (const o of [...tb.children]) if (o.dataset.k === k) o.remove(); while (tb.children.length >= 3) tb.firstChild.remove(); tb.appendChild(t); setTimeout(() => t.remove(), ms); }, // 11-29 같은 종류 알림은 바꿔 끼움(쌓이지 않게)
   error(err) { reportError(err); const b = $("#errbox"); b.hidden = false; const at = err && err.stack ? String(err.stack).split(String.fromCharCode(10)).slice(1, 3).map((l) => l.trim().replace(/^at /, "").replace(/\(?(https?|file):\/\/[^)]*\/([^/)]+)\)?/, "$2")).join(" ← ") : ""; b.textContent = ""; const en = typeof I18N !== "undefined" && I18N.lang === "en"; const m1 = document.createElement("div"); m1.textContent = en ? "Something went wrong. You can keep playing; if anything looks off, please restart the game." : "잠시 문제가 생겼소. 그대로 이어 해도 되고, 이상하면 게임을 다시 켜 주시오."; const m2 = document.createElement("small"); m2.style.cssText = "display:block;opacity:.55;margin-top:4px;font-size:11px;word-break:break-all"; m2.textContent = (err && (err.name || "")) + " " + String((err && err.message) || "").slice(0, 80) + (at ? " [" + at.slice(0, 60) + "]" : "") + " · v" + GAME_VERSION; b.append(m1, m2); b.onclick = () => { b.hidden = true; }; }, /* 12-12 Fable F14: 영어 오류 글 대신 쉬운 한 줄 + 작은 글씨 상세(신고용), 누르면 닫힘 */
-  modal(html) { // 11-20: 특별 모양(레벨업·상점·멈춤·괴이한 방·받기 방식)은 그 창 내용일 때만 남김 — 다른 창이 그 모양으로 열리던 것 방지
+  /* 12-30 안내 카드가 강화 창 가운데 카드·첫 배움 안내를 덮던 것: 비켜 주고, 5초도 못 봤으면 나중에 다시 */
+  tipDrop() { const c = document.getElementById("tipcard"); if (!c || c.className !== "on") return; if (c._off) c._off(); clearTimeout(UI._tipT); const k = c._key; if (k && performance.now() - (c._at || 0) < 5000 && SAVE && SAVE.tips) { SAVE.tips[k] = 0; const g0 = G; setTimeout(() => { if (SAVE && G && G === g0 && !G.over) UI.tip(k); }, 2500); } },
+  modal(html) { UI.tipDrop(); // 11-20: 특별 모양(레벨업·상점·멈춤·괴이한 방·받기 방식)은 그 창 내용일 때만 남김 — 다른 창이 그 모양으로 열리던 것 방지
     const M = { lvmode: "lvhead", shopmode: "shopw", pzmode: "pzw", evmode: "evbox", dlmode: "dlw" }, el = $("#modal");
     for (const c in M) if (el.classList.contains(c) && !html.includes('class="' + M[c])) el.classList.remove(c);
     $("#mbox").style.zoom = ""; $("#mbox").style.maxHeight = ""; $("#mbox").style.height = ""; /* 12-20 레벨업 창 맞춤(lvFit) 값이 다른 창에 남지 않게 */
@@ -639,7 +674,7 @@ const UI = {
     const sbg = UI.sceneBg(title); $("#screens").innerHTML = `<div class="screen ${sbg ? "scbg" : ""}" ${sbg ? `style="--scbg:url(${sbg})"` : ""}><div class="top"><button class="back" id="bk">← 뒤로</button><h2>${title}</h2>
       <div class="money">${SAVE ? `<span class="pill coin">${curIc("coin")} 은전 <b>${SAVE.coins}</b></span>` : ""}</div><button class="mclose" id="fxc" aria-label="닫기"></button></div><div class="body">${(() => { const bk = /제단/.test(title) ? "altar" : /시즌/.test(title) ? "season" : /기록/.test(title) ? "history" : /임무/.test(title) ? "bounty" : ""; return bk && ASSETS.img["ui_c_" + bk] ? `<div class="frbanner" style="background-image:url(${ASSETS.img["ui_c_" + bk]})"></div>` : ""; })()}${body}</div></div>`;
     $("#bk").onclick = onBack || (() => UI.menu()); if ($("#fxc")) $("#fxc").onclick = $("#bk").onclick;
-    if (keep) $("#screens .screen .body").scrollTop = keep;
+    if (keep) $("#screens .screen .body").scrollTop = keep; const tabMid = () => { const tb = document.querySelector("#screens .tabs"), on = tb && tb.querySelector(".tab.on"); if (on && tb.scrollWidth > tb.clientWidth + 2) { const r = on.getBoundingClientRect(), q = tb.getBoundingClientRect(); tb.scrollLeft += r.left + r.width / 2 - q.left - q.width / 2; } }; tabMid(); requestAnimationFrame(tabMid); /* 영어로 바뀐 뒤 길이로 한 번 더 · 12-30 작은 폰에서 고른 탭이 화면 끝에서 잘리거나 모두 받기 단추에 덮임 → 가운데로 */
   },
   open(name, opt) { UI[name](opt || {}); },
   // ① 새 시스템 첫 안내 (11-12): 계정마다 한 번씩, 짧게
@@ -658,14 +693,17 @@ const UI = {
       map: ["🗺️ 큰 지도", (IS_TOUCH ? "오른쪽 위 <b>작은 지도</b>를 누르면" : "<b>M 키</b>로") + " 이번 관문 지도를 크게 볼 수 있어요. 안 가 본 방과 홍살문 위치가 보여요."],
     }[key];
     if (!T || !SAVE || /autotest/.test(location.hash)) return;
-    SAVE.tips = SAVE.tips || {}; if (SAVE.tips[key]) return; SAVE.tips[key] = 1; saveGame();
+    SAVE.tips = SAVE.tips || {}; if (SAVE.tips[key]) return;
+    if (key === "map" && G && !G.over && G.rooms && [...G.rooms.values()].filter((r) => r.visited).length < 2) { const g0 = G; setTimeout(() => { if (SAVE && G === g0 && !G.over) UI.tip(key); }, 2000); return; } /* 12-30 첫 방에선 작은 지도가 흐리게 줄어 있어 '작은 지도를 누르면' 안내가 가리키는 것이 안 보임 → 두 번째 방부터 */
+    SAVE.tips[key] = 1; saveGame();
     if (G && !G.over) { // 11-18 판 안에서는 게임을 멈추지 않는 옆 카드로 (전투 중 안내창이 흐름을 끊어 첫 판 이탈 원인)
       if (UI.modalOpen()) { SAVE.tips[key] = 0; setTimeout(() => { if (SAVE && G && !G.over) UI.tip(key); }, 1500); return; } // 11-19 다른 창 위에 겹치지 않게
       if (G.banner && G.banner.t > 0.2) { SAVE.tips[key] = 0; setTimeout(() => { if (SAVE && G && !G.over) UI.tip(key); }, G.banner.t * 1000 + 400); return; } // 11-21 가운데 큰 글(우두머리 토벌! 등)과 겹치지 않게 끝난 뒤에
       if (G.units && G.units.some((u) => u.team === 1 && u.alive)) { SAVE.tips[key] = 0; setTimeout(() => { if (SAVE && G && !G.over) UI.tip(key); }, 2500); return; } // 12-10 POC 첫 플레이(Gemini 3·GPT): 싸우는 중 안내 카드가 화면을 가림 → 요괴가 남아 있으면 미뤘다가 방이 조용할 때
-      let c = document.getElementById("tipcard"); if (!c) { c = document.createElement("div"); c.id = "tipcard"; document.body.appendChild(c); }
+      if (document.querySelector("#coach.on, #coach.done, #tipcard.on")) { SAVE.tips[key] = 0; setTimeout(() => { if (SAVE && G && !G.over) UI.tip(key); }, 1500); return; } // 12-30 첫 배움 안내·다른 안내가 끝난 뒤에
+      let c = document.getElementById("tipcard"); if (!c) { c = document.createElement("div"); c.id = "tipcard"; document.body.appendChild(c); } c._key = key; c._at = performance.now();
       c.innerHTML = `<button class="tx" aria-label="닫기">×</button><b>${T[0]}</b><p>${T[1]}</p><i></i>`; c.className = "on"; clearTimeout(UI._tipT);
-      c.querySelector(".tx").onclick = () => { c.className = ""; }; UI._tipT = setTimeout(() => { c.className = ""; }, 9000); return;
+      const off = () => { c.className = ""; }; c._off = off; c.querySelector(".tx").onclick = off; UI._tipT = setTimeout(off, 9000); return;
     }
     if (UI.modalOpen()) { setTimeout(() => { if (!SAVE) return; SAVE.tips[key] = 0; UI.tip(key); }, 1500); return; }
     const wasG = G && !G.paused; if (wasG) G.paused = true;
@@ -711,12 +749,13 @@ const UI = {
     const el = document.createElement("div"); el.className = "cutin" + (b.mini ? "" : " big");
     el.innerHTML = `<div class="cbar"></div><img src="${im}" alt=""><div class="ctx"><small>${b.mini ? "중간 우두머리" : (G && G.mode === "endless" ? "층 우두머리" : "장 우두머리")} · ${d.style === "ranged" ? "원거리" : "근거리"}${Y ? " · " + Y.n + " 속성" : ""}</small><b>${isHouseBoss(b) ? b.name : d.name || b.name}</b>${lore ? `<i class="clore">${esc(lore)}</i>` : ""}</div>`;
     if (lore) { el.style.animationDuration = "3s"; el.classList.add("haslore"); } // 11-21 B3 우두머리 등장: 이름 아래 세계관 한 줄(LORE 첫 문장) — 읽을 시간만큼 조금 길게
-    document.body.appendChild(el); setTimeout(() => el.remove(), lore ? 3100 : 2300);
+    UI._cutHold();
+    document.body.appendChild(el); setTimeout(() => el.remove(), lore ? 3100 : 2300); UI._cutBack();
     { for (const c of ["t", "b"]) { const x = document.createElement("div"); x.className = "lbox " + c + (b.mini ? " mini" : ""); document.body.appendChild(x); setTimeout(() => x.remove(), lore ? 3400 : 2700); } if (G) G.camFocus = { u: b, t: (b.mini ? 1.1 : 1.7) + (lore ? 0.6 : 0) }; } // 11-17 하이엔드 우두머리 등장: 띠 + 카메라가 우두머리를 비춤
   },
   bountyCard() {
     const B = ensureBounty(); if (!B) return "";
-    const cell = (k) => { const d = BOSSES[k], ok = B.done[k], im = ASSETS.img[k] ? k : d.art; return `<div class="bntcell ${ok ? "ok" : ""}"><span class="bnthj"><img src="${imgSrc(im)}" class="${(SAVE.kb || {})[k] || ok ? "" : "unk"}" alt=""></span><div class="bntnm">${ok ? "✅ " : ""}${d.name}<span class="muted" style="display:block;white-space:nowrap">${d.fl || (FLOORS.findIndex((f) => f.boss === k) + 1) || "?"}장 ${d.mid ? "중간 우두머리" : "우두머리"}</span></div></div>`; }; // 11-20 처음 보는 요괴도 이름은 보이게 (무엇을 잡을지 알 수 있게)
+    const cell = (k) => { const d = BOSSES[k], ok = B.done[k], im = ASSETS.img[k] ? k : d.art; return `<div class="bntcell ${ok ? "ok" : ""}"><span class="bnthj"><img src="${imgSrc(im)}" class="${(SAVE.kb || {})[k] || ok ? "" : "unk"}" alt=""></span><div class="bntnm">${ok ? "✅ " : ""}${d.name}<span class="muted" style="display:block;white-space:nowrap">${bossChs(k).join("·") || "?"}장 ${d.mid ? "중간 우두머리" : "우두머리"}</span></div></div>`; }; // 11-20 처음 보는 요괴도 이름은 보이게 (무엇을 잡을지 알 수 있게)
     return `<div class="card bntc" style="margin:8px 0"><b>오늘의 토벌령</b> <span class="muted" style="font-size:.8rem">지정 요괴를 토벌하면 은전 3 · 셋 다 토벌하면 은전 +5, 강화 조각 +5 (매일 새로)</span><div class="bntrow">${B.list.map(cell).join("")}</div></div>`;
   },
   // 요괴록 도감 (11-12): 처치한 우두머리·중간 우두머리 모음 — 층별, 처치 전엔 그림자
@@ -727,16 +766,16 @@ const UI = {
     if (ASSETS.packs) { const miss = [1, 2, 3, 4, 5].filter((f) => ASSETS.packs["f" + f] && !PACK.done["f" + f]); if (miss.length && !UI._bestPk) UI._bestPk = Promise.all(miss.map((f) => needPack("f" + f, (k) => !/_a_|_anim/.test(k)))).then(() => { if (UI._frameTitle && /도감/.test(UI._frameTitle)) UI.bestiary(); }); }
     const kb = SAVE.kb || {}, all = Object.keys(BOSSES).length, got = Object.keys(kb).length;
     const card = (k) => { const d = BOSSES[k], n = kb[k] || 0, im = ASSETS.img[k] ? k : d.art; return `<div class="item ${n ? "" : "off"}" data-lore="${k}" style="min-height:0;padding:8px;text-align:center">${(SAVE.sealed || {})[k] ? '<span class="sealst">봉인</span>' : ""}
-      <div style="height:110px;display:flex;align-items:flex-end;justify-content:center"><img src="${imgSrc(im)}" alt="" style="max-height:108px;max-width:100%;object-fit:contain;${n ? "" : "filter:brightness(0) opacity(.55)"}"></div>
-      ${n && (SAVE.kbRecent || {})[k] ? '<span class="pill" style="font-size:.7rem;padding:1px 6px;margin-right:4px;border-color:var(--gold2);color:var(--gold2)">방금</span>' : ""}<b style="color:${d.mid ? "#e2bdcc" : "#ff8a6a"}">${n ? d.name : "???"}</b>${n ? UI._patLine(d) : ""}<span class="muted" style="font-size:.75rem">${!n ? (d.mid ? "중간 우두머리" : "장 우두머리") + "</span></div>" : `${d.mid ? "중간 우두머리" : "장 우두머리"} · ${d.style === "ranged" ? "원거리" : "근거리"} · <b style="color:${YOKAI_EL[((d.fl || FLOORS.findIndex((f) => f.boss === k) + 1) - 1) % 5].col}">${YOKAI_EL[((d.fl || FLOORS.findIndex((f) => f.boss === k) + 1) - 1) % 5].n}</b>${n >= 10 ? ' · <b style="color:#a9ca95">피해 +5%</b>' : n >= 8 ? ` · <b style="color:var(--gold2)">도장까지 ${10 - n}번</b>` : n ? ` · ${n}/10` : ""}${" · " + n + "번 토벌"}</span></div>`}`; };
-    const floors = [1, 2, 3, 4, 5].map((f) => { const th = FLOORS[f - 1], boss = th.boss, mids = MID_BY_FLOOR[f - 1];
-      return `<h3 style="margin-top:14px">${f}장 · ${th.name} <span class="muted">${[boss, ...mids].filter((k) => kb[k]).length}/${mids.length + 1}</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${card(boss)}${mids.map(card).join("")}</div>`; }).join("");
+      <div class="dexpic" style="height:110px;display:flex;align-items:flex-end;justify-content:center"><img src="${imgSrc(im)}" alt="" style="max-height:108px;max-width:100%;object-fit:contain;${n ? "" : "filter:brightness(0) opacity(.55)"}"></div>
+      ${n && (SAVE.kbRecent || {})[k] ? '<span class="pill" style="font-size:.7rem;padding:1px 6px;margin-right:4px;border-color:var(--gold2);color:var(--gold2)">방금</span>' : ""}<b style="color:${d.mid ? "#e2bdcc" : "#ff8a6a"}">${n ? d.name : "???"}</b>${n ? UI._patLine(d) : ""}<span class="muted" style="font-size:.75rem">${!n ? (d.mid ? "중간 우두머리" : "장 우두머리") + "</span></div>" : `${d.mid ? "중간 우두머리" : "장 우두머리"} · ${d.style === "ranged" ? "원거리" : "근거리"} · <b style="color:${YOKAI_EL[bossEl(k)].col}">${YOKAI_EL[bossEl(k)].n}</b>${n >= 10 ? ' · <b style="color:#a9ca95">피해 +5%</b>' : n >= 8 ? ` · <b style="color:var(--gold2)">도장까지 ${10 - n}번</b>` : n ? ` · ${n}/10` : ""}${" · " + n + "번 토벌"}</span></div>`}`; };
+    const floors = [1, 2, 3, 4, 5].map((f) => { const th = FLOORS[f - 1], cs = fiChs(f - 1), bosses = [th.boss, ...cs.map((c) => (storyFloors()[c - 1] || {}).boss)].filter((k, i, L) => k && L.indexOf(k) === i), mids = MID_BY_FLOOR[f - 1];
+      return `<h3 style="margin-top:14px">${cs.join("·")}장 · ${cs.map((c) => storyFloors()[c - 1].name).join(" · ")} <span class="muted">${[...bosses, ...mids].filter((k) => kb[k]).length}/${mids.length + bosses.length}</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${bosses.map(card).join("")}${mids.map(card).join("")}</div>`; }).join("");
     // 11-16: 일반 요괴(한 번 잡으면 공개)·엘리트 특성·조합 패시브(한 번 얻으면 공개)
     const mk = SAVE.mk || {}, AI_T = { chase: "쫓아옴", weave: "지그재그로 날아옴", ranged: "멀리서 쏨", charger: "돌진", caster: "발밑에 주술", blinker: "순간이동" };
-    const mobs = Object.keys(ENEMIES).map((k) => { const e = ENEMIES[k], n = mk[k] || 0; return `<div class="item ${n ? "" : "off"}" data-lmob="${k}" style="min-height:0;padding:8px;text-align:center"><div style="height:90px;display:flex;align-items:flex-end;justify-content:center"><img src="${imgSrc(e.img)}" alt="" style="max-height:88px;max-width:100%;object-fit:contain;${n ? "" : "filter:brightness(0) opacity(.55)"}"></div><b>${n ? e.name : "???"}</b><span class="muted" style="font-size:.75rem">${n ? AI_T[e.ai] || "" : "아직 못 만남"}${n ? " · " + n + "번 처치" : ""}</span></div>`; }).join("");
+    const mobs = Object.keys(ENEMIES).map((k) => { const e = ENEMIES[k], n = mk[k] || 0; return `<div class="item ${n ? "" : "off"}" data-lmob="${k}" style="min-height:0;padding:8px;text-align:center"><div class="dexpic" style="height:90px;display:flex;align-items:flex-end;justify-content:center"><img src="${imgSrc(e.img)}" alt="" style="max-height:88px;max-width:100%;object-fit:contain;${n ? "" : "filter:brightness(0) opacity(.55)"}"></div><b>${n ? e.name : "???"}</b><span class="muted" style="font-size:.75rem">${n ? AI_T[e.ai] || "" : "아직 못 만남"}${n ? " · " + n + "번 처치" : ""}</span></div>`; }).join("");
     const AFX_T = { swift: "빠르게 움직임", iron: "받는 피해 30% 줄임", split: "쓰러지면 작은 요괴 둘로 갈라짐", burst: "쓰러지면 잠시 뒤 폭발. 피하세요", regen: "체력이 계속 차오름", vamp: "때릴 때마다 체력을 빨아들임. 맞지 않는 게 최선", shield: "몇 초마다 파란 보호막. 깨지면 그때 몰아치기", blink: "가까이 순간이동. 나타난 자리를 바로 치기" };
     const affs = Object.keys(AFFIX).map((a) => `<div class="item" style="min-height:0;padding:8px"><b style="color:${AFFIX[a].col}">${AFFIX[a].name}</b><span class="muted" style="font-size:.8rem">${AFX_T[a]}</span></div>`).join("");
-    const duo = SAVE.duo || {}, duos = Object.keys(BOONS).filter((k) => BOONS[k].duo).map((k) => { const b = BOONS[k]; return `<div class="item ${duo[k] ? "" : "off"}" style="min-height:0;padding:8px"><b>${b.ic || ""} ${duo[k] ? b.name : "???"}</b><span class="muted" style="font-size:.8rem">${(b.req || []).map((q) => BOONS[q].name).join(" + ")}${duo[k] ? " → " + b.desc.replace(/^\[조합\][^→]*→\s*/, "") : ""}</span></div>`; }).join("");
+    const duo = SAVE.duo || {}, duos = Object.keys(BOONS).filter((k) => BOONS[k].duo).map((k) => { const b = BOONS[k]; return `<div class="item ${duo[k] ? "" : "off"}" style="min-height:0;padding:8px"><b>${b.ic || ""} ${duo[k] ? b.name : "???"}</b><span class="muted" style="font-size:.8rem">${(b.req || []).map((q) => BOONS[q].name).join(" + ")}${duo[k] ? ((b.req || []).length ? " → " : "") + b.desc.replace(/^\[조합\][^→]*→\s*/, "") : ""}</span></div>`; }).join("");
     const extra = `<h3 style="margin-top:18px">일반 요괴 <span class="muted">${Object.keys(ENEMIES).filter((k) => mk[k]).length}/${Object.keys(ENEMIES).length}</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${mobs}</div>
       <h3 style="margin-top:18px">엘리트 특성 <span class="muted">엘리트 요괴 머리 위에 이름이 보여요</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${affs}</div>
       <h3 style="margin-top:18px">조합 강화 <span class="muted">두 강화를 모두 가지면 레벨이 오를 때 나와요</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${duos}</div>`;
@@ -776,7 +815,7 @@ const UI = {
         <div class="hubcol hubr">
           <h3 class="hubh">출정</h3>
           <div class="modes">
-            ${modeRow("story", "본편 · 요괴록 이야기", SAVE.revenge && !SAVE.resume ? (typeof I18N !== "undefined" && I18N.lang === "en" ? `Old debt · Ch.${SAVE.revenge.floor} Stage ${SAVE.revenge.stage}, ${I18N.tr(SAVE.revenge.k || "")}` : `갚을 빚 · ${SAVE.revenge.floor}장 ${SAVE.revenge.stage}관문 ${SAVE.revenge.k || ""}`) : `풀려난 요괴록을 다시 묶는 이야기 · 도달 ${SAVE.story.maxFloor}장`, ' data-main="1"')}
+            ${modeRow("story", "본편 · 요괴록 이야기", SAVE.revenge && !SAVE.resume ? (typeof I18N !== "undefined" && I18N.lang === "en" ? `Old debt · Ch.${SAVE.revenge.floor} Gate ${SAVE.revenge.stage}, ${I18N.tr(SAVE.revenge.k || "")}` : `갚을 빚 · ${SAVE.revenge.floor}장 ${SAVE.revenge.stage}관문 ${SAVE.revenge.k || ""}`) : `풀려난 요괴록을 다시 묶는 이야기 · 도달 ${SAVE.story.maxFloor}장`, ' data-main="1"')}
             ${modeRow("endless", "외전 · 무한의 방", (() => { const w = typeof wkCurse === "function" ? wkCurse() : null, wb = typeof weekKey === "function" ? (SAVE.wkBest || {})[weekKey()] || 0 : 0, base = wb ? `이번 주 최고 ${wb}번째` : SAVE.stats.endlessBest ? `최고 ${SAVE.stats.endlessBest}번째` : "본편 밖 이야기 · 끝없이 내려가는 방"; return w && CURSES[w] && SAVE.stats.endlessBest ? `${base} · ${wb ? "" : "이번 주 "}${CURSES[w].name.replace(/의 저주$/, "")}` : SAVE.stats.endlessBest ? `끝없는 방 · ${base}` : base; })())}
             ${modeRow("raid", "우두머리 토벌전", "장 우두머리 다섯 연속")}
             ${modeRow("duel", "1대1 대전", typeof rankOn === "function" && rankOn() ? `등급전 · ${RANK.tiers[rankTier(rankSt().rp)].name} ${rankSt().rp}점` : `3판 2선승 · ${SAVE.stats.duelWins || 0}승`)}
@@ -794,7 +833,7 @@ const UI = {
       </nav>
       <p class="hubver">v${GAME_VERSION}</p></div>`;
     if (!(st.rooms || 0) && !dev) { const sm = document.querySelector('.mode[data-m="story"]'); if (sm) { sm.classList.add("starthere"); const e = document.createElement("em"); e.className = "shere"; e.textContent = "▶ 여기서 시작!"; sm.appendChild(e); } } // 11-18 처음 온 사람 길잡이
-    document.querySelectorAll(".mode,.sub").forEach((b) => { const k = b.dataset.m || b.dataset.s; if (GATE[k]) { b.classList.add("lock"); const e = document.createElement("em"); e.className = "lkb"; e.textContent = "🔒 " + GATE[k].replace(/^스토리 (\d)장 우두머리를 쓰러뜨리면 열려요$/, "$1장 우두머리 토벌 뒤 열림"); b.appendChild(e); } });
+    document.querySelectorAll(".mode,.sub").forEach((b) => { const k = b.dataset.m || b.dataset.s; if (GATE[k]) { b.classList.add("lock"); const e = document.createElement("em"); e.className = "lkb"; e.textContent = "🔒 " + GATE[k].replace(/^스토리 (\d)장 우두머리를 쓰러뜨리면 열려요$/, "$1장을 마치면 열림"); b.appendChild(e); } });
     { let lk = 0; document.querySelectorAll(".mode.lock").forEach((b) => { if (lk++ >= 1) b.style.display = "none"; }); } /* 12-11 약점 3(Gemini): 잠긴 모드 카드 여럿이 첫 화면을 어지럽힘 → 다음에 열릴 하나만 보이고 나머지는 열릴 때 나타남 */
     document.querySelectorAll(".mode").forEach((b) => (b.onclick = () => GATE[b.dataset.m] ? UI.toast("🔒 " + GATE[b.dataset.m], 2500) : b.dataset.m === "story" ? ((SAVE.stats.rooms || 0) < 3 && !SAVE.resume && SAVE.chars[SAVE.sel] ? UI.startRun({ mode: "story", char: SAVE.sel, floor: 1, diff: "normal" }) : UI.saga()) : UI.chars({ mode: b.dataset.m })));
     setArtVars(); titleParts(); // 11-17 하이엔드 메뉴: 떠오르는 풍등 + 카드가 마우스를 따라 기울고 금빛이 훑음
@@ -809,9 +848,9 @@ const UI = {
     const isNew = (SAVE.stats.rooms || 0) < 3 && ACCOUNT !== DEV_ID;
     dayOpen();
     if (window.YogoApp && YogoApp.review && !SAVE.reviewAsked && (SAVE.stats.storyClear || 0) >= 1) setTimeout(() => { if (!G && !UI.modalOpen() && !SAVE.reviewAsked) { SAVE.reviewAsked = Date.now(); saveGame(); track("review_ask"); try { YogoApp.review(); } catch (e) { } } }, 1800); // 11-19 사용자: 별점은 처음 게임(스토리)을 완전히 끝낸 뒤 메뉴로 돌아왔을 때 한 번만 — 판 중간에 뜨면 방해 // 11-19 첫 판 전에는 안내창을 미루고 바로 놀게 (첫 세션 길이가 다음 날 잔존율을 좌우)
-    if (!isNew && SAVE.daily && SAVE.daily.day !== new Date(NOW()).toDateString()) { const tryDaily = (n) => setTimeout(() => { if (document.getElementById("boot") && n < 20) return tryDaily(n + 1); if (!G && !UI.modalOpen()) UI.daily(); }, 500); tryDaily(0); } // 12-02 시작 로고와 겹침 방지
-    if (SAVE.bounty && !isNew) setTimeout(() => { if (!G) UI.tip("bounty"); }, 1200);
-    if ((SAVE.soul || 0) >= 20) setTimeout(() => { if (!G) UI.tip("altar"); }, 2600); // 11-18 첫 혼불
+    if (!isNew && SAVE.daily && SAVE.daily.day !== new Date(NOW()).toDateString()) { const tryDaily = (n) => setTimeout(() => { if (document.getElementById("boot") && n < 20) return tryDaily(n + 1); if (!G && !UI.modalOpen() && document.querySelector("#noticeb") && !document.querySelector("#runcov")) UI.daily(); }, 500); tryDaily(0); } // 12-02 시작 로고와 겹침 방지
+    if (SAVE.bounty && !isNew) setTimeout(() => { if (!G && document.querySelector("#noticeb") && !document.querySelector("#runcov")) UI.tip("bounty"); }, 1200);
+    if ((SAVE.soul || 0) >= 20) setTimeout(() => { if (!G && document.querySelector("#noticeb") && !document.querySelector("#runcov")) UI.tip("altar"); }, 2600); // 11-18 첫 혼불
     if (ASSETS.packs) setTimeout(() => { if (!SAVE) return; needPack(charPack(SAVE.sel), LATER); needPack("mob3d", LATER); needPack("f1", LATER); needPack("g", LATER); if (!/autotest/.test(location.hash) && !APP_BUNDLED) { if (!ls.get("ygr_dl")) { if (!G && !UI.modalOpen() && (SAVE.stats.rooms || 0) >= 10) UI.dlAsk(); } else if (ls.get("ygr_dl") === "all") dlAll(); } }, 1500);
     dlPill(); // 11-15: 1.5초 안에 로그아웃하면 SAVE가 비어 'reading sel' 오류
     document.querySelectorAll(".tdi[data-go]").forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === "daily") { if (typeof dailyStart === "function") dailyStart(); } else if (g === "store") { if (typeof storeClaim === "function") storeClaim(); } else if (g === "bounty") UI.chars({ mode: "endless" }); else UI.open(g); }));
@@ -821,7 +860,7 @@ const UI = {
     if ($("#mailb")) $("#mailb").onclick = () => uiMailbox();
     if (typeof ADS !== "undefined" && (ADS.can("bless") || ADS.active())) { const hb = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const el = document.createElement("button"); el.className = "adbless"; el.innerHTML = ADS.active() ? `<b>등불 축복</b> 혼불 ×${ADS.soulMul} · ${ADS.leftMin()}분 남음` : `<b>등불 축복 받기</b> ${SAVE.noAds ? "" : "광고 보고 "}${ADS.buffMin}분 혼불 ×${ADS.soulMul} <small>· 오늘 ${ADS.left("bless")}번</small>`; el.disabled = ADS.active(); el.onclick = () => ADS.show("bless", (ok) => { if (ok) { ADS.grant(); UI.toast(`등불 축복: ${ADS.buffMin}분 동안 혼불 ×${ADS.soulMul}`, 2600); UI.menu(); } }); if (hb) hb.prepend(el); }
     if (iapOn()) { const hb2 = document.querySelector(".hub .hubl, .hub .hubcol") || document.querySelector("#menu"); const sb = document.createElement("button"); sb.className = "adbless iapb"; sb.innerHTML = "<b>등불 상점</b> 은전·꾸밈·편의 상품"; sb.onclick = () => UI.cashShop(); if (hb2) hb2.prepend(sb); } // 11-22 유료 상품(정식 출시 때만)
-    if (!UI._noticeAuto && noticeAutoOk()) { UI._noticeAuto = 1; let n = 0; const tryN = () => { if (G) return; if (UI.modalOpen() || document.querySelector("#tutor, #langpick")) { if (++n < 60) setTimeout(tryN, 700); return; } UI.notice(true); }; setTimeout(tryN, 700); } // 출석 등 다른 창을 닫으면 이어서
+    if (!UI._noticeAuto && noticeAutoOk()) { UI._noticeAuto = 1; let n = 0; const tryN = () => { if (G) return; if (!document.querySelector("#noticeb") || document.querySelector("#runcov")) { UI._noticeAuto = 0; return; } /* 12-30 출발 누른 뒤 싸움 위에 공지가 뜨던 것 → 메인 화면에서만, 아니면 다음 메인에서 */ if (UI.modalOpen() || document.querySelector("#tutor, #langpick")) { if (++n < 60) setTimeout(tryN, 700); return; } UI.notice(true); }; setTimeout(tryN, 700); } // 출석 등 다른 창을 닫으면 이어서
 
   },
 
@@ -902,7 +941,7 @@ const UI = {
     if (opt.multi || /autotest=(?!menu)/.test(location.hash)) { newRun(opt); return; }
     const c = document.createElement("div"); c.id = "runcov"; c.style.cssText = "position:fixed;inset:0;background:#000;z-index:90;opacity:0;transition:opacity .14s linear;pointer-events:none"; document.body.appendChild(c);
     requestAnimationFrame(() => { c.style.opacity = "1"; const fl = new RegExp("^(wall|room|deco|door|lantern|prop)_f" + (opt.floor || 1) + "(?![0-9])|^(fog_tile|ui_soul|cur_yeop|emo_scroll|sign_rest|sign_shop)$"), ks = typeof toBitmap === "function" ? Object.keys(IMG).filter((k) => fl.test(k) && IMG[k] && !IMG[k]._bm) : []; let ok = 0;
-    const go = () => { if (ok) return; ok = 1; requestAnimationFrame(() => requestAnimationFrame(() => { try { newRun(opt); } finally { requestAnimationFrame(() => c.remove()); } })); };
+    const go = () => { if (ok) return; ok = 1; requestAnimationFrame(() => requestAnimationFrame(() => { try { if (UI.modalOpen()) UI.closeModal(); /* 12-30 메인 화면 창이 늦게 떠서 싸움을 덮던 것 */ newRun(opt); } finally { requestAnimationFrame(() => c.remove()); } })); };
     const pr = Promise.all(ks.map((k) => { try { if (typeof WARMED !== "undefined") WARMED.add(k); return toBitmap(k).catch(() => { }); } catch (e) { return null; } })); /* 바닥·벽·문·등불 그림을 덮인 동안 다른 스레드에서 미리 풀어 둠(img.decode 는 그림 칸 캐시를 안 채워 효과 없음, 12-11 측정) */
     setTimeout(() => { pr.then(go, go); setTimeout(go, 900); }, 150); });
   },
@@ -943,7 +982,7 @@ const UI = {
       const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SAVE.skills[k] && (!SKILLS[k].owner || SKILLS[k].owner === cid));
       list.sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
       const base = c.sk[i];
-      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">${lvT(lv)}</span>` : '<span class="muted">기본</span>'}</div><div class="muted">${hiNum(sd.desc)} · <b class="hn">${sd.cd}초</b></div></button>`;
+      const row = (k, sd, on, lv) => `<button class="item ${on ? "eq" : ""}" data-s="${s}" data-k="${k}" style="min-height:0;align-items:flex-start;text-align:left;width:100%"><div>${abIc(k ? "gs_" + k : "sk_" + cid + "_" + i, `<span style="font-size:1.4rem">${sd.ic}</span>`, 36)} <b>${sd.name}</b> ${k ? `<span class="grade" style="background:${SK_GRADE[sd.grade].col}">${skName(sd.grade)}</span>${sd.owner ? ' <span class="muted">고유</span>' : ""} <span class="muted">${lvT(lv)}</span>${powLine(sd, lv, 0.1) ? ` <small class="enhx" style="color:var(--gold2)">${powLine(sd, lv, 0.1)}</small>` : ""}` : '<span class="muted">기본</span>'}</div><div class="muted">${hiNum(sd.desc)} · <b class="hn">${sd.cd}초</b></div></button>`;
       return `<div class="card"><h3>${{ Q: "1번", W: "2번", E: "3번", R: "4번" }[s]} 칸 ${s === "R" ? "· 비기" : ""}</h3><div style="display:flex;flex-direction:column;gap:6px">${row("", base, !eq[s])}${list.map((k) => row(k, SKILLS[k], eq[s] === k, SAVE.skills[k])).join("")}</div>
         ${list.length ? "" : '<p class="muted">뽑기에서 이 칸 기술을 뽑으면 여기에 나와요</p>'}</div>`;
     }).join("");
@@ -959,21 +998,21 @@ const UI = {
     const tab = opt.tab || "char", slot = opt.slot || "Q";
     music("gacha");
     // 보유 개수 (사용자 요청 11-13: 0/30처럼 남은 개수 보기 쉽게)
-    const gcnt = (k) => { if (k === "char") { const hs = CHARS.filter((c) => c.unlock.type === "gacha"); return [hs.filter((c) => SAVE.chars[c.id]).length, hs.length]; } if (k === "skill") return [SKILL_KEYS.filter((x) => SAVE.skills[x]).length, SKILL_KEYS.length];
+    const gcnt = (k) => { if (k === "char") { const hs = CHARS.filter((c) => c.unlock.type === "gacha" && heroShown(c.id)); return [hs.filter((c) => SAVE.chars[c.id]).length, hs.length]; } if (k === "skill") { const ks = SKILL_KEYS.filter((x) => SAVE.skills[x] || skillShown(x)); return [ks.filter((x) => SAVE.skills[x]).length, ks.length]; }
       const T = { art: [ARTIFACTS, "arts"], pet: [PETS, "pets"], title: [TITLES, "titles"] }[k], pool = gachaPool(T[0]); return [pool.filter((x) => SAVE[T[1]][x]).length, pool.length]; };
     const cntPill = (k) => { const [a, b] = gcnt(k); return `<div class="gcount"><b>${a}</b><span>/ ${b}</span><small>${a >= b ? "" : "남은 " + (b - a) + "개"}</small></div>`; };
     const tabs = [["char", "🧑 영웅"], ["skill", "📜 기술"], ["art", "🔮 보물"], ["pet", "🐾 펫"], ["title", "🏷️ 칭호"]].map(([k, n]) => { const [a, b] = gcnt(k), lk = gateMsg("g_" + k); return lk ? `<button class="tab lock" data-lk="${esc(lk)}">${n} <small>잠김</small></button>` : `<button class="tab ${k === tab ? "on" : ""}" data-t="${k}">${n} <small>${a}/${b}</small></button>`; }).join("");
     let body = "";
     const pctRow = (rates) => Object.entries(rates).sort((a, b) => b[0] - a[0]).map(([r, p]) => `<span class="pill" style="border-color:${RARITY[r].col}"><b style="color:${RARITY[r].col}">${RARITY[r].name}</b> ${(p * 100).toFixed(1)}%</span>`).join("");
     if (tab === "char") {
-      const heroes = CHARS.filter((c) => c.unlock.type === "gacha");
-      body = `${typeof pickupHtml === "function" ? pickupHtml() : ""}<div class="banner"><h3>🧑 영웅 뽑기</h3>${cntPill("char")}<div class="grcount">${["SS", "S", "A", "B", "C"].map((g) => { const hs = heroes.filter((c) => CHAR_GRADE[c.id] === g); return `<span style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> ${hs.filter((c) => SAVE.chars[c.id]).length}/${hs.length}</span>`; }).join("")}</div>
+      const heroes = CHARS.filter((c) => c.unlock.type === "gacha" && heroShown(c.id));
+      body = `${typeof pickupHtml === "function" ? pickupHtml() : ""}<div class="banner"><h3>🧑 영웅 뽑기</h3>${cntPill("char")}<div class="grcount">${["SS", "S", "A", "B", "C"].map((g) => { const hs = heroes.filter((c) => CHAR_GRADE[c.id] === g); return !hs.length ? "" : `<span style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> ${hs.filter((c) => SAVE.chars[c.id]).length}/${hs.length}</span>`; }).join("")}</div>
         <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${heroes.sort((a, b) => ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[a.id]) - ["SS", "S", "A", "B", "C"].indexOf(CHAR_GRADE[b.id])).map((c) => `<div class="ch anim-card ${SAVE.chars[c.id] ? "" : "lock"}">${animCard(c.id)}<span class="tag" style="z-index:2"><b style="color:${GRADE_INFO[CHAR_GRADE[c.id]].col}">${gName(CHAR_GRADE[c.id])}</b></span><span class="nm" style="z-index:2">${c.name}<small>${c.job} · ${SAVE.chars[c.id] ? "보유" : "조각 " + ((SAVE.shards || {})[c.id] || 0) + "/" + shardNeed(c.id)}</small></span></div>`).join("")}</div>
         <div class="rates">${gachaAvail().map((g) => `<span class="pill" style="border-color:${GRADE_INFO[g].col}"><b style="color:${GRADE_INFO[g].col}">${gName(g)}</b> ${(GACHA_GRADE_RATE[g] * 100).toFixed(2)}% · 조각 ${SHARD.per[g][0]}~${SHARD.per[g][1]}개 (해금 ${SHARD.need[g]}개) · 바로 획득 ${(GACHA_GRADE_RATE[g] * SHARD.direct[g] * 100).toFixed(3)}%</span>`).join("")}<span class="pill">나머지: 가진 영웅 조각 2~5개 (강화용)</span><span class="pill">삼품 이상이 안 나와도 ${SHARD.pity}번째엔 꼭 · 지금 <b>${SAVE.pity || 0}</b>/${SHARD.pity}</span></div>
         <div class="row"><button class="btn gold" data-p="1">1회 · ${curIc("coin")}${GACHA.char.cost}</button><button class="btn gold" data-p="10">10회 · ${curIc("coin")}${GACHA.char.cost10}</button></div></div>`;
     } else if (tab === "skill") {
       const st = ["Q", "W", "E", "R"].map((s) => `<button class="tab ${s === slot ? "on" : ""}" data-sl="${s}">${{ Q: "1", W: "2", E: "3", R: "4" }[s]}번 칸${s === "R" ? " (비기)" : ""}</button>`).join("");
-      const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot).sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
+      const list = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && (SAVE.skills[k] || skillShown(k))).sort((a, b) => SK_GRADES.indexOf(SKILLS[b].grade) - SK_GRADES.indexOf(SKILLS[a].grade));
       body = `<div class="banner"><h3>📜 기술 뽑기: ${{ Q: "1", W: "2", E: "3", R: "4" }[slot]}번 칸</h3>${cntPill("skill")}
         <div class="tabs">${st}</div>
         <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${list.map((k) => { const s = SKILLS[k]; return gCard(`<div class="kb" style="background-image:url(${imgSrc("gs_" + k)})"></div><i class="shine"></i>`, `<b style="color:${SK_GRADE[s.grade].col}">${skName(s.grade, 1)}</b>`, s.name, (s.owner ? CHAR[s.owner].name + " 고유" : "공용") + (SAVE.skills[k] ? " · " + lvT(SAVE.skills[k]) : ""), !!SAVE.skills[k], s.desc); }).join("")}</div>
@@ -1028,8 +1067,8 @@ const UI = {
     const E = SAVE.equip;
     const slotHtml = (k, def, lab, ic) => `<div class="slot" style="${k ? "border-style:solid;border-color:var(--gold)" : ""}">${k ? (def.img ? `<img src="${imgSrc(def.img)}" alt="">` : "🏷️") + `<span>${def.name}</span>${def.desc ? `<small class="slotfx" data-fx="${esc(def.name + " · " + def.desc)}">${def.desc}</small>` : ""}` : `<i class="slotem">${ic}</i><span>${lab}</span>`}</div>`; /* 12-04 Gemini 84차: 끼운 것의 효과를 칸에서 바로 */
     const slots = `<div class="slots">${slotHtml(E.arts[0], ARTIFACTS[E.arts[0]], "보물 1", "🔮")}${slotHtml(E.arts[1], ARTIFACTS[E.arts[1]], "보물 2", "🔮")}${slotHtml(E.pet, PETS[E.pet], "펫", "🐾")}${slotHtml(E.title, TITLES[E.title], "칭호", "🏷️")}</div>`;
-    const worn = [ARTIFACTS[E.arts[0]], ARTIFACTS[E.arts[1]], PETS[E.pet], TITLES[E.title]].filter(Boolean);
-    const bagSum = `<div class="bagsum"><b>지금 받는 힘 <span class="muted">${worn.length}/4</span></b>${worn.length ? worn.map((d) => `<div><span>${d.name}</span> ${d.desc || ""}</div>`).join("") : `<div class="muted">아직 끼운 것이 없어요. 아래에서 눌러 끼워 보세요.</div>`}<small class="muted">눌러서 끼우고 빼요 · 대전에서는 적용 안 돼요</small></div>`;
+    const worn = [[ARTIFACTS[E.arts[0]], SAVE.arts[E.arts[0]]], [ARTIFACTS[E.arts[1]], SAVE.arts[E.arts[1]]], [PETS[E.pet], SAVE.pets[E.pet]], [TITLES[E.title], 1]].filter((x) => x[0]);
+    const bagSum = `<div class="bagsum"><b>지금 받는 힘 <span class="muted">${worn.length}/4</span></b>${worn.length ? worn.map(([d, lv]) => `<div><span>${d.name}</span> ${d.desc || ""}${enhLine(d, lv) ? ` <small class="enhx" style="color:var(--gold2)">${enhLine(d, lv)}</small>` : ""}</div>`).join("") : `<div class="muted">아직 끼운 것이 없어요. 아래에서 눌러 끼워 보세요.</div>`}<small class="muted">눌러서 끼우고 빼요 · 대전에서는 적용 안 돼요</small></div>`;
     // 11-29 사용자 "펫도 등급별로 정리해서 보기 쉽게" → 등급별(높은 등급부터, 가진 것 먼저) / 얻는 방법별 바꿔 보기. 펫은 등급별이 기본
     const by = opt.by || (tab === "pet" ? "rar" : "how"), own = (k) => !!SAVE[T[2]][k], vis = (k) => T[0][k].how !== "secret" || own(k);
     const grp = (title, ks, col) => `<h3 style="margin-top:14px${col ? ";color:" + col : ""}">${title} <span class="muted">${ks.filter(own).length}/${ks.length}</span></h3><div class="grid">${ks.map((k) => itemCard(tab, k, T[0][k], SAVE[T[2]][k], true)).join("")}</div>`;
@@ -1071,7 +1110,7 @@ const UI = {
     else if (tab === "a") { const seen = new Set(); body = MISSIONS.filter((m) => !seen.has(m.stat) && seen.add(m.stat))
         .map((m0) => { const c = mChain(m0), m = c.find((x) => !SAVE.missions[x.id]) || c[c.length - 1], i = c.indexOf(m); if (m.secret && !missionDone(m) && !SAVE.missions[m.id]) return "";
           return "<!--k" + (SAVE.missions[m.id] ? 2 : missionDone(m) ? 0 : 1) + "-->" + row(m.name + (c.length > 1 ? ` <span class="muted">${i + 1}/${c.length}단계</span>` : ""), mVal(m), m.n, m.coin, SAVE.missions[m.id], `data-m="${m.id}"`, m.stat); }).map((h, j) => [h, j]).sort((x, y) => (+((x[0].match(/^<!--k(\d)/) || [0, 1])[1]) - +((y[0].match(/^<!--k(\d)/) || [0, 1])[1])) || x[1] - y[1]).map((x) => x[0]).join(""); } /* 12-05 Gemini 117차: 받을 보상 위 · 진행 중 · 받은 것 아래 */
-    else body = CHARS.filter((c) => c.unlock.type !== "start" && c.unlock.type !== "gacha" && (!c.unlock.secret || SAVE.chars[c.id])).map((c) => { const u = unlockProgress(c);
+    else body = CHARS.filter((c) => c.unlock.type !== "start" && c.unlock.type !== "gacha" && heroShown(c.id) && (!c.unlock.secret || SAVE.chars[c.id])).map((c) => { const u = unlockProgress(c);
       return `<div class="card" style="display:flex;gap:10px;align-items:center"><img src="${imgSrc("spr_" + charArt(c.id, "wolf"))}" style="width:48px;height:48px;object-fit:contain;${SAVE.chars[c.id] ? "" : "filter:brightness(.35)"}" alt=""><div style="flex:1"><b>${c.name} · ${c.job}</b> <span class="muted">${gName(CHAR_GRADE[c.id])} · ${UNLOCK_TYPE[c.unlock.type]}</span><div class="muted">${c.unlock.text}</div><div class="prog"><i style="width:${(u.cur / u.n) * 100}%"></i></div><div class="muted" style="font-size:.75rem">${(u.parts || []).join(" · ")}</div></div>${SAVE.chars[c.id] ? "✅" : "🔒"}</div>`; }).join("");
     const total = unclaimed();
     UI.frame("임무", `<div class="tabs">${tabs}<button class="btn gold sm" id="claimAll" style="margin-left:auto" ${total ? "" : "disabled"}>🎁 모두 받기 (${total})</button></div>${tab === "d" ? UI.bountyCard() : ""}<div class="misg">${body}</div>`);
@@ -1079,7 +1118,7 @@ const UI = {
     const give = (n) => { if (typeof guardAllow === "function") guardAllow(n, 0, 0); SAVE.coins += n; }; // 11-29 공식 보상은 꼼수 방지 '은전 급증'에서 뺌
     document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const m = MISSIONS.find((x) => x.id === b.dataset.m); if (!missionDone(m) || SAVE.missions[m.id]) return; mClaim(m); give(m.coin); saveGame(); UI.toast(`🪙 은전 +${m.coin}`); UI.missions({ tab }); }));
     document.querySelectorAll(".mgo[data-go]").forEach((b) => (b.onclick = () => { const g = b.dataset.go; track("mission_go", { g }); if (g === "gacha") UI.open("gacha"); else if (g === "daily") { if (typeof dailyStart === "function") dailyStart(); else UI.menu(); } else UI.chars({ mode: g }); }));
-    document.querySelectorAll("[data-pm]").forEach((b) => (b.onclick = () => { const [t, id] = b.dataset.pm.split(":"), m = PERIOD_MISSIONS[t].find((x) => x.id === id); periodState(t).claimed[id] = 1; give(m.coin); saveGame(); UI.toast(`🪙 은전 +${m.coin}`); UI.missions({ tab }); }));
+    document.querySelectorAll("[data-pm]").forEach((b) => (b.onclick = () => { const [t, id] = b.dataset.pm.split(":"), m = PERIOD_MISSIONS[t].find((x) => x.id === id); if (!m || periodState(t).claimed[id] || periodVal(t, m.stat) < m.n) { UI.missions({ tab }); return; } /* 12-31: 자정이 지나 목록이 바뀐 뒤 어제 단추를 누르면 오류 나던 것 → 새 목록 */ periodState(t).claimed[id] = 1; give(m.coin); saveGame(); UI.toast(`🪙 은전 +${m.coin}`); UI.missions({ tab }); }));
     $("#claimAll").onclick = () => { let sum = 0, n = 0;
       for (const m of MISSIONS) if (missionDone(m) && !SAVE.missions[m.id]) { mClaim(m); sum += m.coin; n++; }
       for (const t of ["d", "w", "m"]) { const P = periodState(t); for (const m of PERIOD_MISSIONS[t]) if (periodVal(t, m.stat) >= m.n && !P.claimed[m.id]) { P.claimed[m.id] = 1; sum += m.coin; n++; } }
@@ -1103,7 +1142,7 @@ const UI = {
     const s = SAVE.settings;
     UI.frame("설정", `<div class="card setc"><h3>닉네임</h3><div style="display:flex;gap:8px"><input id="snick" maxlength="12" value="${esc(nick())}" style="flex:1;background:#0e0d0c;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)"><button class="btn gold" id="snickok">바꾸기</button></div><p class="muted" id="acctline">${(() => { let g = null; try { g = JSON.parse(ls.get("ygr_guest") || "null"); } catch (e) { } if (SAVE.google) return "구글 계정에 연동됨 · 앱을 지워도 이어서 해요"; if (g && g.id === ACCOUNT) return gAuthOn() ? "게스트로 하는 중 · 아래 '구글 계정 연동'을 하면 앱을 지워도 남아요" : "게스트로 하는 중 · 아래 게스트 계정 칸의 아이디·비밀번호를 적어 두세요"; return `아이디: ${esc(ACCOUNT)} (로그인할 때만 써요)`; })()}</p>
       <div class="setg"><h4>언어 · Language</h4><p class="rg"><button class="btn sm ${I18N.lang === "ko" ? "gold" : ""}" data-lang="ko">한국어</button> <button class="btn sm ${I18N.lang === "en" ? "gold" : ""}" data-lang="en">English (beta)</button></p></div>
-      <div class="setg"><h4>소리</h4>
+      <div class="setg"><h4>소리 설정</h4>
       <p class="tg"><label><input type="checkbox" id="mus" ${s.music ? "checked" : ""}> 배경 음악</label></p>
       <p class="rg"><span class="rl">음악 크기</span><input type="range" id="vol" min="0" max="1" step="0.05" value="${s.vol}"></p>
       <p class="rg"><span class="rl">효과음 크기</span><input type="range" id="sfv" min="0" max="1" step="0.05" value="${s.sfx}"></p>
@@ -1183,7 +1222,7 @@ const UI = {
     const ctl = IS_TOUCH ? `<section class="ht htpad"><div class="padmap" aria-hidden="true"><img src="${imgSrc("ui_howto_pad")}" alt=""><i class="pj">1</i><i class="pa">2</i><i class="ps s1">3</i><i class="ps s2">3</i><i class="ps s3">3</i><i class="pu">4</i><i class="pd">5</i><i class="pb">6</i><i class="pp">7</i></div><ol class="padls">
         <li><b>이동</b><span>왼쪽 아래 원을 끌어요</span></li>
         <li><b>기본 공격</b><span>누르고 있으면 가까운 요괴를 알아서 노려요</span></li>
-        <li><b>기술 셋</b><span>칼 버튼 둘레의 이름 붙은 버튼</span></li>
+        <li><b>기술 셋</b><span>큰 버튼 둘레의 이름 붙은 버튼</span></li>
         <li><b>비기</b><span>맨 위 큰 고리 버튼</span></li>
         <li><b>구르기</b><span>구르는 동안 잠깐 무적</span></li>
         <li><b>품속</b><span>주운 물건을 써요</span></li>
@@ -1250,19 +1289,19 @@ const UI = {
         ${!NET.pub && !g ? frInviteRow() : ""}${g && g.ver !== GAME_VERSION ? '<p style="color:#ff8a8a">⚠️ 친구와 게임 판이 달라요</p>' : ""}${myPick}`;
     } else if (NET.role === "guest") {
       const h = NET.lobby.host, duel = h && h.mode === "duel";
-      body = `<div class="card"><h3 style="margin:0">참가 · ${NET.pub ? "아무나와" : "코드 " + esc(NET.code)} ${h ? "· " + MODE[h.mode] : ""}</h3><p class="muted" style="margin:4px 0">${h ? `방장이 '함께 출발'을 누르면 시작돼요${h.diff && h.mode !== "duel" && h.mode !== "raid" ? ` · 난이도 <b style="color:${DIFF[h.diff].col}">${DIFF[h.diff].name}</b> (보상 ×${DIFF[h.diff].rw})` : ""}` : NET.pub ? "같은 모드를 찾는 토벌꾼을 찾고 있어요…" : "연결하는 중…"}</p></div>
+      body = `<div class="card"><h3 style="margin:0"><span>참가</span> · ${NET.pub ? "<span>아무나와</span>" : "<span>코드</span> " + esc(NET.code)} ${h ? "· <span>" + MODE[h.mode] + "</span>" : ""}</h3><p class="muted" style="margin:4px 0">${h ? `<span>방장이 '함께 출발'을 누르면 시작돼요</span>${h.diff && h.mode !== "duel" && h.mode !== "raid" ? ` · <span>난이도</span> <b style="color:${DIFF[h.diff].col}">${DIFF[h.diff].name}</b> (보상 ×${DIFF[h.diff].rw})` : ""}` : NET.pub ? "같은 모드를 찾는 토벌꾼을 찾고 있어요…" : "연결하는 중…"}</p></div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">${panel("방장", h && h.char, h && h.name, duel ? "#ff6a5a" : "#a9ca95", h && h.fc)}<div style="align-self:center;font-family:var(--display);font-size:2.4rem;color:${duel ? "#ff6a5a" : "#a9ca95"}">${duel ? "VS" : "＋"}</div>${panel("나", SAVE.sel, nick(), "var(--gold)")}</div>${myPick}`;
     } else {
       body = `<div class="grid mpgrid">
         <div class="card"><h3>누구와 함께할까요</h3><div class="mpsw" id="mpsw"><button data-pw="code"><b>친구와</b><small>방 코드나 초대로</small></button><button data-pw="pub"><b>아무나와</b><small>같은 모드를 찾는 토벌꾼과 바로</small></button></div><p class="muted" id="mpswt"></p>
-          <div class="mphost">${[["story", "스토리 협동", "둘이서 다섯 장의 이야기를"], ["endless", "무한의 방 협동", "끝없이 내려가는 방"], ["raid", "우두머리 토벌전 협동", "장 우두머리 다섯 연속"], ["duel", "1대1 대전", "레벨 10 · 3판 2선승"]].map(([k, n, d]) => `<button class="mpc" data-host="${k}"><span class="img" style="background-image:url(${imgSrc("ui_mode_" + k)})"></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
+          <div class="mphost">${[["story", "스토리 협동", "둘이서 일곱 장의 이야기를"], ["endless", "무한의 방 협동", "끝없이 내려가는 방"], ["raid", "우두머리 토벌전 협동", "장 우두머리 다섯 연속"], ["duel", "1대1 대전", "레벨 10 · 3판 2선승"]].map(([k, n, d]) => `<button class="mpc" data-host="${k}"><span class="img" style="background-image:url(${imgSrc("ui_mode_" + k)})"></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
         <div class="card mpjoin"><h3>코드로 참가</h3><p class="muted">친구가 알려 준 방 코드 5자리를 넣어요</p><div class="field"><input id="mcode" maxlength="5" placeholder="ABCDE" aria-label="방 코드 5자리" autocomplete="off"></div>
           <button class="btn gold" id="mjoin" style="margin-top:10px;width:100%">참가</button><button class="btn" id="mfr" style="margin-top:14px;width:100%">친구 목록${(() => { const a = Object.keys(SAVE.freq || {}).length, n = Object.keys(SAVE.friends || {}).length; return a ? ` · 새 신청 ${a}` : n ? ` · ${n}명` : ""; })()}</button></div></div>
         <div class="card" style="margin-top:12px"><h3>안내</h3><ul class="muted">
           <li>인터넷이 필요해요. 둘 다 같은 버전(오른쪽 아래 숫자)이어야 해요.</li>
           <li>아무나와: 같은 모드를 고른 다른 토벌꾼과 바로 이어 줘요. 기다리는 사람이 없으면 내가 방을 열고 기다려요. 함께한 뒤 대기방에서 '친구 맺기'를 누를 수 있어요.</li>
           <li>협동: 두 사람이 같은 방에서 함께 싸워요. 둘이면 요괴가 조금 더 많고 튼튼해져요. 한 명이 쓰러지면 다음 관문에서 체력 30%로 일어나요.</li>
-          <li>경험치는 둘 다 받고, 엽전·은전은 주운 사람이 가져요. 상인은 방장만 이용해요.</li>
+          <li>경험치는 둘 다 받아요. 쓰러뜨린 사람이 더 많이 받아요. 엽전·은전은 주운 사람이 가져요. 상인은 방장만 이용해요.</li>
           <li>1대1 대전: 친구와 레벨 10으로 맞춰 3판 2선승 (보물·펫·칭호 빠짐).</li></ul></div>`;
     }
     UI.frame("함께하기", body, back);
@@ -1280,16 +1319,11 @@ const UI = {
     /* 12-04 Gemini 32차: 사람이 적어 짝이 안 잡힐 때 기다림을 끊고 같은 설정으로 혼자 출발 */ if ($("#msolo")) $("#msolo").onclick = () => { const L = NET.lobby, o = { mode: L.mode, char: SAVE.sel, floor: L.floor || 1, diff: L.diff || "normal" }; try { if (typeof track === "function") track("pub_solo", { mode: L.mode }); } catch (e) { } NET.leave(); NET.pub = null; UI.startRun(o); };
     document.querySelectorAll("[data-md]").forEach((b) => (b.onclick = () => { NET.lobby.diff = b.dataset.md; NET.send({ t: "lobby", mode: NET.lobby.mode, host: nick(), ver: GAME_VERSION, char: SAVE.sel, diff: NET.lobby.diff }); UI.multi(); }));
   },
-  guestLevelUp(opts, lvl) {
+  guestLevelUp(opts, lvl, g0) {
     opts = Array.isArray(opts) ? opts.filter((k) => typeof k === "string" && BOONS[k]).slice(0, 4) : []; lvl = Math.max(1, Math.min(99, Math.floor(+lvl) || 1));
     if (!opts.length) return;
-    if (UI.modalOpen()) { setTimeout(() => UI.guestLevelUp(opts, lvl), 600); return; }
-    UI.modal(`<h2>${typeof I18N !== "undefined" && I18N.lang === "en" ? "레벨 업! Lv." + lvl : "수련이 올랐어요 · " + lvl}</h2><p class="muted" style="text-align:center">강화를 하나 골라요${IS_TOUCH ? "" : ` (1~${opts.length} 키)`}. 게임은 계속 진행돼요</p><div class="picks">${opts.map((k, i) => { const b = BOONS[k]; return `<button class="pk" data-k="${k}" style="border-color:${RARITY[b.rar].col}"><div class="ico">${abIc(bnKey(k), b.ic, 72)}</div><b style="color:${RARITY[b.rar].col}">${b.name}</b>${(() => { const n = ((G.p && G.p.boons) || []).filter((x) => x === k).length; return n ? `<div class="muted"><b style="color:#a9ca95">${lvT(n)} → ${lvT(n + 1)}</b></div>` + boonChange(k, n) : `<p>${b.desc}</p>`; })()}<span class="kbd">${i + 1}</span></button>`; }).join("")}</div>`);
-    const armT = UI.arm();
-    const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); NET.send({ t: "boon", k }); if (G && G.p) (G.p.boons = G.p.boons || []).push(k); UI.closeModal(); };
-    const kh = (e) => { const i = ["Digit1", "Digit2", "Digit3"].indexOf(e.code); if (i >= 0 && opts[i]) choose(opts[i]); };
-    window.addEventListener("keydown", kh);
-    document.querySelectorAll(".pk").forEach((b) => (b.onclick = () => choose(b.dataset.k)));
+    if (!G || (g0 && g0 !== G)) return; if (UI.modalOpen()) { const g1 = G; setTimeout(() => UI.guestLevelUp(opts, lvl, g1), 600); return; }
+    if (!G || !G.p) return; G.p.boons = G.p.boons || []; UI.levelUp(opts, { lvl, take: (k) => { NET.send({ t: "boon", k }); if (G && G.p) (G.p.boons = G.p.boons || []).push(k); } }); /* 12-30 손님 강화 창이 옛 세로 목록이라 작은 폰에서 셋째가 화면 밖 → 방장과 같은 카드 창 */
   },
 
   // ----- 원정 중 -----
@@ -1312,8 +1346,8 @@ const UI = {
     const today = new Date(NOW()).toDateString(), yest = new Date(NOW() - 864e5).toDateString(), D = SAVE.daily || (SAVE.daily = { day: "", streak: 0 });
     if (D.day === today) return;
     SAVE.stats.playDays = (SAVE.stats.playDays || 0) + 1; // 11-29 영웅 해금 사다리용 — 하루 한 번
-    if (typeof CBT !== "undefined" && CBT.on) { UI.cbtDaily(D, today); try { checkUnlocks(); } catch (e) { } return; } // 11-22 시험판 14일 출석
-    D.streak = D.day === yest ? D.streak + 1 : 1; D.day = today;
+    if (typeof CBT !== "undefined" && CBT.on && (D.cbt || 0) < CBT.days /* 12-31: 열나흘을 채운 뒤에도 14일째 선물(은전 10·칭호)이 날마다 되풀이되던 것 → 그 뒤로는 보통 출석 */) { UI.cbtDaily(D, today); try { checkUnlocks(); } catch (e) { } return; } // 11-22 시험판 14일 출석
+    D.streak = D.day === yest ? (D.streak || 0) + 1 : 1; D.day = today;
     const big = D.streak % 7 === 0, coin = big ? 6 : 2;
     SAVE.coins += coin; saveGame();
     UI.modal(`<h2>📅 출석 ${D.streak}일째</h2><div class="center" style="gap:8px;flex-wrap:wrap">${Array.from({ length: 7 }, (_, i) => { const n = Math.floor((D.streak - 1) / 7) * 7 + i + 1, done = n <= D.streak; return `<div class="pill" style="${done ? "border-color:var(--gold);color:var(--gold2)" : ""}">${n}일 ${done ? "✓" : n % 7 === 0 ? "🎁" : ""}</div>`; }).join("")}</div>
@@ -1393,8 +1427,8 @@ const UI = {
     if (!G || $("#hud").hidden) return;
     const p = G.p; if (!p || !p.sk || !p.maxHp) return; UI._hudT = (UI._hudT || 0) + 1; if (UI._hudT % 4) return;
     const tt = SAVE.equip.title && G.mode !== "duel" ? TITLES[SAVE.equip.title].name : "";
-    $("#hnm").innerHTML = `${esc(p.def.name)}${p.formName ? "(" + esc(p.formName) + ")" : ""} <small>${typeof I18N !== "undefined" && I18N.lang === "en" ? "Lv." + p.lvl : "수련 " + p.lvl}${p.jobName ? " <b style='color:#ffb547'>" + esc(p.jobName) + "</b>" : ""}${tt ? " 「" + tt + "」" : ""}</small>`; /* 12-25 칭호가 길면 수련 숫자가 방 이름 띠에 가려짐 → 숫자를 앞으로 */ /* 12-10 관문: Lv. → 수련(현대 게임말 줄이기) */
-    { const f = Math.max(0, p.hp) / p.maxHp; $("#hhp").style.width = f * 100 + "%"; hpLag("p", f, $("#hhpl")); $(".bar.hp").classList.toggle("low", f < 0.3); } // 11-17 깎인 체력이 하얗게 남았다 천천히 줄어듦 $("#hsh").style.width = Math.min(100, (p.shield / p.maxHp) * 100) + "%";
+    $("#hnm").innerHTML = `${p.jobName && (innerWidth <= 700 || (typeof I18N !== "undefined" && I18N.lang === "en" && innerWidth <= 1000)) ? "" /* 12-30 좁은 폰: 전직 이름이 잘리던 것 → 얼굴 그림이 있으니 이름 대신 전직 이름 */ : esc(p.def.name) + (p.formName ? "(" + esc(p.formName) + ")" : "")} <small>${typeof I18N !== "undefined" && I18N.lang === "en" ? "Lv." + p.lvl : "수련 " + p.lvl}${p.jobName ? " <b style='color:#ffb547'>" + esc(p.jobName) + "</b>" : ""}${tt ? " 「" + tt + "」" : ""}</small>`; /* 12-25 칭호가 길면 수련 숫자가 방 이름 띠에 가려짐 → 숫자를 앞으로 */ /* 12-10 관문: Lv. → 수련(현대 게임말 줄이기) */
+    { const f = Math.max(0, p.hp) / p.maxHp; $("#hhp").style.width = f * 100 + "%"; hpLag("p", f, $("#hhpl")); $(".bar.hp").classList.toggle("low", f < 0.3); } /* 11-17 깎인 체력이 하얗게 남았다 천천히 줄어듦 */ $("#hsh").style.width = Math.min(100, (p.shield / p.maxHp) * 100) + "%";
     $("#hhpt").textContent = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}${p.shield > 1 ? ` (+${Math.round(p.shield)})` : ""}`;
     $("#hxp").style.width = G.mode === "duel" ? "0" : (p.exp / expNeed(p.lvl)) * 100 + "%";
     $("#hc").textContent = SAVE.coins; $("#hg").textContent = p.gold || 0;
@@ -1410,9 +1444,10 @@ const UI = {
     const fr = G.units.find((u) => u.kind === "hero" && u !== p && u.team === p.team);
     $("#fbox").hidden = !fr; $("#boons").style.top = fr ? "150px" : "92px";
     if (fr) { $("#fface").style.backgroundImage = `url(${imgSrc("card_" + fr.art)})`; const nm = (fr.def && fr.def.name) || fr.name || ""; const job = fr.def && fr.def.job ? fr.def.job : (CHARS.find((c) => fr.art && fr.art.startsWith(c.id)) || {}).job || "";
-      $("#fnm").innerHTML = `${esc(fr.guestName || (G.client ? "방장" : "친구"))} <small>${esc(nm)}${fr.jobName ? " · <b style='color:#ffb547'>" + esc(fr.jobName) + "</b>" : job ? " · " + job : ""}${fr.lvl ? " " + lvT(fr.lvl, "su") : ""}${fr.alive === false ? " · 쓰러짐" : ""}</small>`;
+      $("#fnm").innerHTML = `${esc(fr.guestName || (G.client ? "방장" : "친구"))} <small>${fr.lvl ? lvT(fr.lvl, "su") + " " : ""}${fr.alive === false ? (fr.left ? "<span>나감 ·</span> " : "<span>쓰러짐 ·</span> ") : ""}<span>${esc(nm)}</span>${fr.jobName ? " · <b style='color:#ffb547'>" + esc(fr.jobName) + "</b>" : job ? " · <span>" + job + "</span>" : ""}</small>`; $("#fnm").style.visibility = G.banner && innerWidth <= 700 ? "hidden" : ""; /* 12-30 좁은 폰에서 친구 이름 줄이 관문 제목과 겹침 → 수련·상태를 앞으로, 뒤는 줄임 */
       $("#fhp").style.width = (Math.max(0, fr.hp) / (fr.maxHp || 1)) * 100 + "%"; $("#fsh").style.width = Math.min(100, ((fr.shield || 0) / (fr.maxHp || 1)) * 100) + "%"; }
     const bk = p.boons.join(","); if ($("#boons").dataset.k !== bk) { $("#boons").dataset.k = bk; const cnt = {}; for (const k of p.boons) cnt[k] = (cnt[k] || 0) + 1; const bks = Object.keys(cnt), last6 = IS_TOUCH ? [...new Set(p.boons.slice().reverse())].slice(0, 6) : bks; $("#boons").innerHTML = last6.map((k) => `<span title="${BOONS[k].name} ${lvT(cnt[k])}: ${BOONS[k].desc} ×${cnt[k]}" style="position:relative">${abIc(bnKey(k), BOONS[k].ic, 26)}${cnt[k] > 1 ? `<b style="position:absolute;right:-2px;bottom:-4px;font-size:.7rem;color:#a9ca95;text-shadow:0 1px 2px #000">${cnt[k]}</b>` : ""}</span>`).join("") + (bks.length > last6.length ? `<span class="bnmore">+${bks.length - last6.length}</span>` : ""); }
+    { const hs = $("#hstage"); if (hs && cv.width) { /* 12-30 위쪽 문으로 갈 때 주인공 머리가 관문 이름표에 가림 → 겹칠 때만 이름표를 비치게 */ const R = cv.getBoundingClientRect(), q = R.width / cv.width, hx = R.left + (view.ox + p.x * view.s) * q, y1 = R.top + (view.oy + p.y * view.s) * q, y0 = y1 - 125 * view.s * q, hw = 34 * view.s * q, r = hs.getBoundingClientRect(); hs.classList.toggle("under", p.alive && r.width > 0 && hx + hw > r.left && hx - hw < r.right && y1 > r.top && y0 < r.bottom); } }
     if (IS_TOUCH && cv.width) { /* 12-25 C1(GPT·Gemini): 영웅이 단추 밑에 오면 그 단추만 비치게, 누르는 자리는 그대로 */ const R = cv.getBoundingClientRect(), q = R.width / cv.width, hx = R.left + (view.ox + p.x * view.s) * q, hy = R.top + (view.oy + (p.y - 48) * view.s) * q, hw = 30 * view.s * q, hh = 56 * view.s * q;
       document.querySelectorAll("#hud .touch .sk").forEach((el) => { const r = el.getBoundingClientRect(); el.classList.toggle("under", p.alive && r.width > 0 && hx + hw > r.left && hx - hw < r.right && hy + hh > r.top && hy - hh < r.bottom); }); }
     document.querySelectorAll("#hud .sk").forEach((el) => {
@@ -1432,9 +1467,9 @@ const UI = {
     });
     if (UI._tipSlot) {
       const s = UI._tipSlot, tip = $("#tip"); let h = "";
-      if (s === "B") h = `<b>${p.def.basic.name}</b><br>기본 공격 · ${IS_TOUCH ? "오른쪽 큰 칼 버튼 (누르고 있으면 연속, 가까운 요괴 쪽으로)" : "마우스 왼쪽 클릭 (누르고 있으면 연속, 커서 쪽으로)"}`;
+      if (s === "B") h = `<b>${p.def.basic.name}</b><br>기본 공격 · ${IS_TOUCH ? "오른쪽 큰 버튼 (누르고 있으면 연속, 가까운 요괴 쪽으로)" : "마우스 왼쪽 클릭 (누르고 있으면 연속, 커서 쪽으로)"}`;
       else if (s === "D") h = `<b>구르기</b><br>움직이는 방향으로 짧게 굴러 잠깐 무적 (${keyLabel(keyMap().dodge)}) · 대기 ${DODGE_CD}초`;
-      else if (s === "A") h = p.active ? `<b style="color:${ACT_TIER[ACTIVES[p.active.k].rar].col}">[${ACT_TIER[ACTIVES[p.active.k].rar].name}] ${ACTIVES[p.active.k].name}</b> ${lvT(p.active.lv)}${ACTIVES[p.active.k].lore ? `<br><i class="lore">${esc(ACTIVES[p.active.k].lore)}</i>` : ""}<br>${ACTIVES[p.active.k].desc}<br><span class="muted">대기 ${ACTIVES[p.active.k].cd}초 · ${keyLabel(keyMap().act)} 키</span><br>${p.actLock ? `<span style="color:#ffd27a">🔒 잠금 중: 다른 품속 물건을 밟아도 바뀌지 않아요 (${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 풀기)</span>` : `<span class="muted">🔓 ${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 잠그면 다른 품속 물건을 밟아도 바뀌지 않아요</span>`}` : "<b>품속 물건 없음</b><br>보물 방·우두머리·상인에게서 얻어요";
+      else if (s === "A") h = p.active ? `<b style="color:${ACT_TIER[ACTIVES[p.active.k].rar].col}">[${ACT_TIER[ACTIVES[p.active.k].rar].name}] ${ACTIVES[p.active.k].name}</b> ${lvT(p.active.lv)}${powLine(ACTIVES[p.active.k], p.active.lv, 0.25) ? ` <small class="enhx" style="color:var(--gold2)">${powLine(ACTIVES[p.active.k], p.active.lv, 0.25)}</small>` : ""}${ACTIVES[p.active.k].lore ? `<br><i class="lore">${esc(ACTIVES[p.active.k].lore)}</i>` : ""}<br>${ACTIVES[p.active.k].desc}<br><span class="muted">대기 ${ACTIVES[p.active.k].cd}초 · ${keyLabel(keyMap().act)} 키</span><br>${p.actLock ? `<span style="color:#ffd27a">🔒 잠금 중: 다른 품속 물건을 밟아도 바뀌지 않아요 (${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 풀기)</span>` : `<span class="muted">🔓 ${keyLabel(keyMap().lock)} 키 또는 칸의 자물쇠로 잠그면 다른 품속 물건을 밟아도 바뀌지 않아요</span>`}` : "<b>품속 물건 없음</b><br>보물 방·우두머리·상인에게서 얻어요";
       else { const sk = p.sk[s], real = (p.cdMax && p.cdMax[s]) || sk.cd * (1 - (p.cdr || 0)), base = sk.cd0 || sk.cd;
         const jobLine = sk.jobTag ? `<br><span style="color:#ffd98a">✨ 전직 변화 '${esc(sk.jobTag)}' · 위력 ×${(sk.pow || 1).toFixed(2)}${sk.cd0 && sk.cd0 !== sk.cd ? ` · 기본 대기 ${base}초 → ${+sk.cd.toFixed(1)}초` : ""}</span>` : "";
         h = `<b>${esc(sk.name)}</b>${sk.grade ? ` <span class="grade" style="background:${SK_GRADE[sk.grade].col}">${skName(sk.grade)}</span>` : ""}${sk.lore ? `<br><i class="lore">${esc(sk.lore)}</i>` : ""}<br>${esc(sk.desc)}${jobLine}<br><span class="muted">대기 ${+real.toFixed(1)}초${real < sk.cd - 0.05 ? ` (기본 ${+sk.cd.toFixed(1)}초)` : ""} · ${keyLabel(keyMap()["s" + ({ Q: 1, W: 2, E: 3, R: 4 }[s])])} 키</span>`; }
@@ -1445,7 +1480,7 @@ const UI = {
   },
   togglePause() {
     if (!G || G.over) return;
-    if (UI.modalOpen() && !UI._paused) { if (NET.client) UI.closeModal(); return; }
+    if (UI.modalOpen() && !UI._paused) { if (NET.client && !document.querySelector("#modal .lvcards, #modal .jpicks, #modal #again, #modal #fbno")) UI.closeModal(); return; } /* 12-31: 손님이 강화·전직을 고르는 중 Esc·폰 뒤로 가기를 누르면 고르지도 못하고 창이 사라지던 것 */
     if (UI._paused) { UI._paused = false; G.paused = false; UI.closeModal(); return; }
     if (NET.client) { UI.modal(`<h2>메뉴</h2><div class="center"><button class="btn gold" id="pr">계속하기</button><button class="btn" id="pq">방에서 나가기</button>${lockBtnHtml()}</div><div class="card" style="margin-top:12px"><h3>🔊 소리</h3><p><label><input type="checkbox" id="smus" ${SAVE.settings.music ? "checked" : ""}> 배경 음악</label></p><p>음악 크기 <input type="range" id="svol" min="0" max="1" step="0.05" value="${SAVE.settings.vol}"></p><p>효과음 크기 <input type="range" id="ssfx" min="0" max="1" step="0.05" value="${SAVE.settings.sfx}"></p>${pauseViewHtml()}</div>`); UI.bindSound(); pauseViewBind(); lockBtnBind(); $("#pr").onclick = () => UI.closeModal(); $("#pq").onclick = () => { UI.closeModal(); NET.leave(); NET.client = false; G = null; UI.menu(); }; return; }
     UI._paused = true; G.paused = true; input.atkHeld = false; input.moveHeld = false;
@@ -1466,7 +1501,7 @@ const UI = {
     $("#modal").classList.remove("pzmode", "shopmode", "evmode", "dlmode", "lvmode"); // 11-20 멈춤 화면에서 열면 멈춤 모양이 남던 것
     const K = keyMap(), wasPaused = G && G.paused;
     const rows = KEY_ACTIONS.map(([a, n]) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)"><span style="flex:1">${n}</span><span class="kbd" style="min-width:90px;text-align:center" id="kv_${a}">${keyLabel(K[a])}</span><button class="btn sm" data-ka="${a}">바꾸기</button></div>`).join("");
-    UI.modal(`<h2>${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</h2>${IS_TOUCH ? "" : `<p class="muted" style="text-align:center">'바꾸기'를 누른 뒤 원하는 키나 마우스 버튼을 누르세요. 다른 동작과 겹치면 서로 바뀌어요. (방향키는 언제나 이동으로도 쓸 수 있어요)</p>`}
+    UI.modal(`<h2>${IS_TOUCH ? "화면 버튼 설정" : "키 설정"}</h2>${IS_TOUCH ? "" : `<p class="muted" style="text-align:center">'바꾸기'를 누른 뒤 원하는 키나 마우스 버튼을 누르세요. 다른 동작과 겹치면 서로 바뀌고, 그만두려면 Esc 를 누르세요. (방향키는 언제나 이동으로도 쓸 수 있어요)</p>`}
       <div class="card btnset" style="max-width:520px;margin:0 auto 12px"><h3>화면 버튼</h3>
         <p>기술 버튼 크기 <input type="range" id="bsz" min="0.7" max="1.5" step="0.05" value="${SAVE.settings.btnScale || 1}"> <b id="bszv">${Math.round((SAVE.settings.btnScale || 1) * 100)}%</b></p>
         <p>이동 패드 크기 <input type="range" id="jsz" min="0.7" max="1.5" step="0.05" value="${SAVE.settings.joyScale || 1}"> <b id="jszv">${Math.round((SAVE.settings.joyScale || 1) * 100)}%</b></p>
@@ -1478,14 +1513,15 @@ const UI = {
     $("#bsreset").onclick = () => { delete SAVE.settings.btnScale; delete SAVE.settings.joyScale; delete SAVE.settings.btnAlpha; applyBtnStyle(); saveGame(); UI.keys(after); };
     const save = (k) => { SAVE.settings.keys = k; saveGame(); };
     document.querySelectorAll("[data-ka]").forEach((b) => (b.onclick = (ev) => {
-      ev.stopPropagation(); const a = b.dataset.ka; $("#kv_" + a).textContent = "키를 누르세요…"; UI.capturing = true;
+      ev.stopPropagation(); const a = b.dataset.ka; if (UI._capOff) UI._capOff(); /* 12-31: 두 줄을 연달아 누르면 키 하나가 두 동작에 들어가던 것 → 앞 줄은 취소 */ $("#kv_" + a).textContent = "키를 누르세요…"; UI.capturing = true;
+      const off = () => { UI._capOff = null; clearTimeout(tm); window.removeEventListener("keydown", kd, true); window.removeEventListener("mousedown", md, true); const v = $("#kv_" + a); if (v) v.textContent = keyLabel(keyMap()[a]); setTimeout(() => { if (!UI._capOff) UI.capturing = false; }, 50); };
       const done = (code) => {
-        window.removeEventListener("keydown", kd, true); window.removeEventListener("mousedown", md, true); setTimeout(() => (UI.capturing = false), 50);
+        off();
         const cur = keyMap(); const other = Object.keys(cur).find((x) => x !== a && cur[x] === code); if (other) cur[other] = cur[a]; cur[a] = code; save(cur); UI.keys(after);
       };
-      const kd = (e) => { e.preventDefault(); e.stopPropagation(); done(e.code); };
-      const md = (e) => { if (e.target.closest && e.target.closest("[data-ka]")) return; e.preventDefault(); e.stopPropagation(); done("Mouse" + e.button); };
-      setTimeout(() => { window.addEventListener("keydown", kd, true); window.addEventListener("mousedown", md, true); }, 30);
+      const kd = (e) => { e.preventDefault(); e.stopPropagation(); if (e.code === "Escape" && a !== "pause") off(); else done(e.code); }; // Esc 는 취소(멈춤 메뉴 줄에서만 키로 받음)
+      const md = (e) => { if (e.target.closest && e.target.closest("#modal button, #modal input")) { off(); return; } /* 완료·기본값 단추를 눌러도 키로 들어가지 않게 */ e.preventDefault(); e.stopPropagation(); done("Mouse" + e.button); };
+      const tm = setTimeout(() => { window.addEventListener("keydown", kd, true); window.addEventListener("mousedown", md, true); }, 30); UI._capOff = off;
     }));
     if ($("#kreset")) $("#kreset").onclick = () => { save(Object.assign({}, DEFAULT_KEYS)); UI.keys(after); };
     $("#kdone").onclick = () => { UI.closeModal(); if (G) G.paused = wasPaused; after && after(); };
@@ -1511,12 +1547,17 @@ const UI = {
   },
   // 전직: 두 갈래 중 하나 (레벨 10·20·30)
   // 전직 연출: 화면을 가르는 띠 + 전직 그림 + 이름 (우두머리 컷인과 같은 자리, 금빛)
+  // 12-30 먼저 떠 있던 알림은 소개·전직 연출이 끝난 뒤 다시 (연출을 붙이기 전에 _cutHold, 붙인 뒤에 _cutBack)
+  _cutHold() { if (G && !G.over) for (const o of [...$("#toasts").children]) { o.remove(); if (o._m) UI._cutq = (UI._cutq || []).concat([o._m]); } },
+  _cutBack() { const q = UI._cutq; UI._cutq = null; if (q) for (const m of q) UI.toast(m[0], m[1]); },
   jobCut(u, o) {
+    UI._cutHold();
     const el = document.createElement("div"); el.className = "cutin jobcut " + o.kind;
     el.innerHTML = `<div class="cbar"></div><div class="jbg">${jobArtHtml(u.id, o.kind, o.tier, true)}</div><div class="ctx"><small>${JOB_TIER_NAME[o.tier] || "전직"} · ${CHAR[u.id].name}</small><b>${o.name}</b><em>${o.skill}</em></div>`;
-    document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+    document.body.appendChild(el); setTimeout(() => el.remove(), 2600); UI._cutBack();
   },
-  jobPick(tier, cid, send) {
+  jobPick(tier, cid, send, g0) {
+    if (send) { if (!G || (g0 && g0 !== G)) return; if (UI.modalOpen()) { const g1 = G; setTimeout(() => UI.jobPick(tier, cid, send, g1), 500); return; } } /* 12-30 손님이 강화를 고르는 중에 전직 창이 덮어 그 강화가 사라지던 것 → 앞 창이 닫힌 뒤에 */
     const local = !send, p = G && G.p; cid = cid || (p && p.id);
     const opts = jobOptions(cid, tier), multi = G && G.opt && G.opt.multi;
     if (local && !multi) G.paused = true;
@@ -1530,16 +1571,17 @@ const UI = {
       applyJob(p, opts[i]); if (!multi) G.paused = false;
     }));
   },
-  levelUp(opts) {
+  levelUp(opts, gs) {
     // 고를 패시브가 남지 않으면(모두 Lv.3이거나 상한) 엽전으로 대신 (11-13)
+    const take = (k) => (gs ? gs.take(k) : takeBoon(G.p, k)), lv = gs ? gs.lvl : G.p.lvl;
     if (!opts.length) { G.p.gold = (G.p.gold || 0) + 60; addText(G.p.x, G.p.y - 120, "강화 모두 최대! 엽전 +60", "#ffe08a", 22); return; }
-    const multi = G.opt && G.opt.multi; if (!multi) { G.paused = true; input.atkHeld = false; input.moveHeld = false; }
+    const multi = gs || (G.opt && G.opt.multi); if (!multi) { G.paused = true; input.atkHeld = false; input.moveHeld = false; }
     $("#modal").classList.add("lvmode");
     const pips = (n) => `<div class="lvpips">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : i === n ? "nx" : ""}"></i>`).join("")}</div>`;
-    UI.modal(`<div class="lvhead">${UI._lvHead || `<small>기운이 차오른다</small><h2>${typeof I18N !== "undefined" && I18N.lang === "en" ? "레벨 " + G.p.lvl : "수련 " + G.p.lvl}</h2>`}<p>강화를 하나 고르세요 <span>1~${opts.length}</span></p>${typeof obangBar === "function" ? obangBar() : ""}</div><div class="lvcards">${opts.map((k, i) => { const b = BOONS[k], R = RARITY[b.rar], n = G.p.boons.filter((x) => x === k).length; return `<button class="pk lvc r${b.rar}${b.duo ? " duo" : ""}" data-k="${k}" style="--rc:${R.col};--d:${i * 0.07}s"><span class="lvtag">${typeof I18N !== "undefined" && I18N.lang === "en" ? (b.oreq ? "Five-Color · " : b.duo ? "Combo · " : "") + I18N.tr(R.name) : (b.oreq ? "오방 부적 · " : b.duo ? "조합 · " : "") + R.name}</span>${(b.oreq || [typeof boonObang === "function" ? boonObang(k) : null]).filter((o) => o && OBANG[o]).map((o, j) => `<span class="obg" style="--oc:${OBANG[o].c};margin-left:${j * 48}px" title="${OBANG[o].n}">${(typeof I18N !== "undefined" && I18N.lang === "en" ? I18N.tr(OBANG[o].n) : OBANG[o].n).replace(/\s*(부적|Talisman)$/, "")}${typeof I18N !== "undefined" && I18N.lang === "en" ? "" : " 카드"}</span>`).join("")}<div class="lvico" data-lv="${n ? lvT(n + 1) : (typeof I18N !== "undefined" && I18N.lang === "en" ? "NEW" : "새")}"><span class="lvray"></span>${abIc(bnKey(k), b.ic, 96)}</div><b class="lvname">${b.name}</b><div class="lvsub">${n ? `${lvT(n)} → <em>${lvT(n + 1)}</em>` : "<em>새 강화</em>"}</div><div class="lvline"></div><div class="lvdesc">${b.lore ? `<p class="lore">${esc(b.lore)}</p>` : ""}${n ? boonChange(k, n) : boonDesc(k)}${b.duo || b.oreq || b.rar >= 4 ? "" : boonFeel(k)}${typeof duoHint === "function" ? duoHint(k) : ""}${typeof obangHint === "function" ? obangHint(k) : ""}</div>${pips(n)}<span class="kbd lvkey">${i + 1}</span></button>`; }).join("")}</div><div class="center lvre">${G.rerolls > 0 && !multi ? `<button class="btn" id="rrl">🧵 운명의 실 · 다시 뽑기 (${G.rerolls})</button>` : ""}${!(G.rerolls > 0) && !multi && !G.adRerolled && typeof ADS !== "undefined" && ADS.can("reroll") && ["story", "endless"].includes(G.mode) && !G.opt.daily && !NET.client ? `<button class="btn" id="rrad">${SAVE.noAds ? "" : "▶ 광고 보고 "}다시 뽑기</button>` : ""}<button class="btn sm lvskip" id="lvskip">강화 대신 엽전 +${30 + G.p.lvl * 2}</button></div>`);
+    UI.modal(`<div class="lvhead">${(!gs && UI._lvHead) || `<small>기운이 차오른다</small><h2>${typeof I18N !== "undefined" && I18N.lang === "en" ? "레벨 " + lv : "수련 " + lv}</h2>`}${multi ? `<small class="lvgo" style="display:block!important">싸움은 계속돼요</small>` : ""}<p>강화를 하나 고르세요${IS_TOUCH ? "" : ` <span>1~${opts.length}</span>`}</p>${typeof obangBar === "function" ? obangBar() : ""}</div><div class="lvcards">${opts.map((k, i) => { const b = BOONS[k], R = RARITY[b.rar], n = G.p.boons.filter((x) => x === k).length; return `<button class="pk lvc r${b.rar}${b.duo ? " duo" : ""}" data-k="${k}" style="--rc:${R.col};--d:${i * 0.07}s"><span class="lvtag">${typeof I18N !== "undefined" && I18N.lang === "en" ? (b.oreq ? "Five-Color · " : b.duo ? "Combo · " : "") + I18N.tr(R.name) : (b.oreq ? "오방 부적 · " : b.duo ? "조합 · " : "") + R.name}</span>${(b.oreq || [typeof boonObang === "function" ? boonObang(k) : null]).filter((o) => o && OBANG[o]).map((o, j) => `<span class="obg" style="--oc:${OBANG[o].c};margin-left:${j * 48}px" title="${OBANG[o].n}">${(typeof I18N !== "undefined" && I18N.lang === "en" ? I18N.tr(OBANG[o].n) : OBANG[o].n).replace(/\s*(부적|Talisman)$/, "")}${typeof I18N !== "undefined" && I18N.lang === "en" ? "" : " 카드"}</span>`).join("")}<div class="lvico" data-lv="${n ? lvT(n + 1) : (typeof I18N !== "undefined" && I18N.lang === "en" ? "NEW" : "새")}"><span class="lvray"></span>${abIc(bnKey(k), b.ic, 96)}</div><b class="lvname">${b.name}</b><div class="lvsub">${n ? `${lvT(n)} → <em>${lvT(n + 1)}</em>` : "<em>새 강화</em>"}</div><div class="lvline"></div><div class="lvdesc">${b.lore ? `<p class="lore">${esc(b.lore)}</p>` : ""}${n ? boonChange(k, n) : boonDesc(k)}${b.duo || b.oreq || b.rar >= 4 ? "" : boonFeel(k)}${typeof duoHint === "function" ? duoHint(k) : ""}${typeof obangHint === "function" ? obangHint(k) : ""}</div>${pips(n)}${IS_TOUCH ? "" : `<span class="kbd lvkey">${i + 1}</span>`}</button>`; }).join("")}</div><div class="center lvre">${G.rerolls > 0 && !multi ? `<button class="btn" id="rrl">🧵 운명의 실 · 다시 뽑기 (${G.rerolls})</button>` : ""}${!(G.rerolls > 0) && !multi && !G.adRerolled && typeof ADS !== "undefined" && ADS.can("reroll") && ["story", "endless"].includes(G.mode) && !G.opt.daily && !NET.client ? `<button class="btn" id="rrad">${SAVE.noAds ? "" : "▶ 광고 보고 "}다시 뽑기</button>` : ""}${gs ? "" : `<button class="btn sm lvskip" id="lvskip">강화 대신 엽전 +${30 + G.p.lvl * 2}</button>`}</div>`);
     const armT = UI.arm(); G.lvT0 = performance.now(); G.lvOpts = opts.slice(); /* 12-04 Gemini 6차: 카드 고르는 시간·자리 기록 */
-    const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); if (document.querySelector(".pk.sealed")) return; const card = document.querySelector(`.pk[data-k="${k}"]`); if (card) { card.classList.add("sealed"); sealThud(); setTimeout(() => { takeBoon(G.p, k); UI.closeModal(); if (!multi) G.paused = false; }, 170); return; } takeBoon(G.p, k); UI.closeModal(); if (!multi) G.paused = false; }; // 12-02 Hades 식: 낙관 찍히는 손맛(0.17초 멈칫 + 도장 소리)
-    const kh = (e) => { const i = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code); if (i >= 0 && opts[i]) choose(opts[i]); };
+    const choose = (k) => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); if (document.querySelector(".pk.sealed")) return; const card = document.querySelector(`.pk[data-k="${k}"]`); if (card) { card.classList.add("sealed"); sealThud(); setTimeout(() => { take(k); UI.closeModal(); if (!multi) G.paused = false; }, 170); return; } take(k); UI.closeModal(); if (!multi) G.paused = false; }; // 12-02 Hades 식: 낙관 찍히는 손맛(0.17초 멈칫 + 도장 소리)
+    const kh = (e) => { if (!document.querySelector("#modal:not([hidden]) .lvcards")) { window.removeEventListener("keydown", kh); return; } /* 12-31: 고르는 중 판이 끝나면(함께하기) 숫자 키가 결과 화면을 닫아 멈춘 채 남던 것 */ const i = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code); if (i >= 0 && opts[i]) choose(opts[i]); };
     if ($("#lvskip")) $("#lvskip").onclick = () => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); const g = 30 + G.p.lvl * 2; G.p.gold = (G.p.gold || 0) + g; addText(G.p.x, G.p.y - 120, "넘김 · 엽전 +" + g, "#ffe08a", 20); UI.closeModal(); if (!multi) G.paused = false; };
     if ($("#rrad")) $("#rrad").onclick = () => { if (performance.now() < armT) return; ADS.show("reroll", (ok) => { if (!ok || !G) return; G.adRerolled = 1; window.removeEventListener("keydown", kh); UI.closeModal(); UI.levelUp(rollBoons(G.boonN || 3, G.p.lvl)); }); };
     if ($("#rrl")) $("#rrl").onclick = () => { if (performance.now() < armT) return; window.removeEventListener("keydown", kh); G.rerolls--; UI.closeModal(); UI.levelUp(rollBoons(G.boonN || 3, G.p.lvl)); };
@@ -1578,11 +1620,11 @@ const UI = {
     if (r.mode === "story" && r.storyDone) music("ending"); /* 11-16 스토리를 깨면 엔딩곡 */
     if (typeof liveClear === "function") liveClear();
     track("run_end", { mode: r.mode, win: !!r.win, done: !!r.storyDone, floor: r.floor, stage: r.stage, kills: r.kills, lvl: r.lvl, char: G && G.p && G.p.id, sec: G && G.time ? Math.round(G.time) : 0, ftE: G && G.ftE || 0, ftL: G && G.ftL || 0, ftMax: G && G.ftMax || 0, ft50: G && G.ft50 || 0, ftS: G && G.ftS || 0, ftS50: G && G.ftS50 || 0, dm: navigator.deviceMemory || 0, boons: G && G.p ? G.p.boons.slice(0, 12) : [], duos: G && G.p ? G.p.boons.filter((k) => BOONS[k] && BOONS[k].duo) : [] });
-    const title = r.mode === "practice" ? "🎯 연습 끝" : r.mode === "dev" ? "🛠 개발자 맵 끝" : r.mode === "raid" ? (r.win ? "🐉 우두머리 토벌전 완료!" : "레이드 실패") : r.mode === "duel" ? (r.win ? "🏆 대전 승리!" : "대전 패배") : r.storyDone ? (typeof STORY7 !== "undefined" && STORY7 ? "📜 1부 끝 · 다음 이야기: 고을" : "🌅 스토리 완료!") : r.win ? "원정 성공" : r.quit ? "원정을 그만뒀어요" : "쓰러졌습니다";
+    const title = r.mode === "practice" ? "🎯 연습 끝" : r.mode === "dev" ? "🛠 개발자 맵 끝" : r.mode === "raid" ? (r.win ? "🐉 우두머리 토벌전 완료!" : "우두머리 토벌전 실패") : r.mode === "duel" ? (r.win ? "🏆 대전 승리!" : "대전 패배") : r.storyDone ? (typeof STORY7 !== "undefined" && STORY7 ? "📜 1부 끝 · 다음 이야기: 고을" : "🌅 스토리 완료!") : r.win ? "원정 성공" : r.quit ? "원정을 그만뒀어요" : "쓰러졌습니다";
     const newChars = Object.keys(SAVE.chars).length - (G.unlocksAtStart || 0);
     const talk = typeof talkPick === "function" && !isClient && !(G.opt && G.opt.multi) ? talkPick(r) : null;
     /* 12-04 폰: 이번 판 기록을 홍매 대사 바로 아래로(맨 아래 버튼 뒤에 가려지던 것) */ UI.modal(`<h2>${title}</h2>${r.rank && typeof rankResHtml === "function" ? rankResHtml(r.rank) : ""}${typeof talkHtml === "function" ? talkHtml(talk) : ""}<div id="resdl" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:10px;margin:0 0 4px"><style>#resdl .defeat{margin:0!important}</style>${defeatLine(r)}${quickFbHtml(r)}</div><div class="res">
-      ${r.mode === "raid" ? `<div><b>${G.raidN || 0} / ${RAID_ORDER.length}</b>우두머리 처치</div>` : r.mode === "story" ? `<div><b>${r.floor}장 ${r.stage}관문</b>도달</div>` : r.mode === "endless" ? `<div><b>${r.endless}</b>번째 방</div>` : r.duel ? `<div><b>${r.duel.wins[0]} : ${r.duel.wins[1]}</b>점수</div>` : `<div><b>${r.mode === "dev" ? "🛠" : "🎯"}</b>${r.mode === "dev" ? "개발자 맵" : "연습장"} 종료</div>`}
+      ${r.mode === "raid" ? `<div><b>${G.raidN || 0} / ${RAID_ORDER.length}</b>우두머리 처치</div>` : r.mode === "story" ? `<div><b class="rsg">${r.floor}장 ${r.stage}관문</b>도달</div>` : r.mode === "endless" ? `<div><b>${r.endless}</b>번째 방</div>` : r.duel ? `<div><b>${r.duel.wins[0]} : ${r.duel.wins[1]}</b>점수</div>` : `<div><b>${r.mode === "dev" ? "🛠" : "🎯"}</b>${r.mode === "dev" ? "개발자 맵" : "연습장"} 종료</div>`}
       <div><b>${r.kills}</b>처치</div>${r.comboMax >= 10 ? `<div><b>${r.comboMax}</b>최대 연격</div>` : ""}<div><b>${r.lvl}</b>수련</div><div><b>${curIc("coin")} +${r.coinRw || 0}</b>은전 보상</div>${r.coin > 0 ? `<div><b>${r.coin}</b>판에서 주운 은전</div>` : ""}${newChars > 0 ? `<div><b>${newChars}</b>새 영웅</div>` : ""}</div>
       ${typeof goalsHtml === "function" ? goalsHtml(r) : ""}${typeof dailyHtml === "function" ? dailyHtml(r.daily) : ""}${typeof mastHtml === "function" ? mastHtml(r.mast) : ""}${typeof seasonHtml === "function" ? seasonHtml(r.season) : ""}${typeof meterHtml === "function" ? meterHtml(!r.win && !r.storyDone) : ""} ${(G.newMobs && G.newMobs.length) || (G.p && G.p.boons && G.p.boons.some((k) => BOONS[k] && BOONS[k].duo)) ? `<p style="text-align:center" class="muted">이번 판: ${G.newMobs && G.newMobs.length ? "📖 새 요괴: " + G.newMobs.map((k) => ENEMIES[k].name).join("·") : ""}${G.p && G.p.boons.some((k) => BOONS[k] && BOONS[k].duo) ? " ⚔️ 조합 " + [...new Set(G.p.boons.filter((k) => BOONS[k] && BOONS[k].duo))].map((k) => BOONS[k].name).join("·") : ""}</p>` : ""}
       ${unclaimed() ? '<p class="unclm" style="text-align:center;color:var(--gold2)">🎯 받을 수 있는 임무 보상이 있어요!</p>' : ""}
@@ -1636,6 +1678,11 @@ function gBg(kind, d) {
 }
 // 고화질 카드 일러 (사용자 요청 11-12: 아티팩트·펫·칭호 선택창도 고화질)
 function hdCardKey(kind, k, def) { const key = kind === "pet" && def.img ? "pcard_" + def.img.slice(3) : kind === "art" && def.img ? "acard_" + def.img.slice(3) : kind === "title" ? "tcard_" + k : null; return key && ASSETS.img[key] ? key : null; }
+/* 12-31: 보물·펫은 강화 한 단계마다 능력이 20%씩 커지는데(engine.js newRun) 화면엔 강화 전 숫자만 있던 것 → 배수를 적음. 부활만 있는 보물은 강화해도 그대로라 적지 않음 */
+/* 12-31: 기술은 한 단계에 위력 +10%, 품속 물건은 +25% (engine.js makeHero·castFx). 배수는 피해에만 걸리므로 피해가 있는 것만 적음 */
+function dmgFx(f) { return !!f && ((f.d || 0) > 0 || (f.dps || 0) > 0 || dmgFx(f.fx)); }
+function powLine(def, lv, step) { return lv > 1 && def && (def.fx || []).some(dmgFx) ? `피해 ${+(1 + step * (lv - 1)).toFixed(2)}배` : ""; }
+function enhLine(def, lv) { return lv > 1 && def && (def.fx || Object.keys(def.m || {}).some((q) => q !== "revive")) ? `강화 +${lv - 1} · 능력 ${Math.round((1 + 0.2 * (lv - 1)) * 10) / 10}배` : ""; }
 function itemCard(kind, k, def, lv, equipable) {
   const E = SAVE.equip, on = kind === "art" ? E.arts.includes(k) : kind === "pet" ? E.pet === k : E.title === k;
   const col = RARITY[def.rar].col, tag = equipable && lv ? "button" : "div";
@@ -1644,7 +1691,7 @@ function itemCard(kind, k, def, lv, equipable) {
   if (def.c) { const v = Math.min(statVal(def.c.stat), def.c.n); how += " · " + def.c.text; if (!lv) prog = `<div class="prog" style="width:100%"><i style="width:${(v / def.c.n) * 100}%"></i></div><span class="muted" style="font-size:.72rem">${v}/${def.c.n}</span>`; }
   return `<${tag} class="item ${lv ? "" : "off"} ${on ? "eq" : ""}" ${equipable && lv ? `data-eq="${k}"` : ""} style="border-color:${on ? "" : col + "66"}">
     ${(() => { const hd = hdCardKey(kind, k, def); return hd ? `<div class="hdc" style="background-image:url(${imgSrc(hd)});border-color:${col}"><i class="shine"></i></div>` : def.img ? `<img src="${imgSrc(def.img)}" alt="">` : `<span class="ico">🏷️</span>`; })()}<b style="color:${col}">${def.name}</b>
-    <span class="muted">${RARITY[def.rar].name}${lv && kind !== "title" ? " · +" + (lv - 1) : ""}</span>${def.lore ? `<span class="lore" style="font-size:.76rem">${esc(def.lore)}</span>` : ""}<span class="muted" style="font-size:.8rem">${def.desc}</span>
+    <span class="muted">${RARITY[def.rar].name}${lv && kind !== "title" ? " · +" + (lv - 1) : ""}</span>${def.lore ? `<span class="lore" style="font-size:.76rem">${esc(def.lore)}</span>` : ""}<span class="muted" style="font-size:.8rem">${def.desc}</span>${kind !== "title" && enhLine(def, lv) ? `<span class="enhx" style="font-size:.76rem;color:var(--gold2)">${enhLine(def, lv)}</span>` : ""}
     ${lv && kind !== "title" ? (() => { const sh = ((SAVE.ishards || {})[kind + ":" + k]) || 0, el = lv - 1; if (el >= ITEM_SHARD.max) return `<span class="muted" style="font-size:.75rem">조각 ${sh} · 최대 강화</span>`; const c = ITEM_SHARD.cost(el); return `<span class="muted" style="font-size:.75rem">조각 ${sh}/${c} · 성공 ${Math.round(SHARD.enhRate(el) * 100)}%</span><span class="btn sm gold" role="button" data-enh="${kind}:${k}" style="${sh >= c ? "" : "opacity:.45;pointer-events:none"}">강화</span>`; })() : ""}
     <span class="muted" style="font-size:.72rem">얻는 법: ${how}</span>${prog}${on ? '<span style="color:var(--gold)">착용 중</span>' : ""}</${tag}>`;
 }
@@ -1680,8 +1727,9 @@ window.addEventListener("beforeunload", () => saveGame());
   window.addEventListener("keydown", (e) => { if (G || !SAVE || UI.typing()) return; i = e.code === seq[i] ? i + 1 : e.code === seq[0] ? 1 : 0;
     if (i === seq.length) { i = 0; if (SAVE.eggs.konami) { UI.toast("🎮 이미 받은 비밀 명령어예요", 2500); return; } SAVE.eggs.konami = 1; SAVE.coins += 10; saveGame(); UI.toast("🎮 비밀 명령어! 토벌꾼의 축복 · 은전 +10", 4500); if ($("#menu")) UI.menu(); } }); })();
 window.addEventListener("error", (e) => UI.error(e.error || { message: e.message }));
-loadImages(); initEngine(); if (/autotest/.test(location.hash) || ls.get("ygr_lang_set")) UI.login(); else setTimeout(() => UI.langFirst(() => UI.login()), 0); setTimeout(checkUpdate, 1500); // 11-21 처음 실행만 언어 선택(이 파일 아래쪽에서 정의되므로 다 읽은 뒤), 그 밖엔 예전처럼 바로
-if (!/autotest/.test(location.hash) && !(DEV_OK && /devlogin/.test(location.hash)) && ls.get("ygr_auto")) { /* 12-14 디렉터: 게스트 자동 로그인 때문에 개발자 계정으로 못 바꿈 → 이 PC 안에서만 #devlogin 이면 자동 로그인 건너뛰고 로그인 화면(게스트 기록은 그대로) */ if ($("#lerr")) $("#lerr").textContent = "☁️ 자동 로그인 중…"; autoLogin().then((ok) => { if (ok && !G) afterLogin(); else if ($("#lerr")) $("#lerr").textContent = ""; }).catch(() => { if ($("#lerr")) $("#lerr").textContent = ""; }); }
+loadImages(); initEngine(); const _boot = () => { if (/autotest/.test(location.hash) || ls.get("ygr_lang_set")) UI.login(); else setTimeout(() => UI.langFirst(() => UI.login()), 0); _bootAuto(); }; setTimeout(checkUpdate, 1500); // 11-21 처음 실행만 언어 선택(이 파일 아래쪽에서 정의되므로 다 읽은 뒤), 그 밖엔 예전처럼 바로
+function _bootAuto() { if (!/autotest/.test(location.hash) && !(DEV_OK && /devlogin/.test(location.hash)) && ls.get("ygr_auto")) { /* 12-14 디렉터: 게스트 자동 로그인 때문에 개발자 계정으로 못 바꿈 → 이 PC 안에서만 #devlogin 이면 자동 로그인 건너뛰고 로그인 화면(게스트 기록은 그대로) */ if ($("#lerr")) $("#lerr").textContent = "☁️ 자동 로그인 중…"; autoLogin().then((ok) => { if (ok && !G) afterLogin(); else if ($("#lerr")) $("#lerr").textContent = ""; }).catch(() => { if ($("#lerr")) $("#lerr").textContent = ""; }); } }
+if (SDUR.on) SDUR.restore().then(_boot, _boot); else _boot(); /* 12-30 더 새 사본이 있으면 되살린 뒤 로그인 화면 */
 // ===================== 11-18 출시 준비: 정보 화면 (확률 공개 · 이용약관 · 개인정보 · 크레딧 · 버그 신고 · 계정 삭제) =====================
 // 사용자: "게임 출시를 위해 필요한 요소들 정리해서 적용". 확률표는 손으로 적지 않고 실제 뽑기 코드가 쓰는 값(GACHA·SK_GRADE·SHARD…)에서 바로 만든다 → 숫자가 어긋날 일이 없음.
 const SUPPORT = { mail: "wjdaudrn091600@gmail.com", company: "요괴록 개발팀", biz: { name: "", ceo: "", no: "", sale: "", addr: "", tel: "" } }; // 11-26 biz: 사업자등록·통신판매업 신고가 끝나면 채움(상호·대표자·사업자등록번호·통신판매업 신고번호·주소·전화) → 약관 아래에 표시
@@ -1692,11 +1740,11 @@ function probTables() {
   let h = `<p class="muted">아래 확률은 게임이 실제로 뽑을 때 쓰는 값에서 자동으로 만든 표예요. ${typeof iapOn === "function" && iapOn() ? "뽑기는 은전·엽전으로 해요. 은전은 등불 상점에서 돈을 내고도 살 수 있어, 뽑기는 유료 확률형 아이템에 해당해요(게임산업법 확률 공개)." : "뽑기는 게임 안 재화(은전·엽전)로만 하며, 현재 현금 결제는 없어요."}</p>`;
   // 캐릭터 뽑기
   const heroes = CHARS.filter((c) => c.unlock.type === "gacha"), GR = ["SS", "S", "A", "B", "C"];
-  let sum = 0; const rows = [];
+  let sum = 0; const rows = [], puT = pickupHero(); // 12-31: 이번 주 길한 영웅이 있는 등급은 1명당 확률이 서로 달라 따로 적음
   for (const g of GR) {
     const r = GACHA_GRADE_RATE[g] || 0, hs = heroes.filter((c) => CHAR_GRADE[c.id] === g && isReleased(c.id)); if (!hs.length) continue; sum += r;
     const [lo, hi] = SHARD.per[g];
-    rows.push([`${gName(g)} 영웅 (${hs.length}명)`, pct(r), pct(r / hs.length), `조각 ${lo}~${hi}개 (해금 ${SHARD.need[g]}개) · 아직 없는 영웅이면 ${pct(SHARD.direct[g])} 확률로 바로 해금`]);
+    rows.push([`${gName(g)} 영웅 (${hs.length}명)`, pct(r), hs.length > 1 && hs.some((c) => c.id === puT) ? `<span>길한 영웅 ${pct(r * (PICKUP_SHARE + (1 - PICKUP_SHARE) / hs.length))}</span><br><span>그 밖 ${pct(r * (1 - PICKUP_SHARE) / hs.length)}</span>` : pct(r / hs.length), `조각 ${lo}~${hi}개 (해금 ${SHARD.need[g]}개) · 아직 없는 영웅이면 ${pct(SHARD.direct[g])} 확률로 바로 해금`]);
   }
   rows.push(["가진 영웅 조각 2~5개", pct(1 - sum), "-", "강화 재료"]);
   h += `<h3>🎰 영웅 뽑기 (1회 은전 ${pullCost("char", 1)} · 10회 ${pullCost("char", 10)})</h3>` + T(rows, ["결과", "1회 확률", "영웅 1명당", "내용"]);
@@ -1704,10 +1752,10 @@ function probTables() {
   { const pu = pickupHero(); if (pu) { const g = CHAR_GRADE[pu], same = CHARS.filter((c) => c.unlock.type === "gacha" && CHAR_GRADE[c.id] === g && isReleased(c.id)).length || 1, p1 = pct((GACHA_GRADE_RATE[g] || 0) * (PICKUP_SHARE + (1 - PICKUP_SHARE) / same)), sh = Math.round(PICKUP_SHARE * 100);
     if (I18N.lang === "en") { const nm = I18N.tr(CHAR[pu].name); h += `<p class="muted">This week's lucky hero: ${nm} (${g}-grade) — when a ${g}-grade hero is drawn, ${sh}% of the time it is ${nm}; otherwise another ${g}-grade hero at even odds. Chance of ${nm} per pull: ${p1}</p>`; } // 11-29 이름이 매주 바뀌어 사전으로 못 옮김
     else h += `<p class="muted">이번 주 길한 영웅: ${CHAR[pu].name}(${gName(g)}). ${gName(g)}이 나오면 ${sh}%는 ${CHAR[pu].name}, 나머지는 같은 등급 다른 영웅이 고르게. 1회 ${CHAR[pu].name} 확률 ${p1}</p>`; } }
-  h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => `${g}: ` + heroes.filter((c) => CHAR_GRADE[c.id] === g).map((c) => c.name).join(", ")).join("<br>")}</p></details>`;
+  h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => [g, heroes.filter((c) => CHAR_GRADE[c.id] === g && isReleased(c.id))]).filter((x) => x[1].length).map(([g, hs]) => `<span>${gName(g)}</span>: ` + hs.map((c) => `<span>${c.name}</span>`).join(", ")).join("<br>")}</p></details>`;
   // 기술 뽑기
   const sg = ["S", "A", "B", "C", "D"];
-  h += `<h3>📜 기술 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (비기)" : s, ...sg.map((g) => { const n = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SKILLS[k].grade === g).length; return n ? `${pct(SK_GRADE[g].p)}<br><span class="muted">${n}종 · 1종당 ${pct(SK_GRADE[g].p / n)}</span>` : `${pct(SK_GRADE[g].p)}<br><span class="muted">없음 → ${skName("D", 1)}으로</span>`; })]), ["칸", ...sg.map((g) => skName(g, 1))]);
+  h += `<h3>📜 기술 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (비기)" : s, ...sg.map((g) => { const n = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SKILLS[k].grade === g && skillShown(k)).length; return n ? `${pct(SK_GRADE[g].p)}<br><span class="muted">${n}종 · 1종당 ${pct(SK_GRADE[g].p / n)}</span>` : `${pct(SK_GRADE[g].p)}<br><span class="muted">없음 → ${skName("D", 1)}으로</span>`; })]), ["칸", ...sg.map((g) => skName(g, 1))]);
   // 아티팩트·펫·칭호
   for (const [k, T0, nm] of [["art", ARTIFACTS, "🏺 보물 뽑기"], ["pet", PETS, "🐾 펫 뽑기"], ["title", TITLES, "🏷 칭호 뽑기"]]) {
     const pool = gachaPool(T0), R = GACHA[k].rates;
@@ -1776,7 +1824,7 @@ UI.info = function (tab, back) {
     $("#delgo").disabled = true; UI.toast("지우는 중…");
     try {
       if (CLOUD.on) { const tk = await CLOUD.token(); await fetch(CLOUD.doc(), { method: "DELETE", headers: { Authorization: "Bearer " + tk } }); await CLOUD.api("delete", { idToken: tk }); }
-      try { localStorage.removeItem("dbm2_save_" + ACCOUNT); } catch (e) { } ls.set("ygr_auto", ""); CLOUD.off(); ACCOUNT = null; SAVE = null; music(null); $("#bgm").pause();
+      try { localStorage.removeItem("dbm2_save_" + ACCOUNT); SDUR.put("dbm2_save_" + ACCOUNT, null); } catch (e) { } ls.set("ygr_auto", ""); CLOUD.off(); ACCOUNT = null; SAVE = null; music(null); $("#bgm").pause();
       UI.login(); UI.toast("계정을 지웠어요. 그동안 고마웠어요!", 4000);
     } catch (e) { $("#delgo").disabled = false; UI.toast("인터넷 연결을 확인하고 다시 해 주세요"); }
   };
@@ -1830,7 +1878,7 @@ function goalsHtml(r) {
   if (e) h += `<div class="soulbox"><div class="soulgain">🔥 혼불 <b>+${e.total}</b></div><div class="muted soulparts">${e.parts.map(([n, v, w]) => `${n} <b>+${v * w}</b>`).join(" · ")}${e.mul && e.mul.length ? ` · ${e.mul.map((x) => `<b>${x}</b>`).join(" · ")}` : ""}${e.bonus ? ` · 넋 거두기 +${e.bonus}` : ""}</div></div>`;
   const goals = [];
   const nx = altarNext(); if (nx) goals.push({ ic: nx.a.ic, t: `혼불 제단 · ${nx.a.name} ${nx.l + 1}단계`, cur: SAVE.soul || 0, n: nx.c, go: "altar" });
-  const cs = CHARS.filter((c) => !SAVE.chars[c.id] && c.unlock.type !== "gacha" && !c.unlock.secret).map((c) => ({ c, p: unlockProgress(c) })).sort((a, b) => b.p.cur / b.p.n - a.p.cur / a.p.n)[0];
+  const cs = CHARS.filter((c) => !SAVE.chars[c.id] && c.unlock.type !== "gacha" && !c.unlock.secret && isReleased(c.id)).map((c) => ({ c, p: unlockProgress(c) })).sort((a, b) => b.p.cur / b.p.n - a.p.cur / a.p.n)[0];
   if (cs) goals.push({ ic: "🔓", t: `새 영웅 ${cs.c.name} (${cs.c.job}): ${(cs.p.parts || []).join(", ")}`, cur: cs.p.cur, n: cs.p.n, go: "chars" });
   const ms = MISSIONS.filter((m) => !SAVE.missions[m.id] && !m.secret && mActive(m)).map((m) => ({ m, f: Math.min(1, mVal(m) / m.n) })).filter((x) => x.f < 1).sort((a, b) => b.f - a.f)[0];
   if (ms) goals.push({ ic: "🎯", t: `임무 · ${ms.m.name}`, cur: Math.min(statVal(ms.m.stat), ms.m.n), n: ms.m.n, go: "missions" });
@@ -1863,7 +1911,7 @@ const evLow = () => G.p.hp < G.p.maxHp * 0.4;
 const evSsWin = () => (G.p.hp >= G.p.maxHp * 0.8 ? 0.7 : evLow() ? 0.45 : 0.6);
 const evS = (c) => (typeof c.s === "function" ? c.s() : c.s);
 const evHurt = (f) => { G.p.hp = Math.max(1, G.p.hp - G.p.maxHp * f); G.p.hitT = 0.12; G.shake = Math.max(G.shake, 8); };
-const evMod = (m) => { G.p.baseMods.push(m); recalc(G.p); };
+const evMod = (m) => { G.p.baseMods.push(m); (G.p.evMods = G.p.evMods || []).push(m); recalc(G.p); }; /* evMods 는 이어하기 저장용 */
 const evBoon = () => { const k = rollBoons(1, G.p.lvl)[0]; if (!k) { evGold(80); return "엽전 80"; } takeBoon(G.p, k); return `강화 「${BOONS[k].name}」`; };
 const QUIZ = [
   ["정월 대보름에 부스럼을 막으려고 깨무는 것은?", ["부럼", "송편", "떡국"]],
@@ -1954,7 +2002,9 @@ function pickEvent() { const seen = (G.evSeen = G.evSeen || []), ks = Object.key
 // 11-20 사용자: "이벤트방 이미지가 기본 이미지라 몰입도가 떨어짐" → 방마다 수묵 장면 그림(ev_<키>), 창도 넓게
 /* 12-25 폰은 그림 칸이 110px 라 가운데로 자르면 얼굴이 위로 잘림 → 얼굴이 위쪽에 있는 그림만 위 기준 */
 const EV_TOP = new Set(["foxbead", "haetae", "jangseung", "ledger", "samsin", "ssireum"]);
-const evArt = (k, E) => ASSETS.img["ev_" + k] ? `<div class="evart" style="background-image:url(${imgSrc("ev_" + k)})${EV_TOP.has(k) ? ";background-position:center 22%" : ""}"></div>` : `<div class="evic">${E.ic}</div>`;
+const evArt = (k, E) => ASSETS.img["ev_" + k] ? `<div class="evart" style="background-image:url(${imgSrc("ev_" + k)})${EV_TOP.has(k) ? ";background-position:center 22%" : ""}"></div>` : (evFetch(k), `<div class="evart" data-ev="${k}"></div>`);
+/* 12-30 사건 그림이 아직 안 받아졌으면 자리를 비워 두고 바로 받아 채움(예전엔 빈 칸이 접혀 제목 윗부분이 잘림) */
+function evFetch(k) { const key = "ev_" + k, pk = (x) => x === key; pk._tag = key; if (typeof needPack !== "function") return; needPack("fx", pk).then(() => document.querySelectorAll('.evart[data-ev="' + k + '"]').forEach((e) => { if (ASSETS.img[key]) { e.style.backgroundImage = "url(" + imgSrc(key) + ")"; if (EV_TOP.has(k)) e.style.backgroundPosition = "center 22%"; } })); }
 UI.event = function (k) {
   const E = EVENTS[k]; if (!E || !G) return; $("#modal").classList.add("evmode"); track("event_room", { k }); G.paused = true; input.atkHeld = false; input.moveHeld = false; SAVE.stats.events = (SAVE.stats.events || 0) + 1;
   let ch = E.ch;
@@ -1972,7 +2022,7 @@ UI.event = function (k) {
 // 순서: ① 한 번뿐인 특별 대사(처음·첫 층 돌파·같은 층에서 자꾸 쓰러짐·캐릭터별…) ② 이어지는 이야기(주모의 사연, 판마다 한 토막) ③ 그때그때 한마디
 const TALK_ONCE = [
   { id: "first", p: 100, if: (c) => c.runs === 0 && c.died, t: "어서 와요, 토벌꾼 양반. 미궁에 처음 들어갔다 나온 얼굴이네. 쓰러져도 괜찮아요 — 요괴 넋은 혼불이 되어 남으니까, 제단에 바치고 다시 내려가 봐요." },
-  { id: "story_done", p: 99, if: (c) => c.r.storyDone, t: "다섯 장을 다 찾아 묶었다고요…? 세상에. 오늘 주막 술은 전부 내가 낼게요. 반디가 우는 건 처음 봤네." },
+  { id: "story_done", p: 99, if: (c) => c.r.storyDone, t: "일곱 장을 다 찾아 묶었다고요…? 세상에. 오늘 주막 술은 전부 내가 낼게요. 반디가 우는 건 처음 봤네." },
   { id: "floor2", p: 95, if: (c) => c.newMax >= 2 && c.prevMax < 2, t: "첫째 장을 되찾았다면서요! 반디가 신나서 주막을 세 바퀴나 돌더라니까. 다음 장은 얼음 동굴이에요. 따뜻하게 입고 가요." },
   { id: "floor3", p: 95, if: (c) => c.newMax >= 3 && c.prevMax < 3, t: "얼음 장군까지 넘었어요? 그 장군, 원래는 이 마을을 지키던 분이었대요. 원한을 풀어 줬으니 이제 편히 쉬시겠지." },
   { id: "floor4", p: 95, if: (c) => c.newMax >= 4 && c.prevMax < 4, t: "불 도깨비 왕을 이겼다고! 대장간 쇠 냄새가 옷에 배었네. 넷째 장 늪은 독 안개가 짙으니 해독 약초를 꼭 챙겨요." },
@@ -2044,7 +2094,7 @@ const TALK_ARC = [ // 주모 홍매의 사연 — 판마다 한 토막씩 (순�
   "무영 그 사람, 무뚝뚝해 보여도 토벌꾼들 다 돌아올 때까지 주막 앞에서 안 자요. 모르는 척해 줘요.",
   "요즘 미궁 바람이 달라졌어요. 당신들이 장을 하나씩 되찾을 때마다 조금씩 따뜻해져요.",
   "그거 알아요? 저승사자도 원래는 사람이었대요. 너무 많은 이름을 적다가 자기 이름을 잊었다나.",
-  "언젠가 다섯 장이 다 모이면, 나도 등롱 들고 한 번 내려가 볼 거예요. 그 양반 마중하러.",
+  "언젠가 찢긴 장이 다 모이면, 나도 등롱 들고 한 번 내려가 볼 거예요. 그 양반 마중하러.",
 ];
 const TALK_ANY = [
   (c) => `${c.r.floor}${c.r.mode === "story" ? "장" : "층"} 공기는 어땠어요? 다음엔 국밥 든든히 먹고 가요.`,
@@ -2093,10 +2143,10 @@ function talkPick(r) {
 /* 12-04 영어판: 홍매 대사 번역(쓰러뜨린 요괴 이름은 〔K〕 자리표로 빼고 번역한 뒤 이름만 따로 번역해 끼움) */
 /* 12-04 Gemini 6차: 쓰러졌을 때 어디서·무엇에 졌는지 한 줄(홍매 대사 아래, 다시 도전 누를 때까지) */
 function defeatLine(r) { if (!G || r.win || r.storyDone || !G.lastHit || !["story", "endless"].includes(r.mode) || (G.opt && G.opt.multi)) return ""; const e = G.lastHitE || {}, K = esc(G.lastHit); /* 12-04 Gemini 53차: 아쉬운 거리 한 줄 — 우두머리와 싸우다 쓰러지면 남은 기운, 아니면 우두머리까지 남은 관문 */ const bu0 = G.bossUnit && G.bossUnit.hp > 0 && G.bossUnit.maxHp ? Math.max(1, Math.round((G.bossUnit.hp / G.bossUnit.maxHp) * 100)) : 0, bu = bu0 <= 40 ? bu0 : 0, /* 54차: 많이 남았으면 체념만 주니 40% 이하일 때만 */ left = r.mode === "story" && !bu0 && r.stage < STAGES_PER_FLOOR ? STAGES_PER_FLOOR - r.stage : 0, near = bu ? ` · <b style="color:var(--gold2)">우두머리 기운 ${bu}% 남음</b>` : left > 0 && left <= 3 ? ` · <b style="color:var(--gold2)">우두머리까지 ${left}관문</b>` : "", nearEn = bu ? ` · <b style="color:var(--gold2)">Boss at ${bu}%</b>` : left > 0 && left <= 3 ? ` · <b style="color:var(--gold2)">${left} gate${left > 1 ? "s" : ""} to the boss</b>` : ""; if (r.mode === "story" && SAVE) { SAVE.lastFall = { floor: r.floor, stage: r.stage, k: G.lastHit }; SAVE.revenge = { floor: r.floor, stage: r.stage, k: G.lastHit }; }
-  if (typeof I18N !== "undefined" && I18N.lang === "en") { const N = esc(I18N.tr(G.lastHit)), w = r.mode === "story" ? `Chapter ${r.floor} · Stage ${r.stage}` : `Endless Rooms floor ${r.endless || r.floor}`; return `<p class="defeat" style="text-align:center;margin:2px 0 6px;color:#d9a59a;font-size:.9rem">${w} · ${e.dot ? `Fell to ${N}'s poison and fire` : e.big ? `Felled by ${N}'s heavy blow` : `Fell to ${N}`}${nearEn}</p>`; }
+  if (typeof I18N !== "undefined" && I18N.lang === "en") { const N = esc(I18N.tr(G.lastHit)), w = r.mode === "story" ? `Chapter ${r.floor}, Gate ${r.stage}` : `Endless Rooms floor ${r.endless || r.floor}`; const rl = IS_TOUCH ? "tap Dodge Roll" : "dodge roll", tp = e.boss ? `The ground turns red before a big attack. When it does, ${rl} to get clear` : e.dot ? "Get out of the poison or fire on the ground first" : e.big ? `When the ground turns red, a heavy blow is coming. ${rl[0].toUpperCase() + rl.slice(1)} to avoid it` : e.elite ? "Against a mighty yokai, step back first, then strike" : "Back away before you are surrounded and take them one at a time"; /* 12-30 영어판에도 한국어판과 같은 '다음엔' 한 줄 */ return `<div class="defeat" style="flex-basis:100%;text-align:center;margin:2px 0 6px"><p style="margin:0;color:#ff9a86;font-size:1.05rem;font-weight:700">${w} · ${e.dot ? `Fell to ${N}'s poison and fire` : e.big ? `Felled by ${N}'s heavy blow` : `Fell to ${N}`}${nearEn}</p><p class="dtip" style="margin:4px 0 0;color:var(--gold2);font-size:.95rem"><span class="dnx">Next time</span>${tp}</p></div>`; }
   const how = e.dot ? `${K}의 독기·불길에 쓰러짐` : e.big ? `${K}의 큰 일격에 쓰러짐` : `${K}에게 쓰러짐`; const where = r.mode === "story" ? `${r.floor}장 ${r.stage}관문` : `무한의 방 ${r.endless || r.floor}층`;
   /* 12-10 POC 4·5회차 두 번 지적 '왜 죽었는지 모름': 패인을 단추 줄과 떼어 한 줄 통째로 크게 + 원인에 맞는 한 수(폰 버튼 이름) */
-  const roll = IS_TOUCH ? "구르기 버튼" : "구르기", tip = e.boss ? `큰 공격 앞에는 바닥이 붉게 물들어요. 그때 ${roll}으로 빠져나와요` : e.dot ? "바닥에 번지는 독기·불길 밖으로 먼저 빠져나와요" : e.big ? `바닥이 붉게 물들면 곧 큰 일격이 떨어져요. ${roll}으로 피해요` : e.elite ? "기운이 센 요괴는 한 걸음 물러섰다가 쳐요" : "둘러싸이기 전에 뒤로 빠지며 한 마리씩 쳐요";
+  const roll = IS_TOUCH ? "구르기 버튼으로" : "구르기로", tip = e.boss ? `큰 공격 앞에는 바닥이 붉게 물들어요. 그때 ${roll} 빠져나와요` : e.dot ? "바닥에 번지는 독기·불길 밖으로 먼저 빠져나와요" : e.big ? `바닥이 붉게 물들면 곧 큰 일격이 떨어져요. ${roll} 피해요` : e.elite ? "기운이 센 요괴는 한 걸음 물러섰다가 쳐요" : "둘러싸이기 전에 뒤로 빠지며 한 마리씩 쳐요";
   return `<div class="defeat" style="flex-basis:100%;text-align:center;margin:2px 0 6px"><p style="margin:0;color:#ff9a86;font-size:1.05rem;font-weight:700">${where} · ${how}${near}</p><p class="dtip" style="margin:4px 0 0;color:var(--gold2);font-size:.95rem"><span class="dnx">다음엔</span>${tip}</p></div>`; }
 /* 12-04 Gemini 8차: 영웅 고를 때 무엇을 잘하는지 한 줄(기술 모양 3개에서 뽑음, 게임 용어 없이) */
 const STYLE_WORD = { dash: "돌진", nova: "둘레 타격", proj: "기운 날리기", buff: "기운 돋우기", heal: "회복·보호막", zone: "결계", blink: "순간 이동", summon: "부리는 넋", chain: "벼락", strike: "벼락", beam: "벼락" };
@@ -2144,15 +2194,16 @@ function dailyCard() {
   return `<div class="dailyc" id="dailyb" role="button" tabindex="0"><div class="dimg" style="background-image:url(${imgSrc("card_" + charArt(c.id))})"></div><div class="dtx"><b>오늘의 괴담</b><span>오늘의 영웅 <em>${c.name} · ${c.job}</em>${SAVE.chars[c.id] ? "" : " (체험)"}</span>
     <span class="drules">${D.rules.map((r, i) => `<i class="${i ? "bad" : "good"}">${r.n} — ${r.d}</i>`).join("")}</span></div><div class="dsc">${rec ? `오늘 최고<br><b>${rec.best}</b>점` : "오늘 첫 도전<br><b>보상 ×2</b>"}${dailyStreakLine(D, rec)}</div></div>`;
 }
+const dayBefore = (k) => dayKey(new Date(Math.floor(k / 10000), (Math.floor(k / 100) % 100) - 1, (k % 100) - 1, 12)); // 12-31: 20270101 - 1 처럼 빼면 매달 1일에 어제를 못 찾음
 /* 12-04 Gemini 63차: 어제와 이어지는 한 줄 — 며칠째 이어지는지, 오늘 아직이면 어제 점수 */
-function dailyStreakLine(D, rec) { try { const R = SAVE.daily2 || {}; let k = rec ? D.key : D.key - 1, n = 0; while (R[k] && R[k].tries) { n++; k--; } const y = R[D.key - 1]; const t = rec ? (n >= 2 ? `${n}일째 이어짐` : "") : y ? (n >= 2 ? `어제 ${y.best}점 · ${n}일째 이어가기` : `어제 ${y.best}점`) : ""; return t ? `<small style="display:block;margin-top:2px;color:var(--gold2);font-size:.72rem">${t}</small>` : ""; } catch (e) { return ""; } }
+function dailyStreakLine(D, rec) { try { const R = SAVE.daily2 || {}; let k = rec ? D.key : dayBefore(D.key), n = 0; while (R[k] && R[k].tries) { n++; k = dayBefore(k); } const y = R[dayBefore(D.key)]; const t = rec ? (n >= 2 ? `${n}일째 이어짐` : "") : y ? (n >= 2 ? `어제 ${y.best}점 · ${n}일째 이어가기` : `어제 ${y.best}점`) : ""; return t ? `<small style="display:block;margin-top:2px;color:var(--gold2);font-size:.72rem">${t}</small>` : ""; } catch (e) { return ""; } }
 function dailyStart() { const D = dailyInfo(); track("daily_start", { char: D.char }); UI.startRun({ mode: "story", char: D.char, floor: 1, diff: "normal", daily: D }); setTimeout(() => { if (G && G.opt && G.opt.daily && !G.over) UI.toast(`오늘의 괴담 · ${D.rules.map((r) => `${r.n}: ${r.d}`).join(" · ")}`, 4600); }, 900); } /* 12-04: 폰(낮은 화면)에선 칸에 규칙이 숨겨져 있어 판 시작 때 알림 */
 function dailyEnd(r) { // endRun 에서: 점수·보상
   const D = G && G.opt && G.opt.daily; if (!D) return null;
   const score = (r.stage - 1) * 100 + (r.win ? 600 : 0) + r.kills * 2 + (r.lvl || 1) * 10;
   SAVE.daily2 = SAVE.daily2 || {}; const rec = SAVE.daily2[D.key] || { best: 0, tries: 0 }, first = rec.tries === 0, best = score > rec.best;
   rec.tries++; if (best) rec.best = score; SAVE.daily2[D.key] = rec;
-  for (const k in SAVE.daily2) if (+k < D.key - 100) delete SAVE.daily2[k];
+  Object.keys(SAVE.daily2).sort((a, b) => b - a).slice(60).forEach((k) => delete SAVE.daily2[k]); /* 12-31: 최근 60일치 */
   let coin = 0; if (first) { coin = 2 + Math.min(6, Math.floor(score / 250)); SAVE.coins += coin; SAVE.soul = (SAVE.soul || 0) + 20; }
   SAVE.stats.dailyRuns = (SAVE.stats.dailyRuns || 0) + 1;
   return { score, best: rec.best, newBest: best && !first, first, coin };
@@ -2289,7 +2340,7 @@ function mastGain(r) {
 /* 12-04 Gemini 33차: 다음 숙련 단계까지 대략 몇 판 — 이 영웅 평균(없으면 25)으로 셈 */
 function mastRunsLeft(cid) { const l = mastLv(cid), nx = MAST_XP[l]; if (!nx) return 0; const x = ((SAVE && SAVE.mast) || {})[cid] || 0, n = ((SAVE && SAVE.mastRuns) || {})[cid] || 0, avg = n >= 2 ? Math.max(8, x / n) : 25; return Math.max(1, Math.ceil((nx - x) / avg)); }
 function mastBadge(cid) { const l = mastLv(cid); if (l < 2) return ""; const t = MAST_TIER.find(([k]) => l >= k); return `<span class="mb" style="--mc:${t[2]}">${t[1]} ${l}</span>`; }
-function mastHtml(m) { if (!m || (!m.xp && m.after <= m.before)) return ""; /* 12-04 Gemini 72차: +0 경험 줄은 빼기 */ const c = CHAR[m.cid]; return `<div class="mres">${c.name} 숙련 <b>${lvT(m.after)}</b> ${m.after > m.before ? `<span class="up">↑ 올랐어요! 공격력·체력 +${m.after - 1}%</span>` : ""} <span class="muted">+${m.xp} 경험${m.next ? ` · 다음까지 ${m.next - m.cur}` : " · 최고 단계"}</span></div>`; }
+function mastHtml(m) { if (!m || (!m.xp && m.after <= m.before)) return ""; /* 12-04 Gemini 72차: +0 경험 줄은 빼기 */ const c = CHAR[m.cid]; return `<div class="mres"><span>${c.name}</span> <span>숙련</span> <b>${lvT(m.after)}</b> ${m.after > m.before ? `<span class="up">↑ 올랐어요! 공격력·체력 +${m.after - 1}%</span>` : ""} <span class="muted">+${m.xp} 경험${m.next ? ` · 다음까지 ${m.next - m.cur}` : " · 최고 단계"}</span></div>`; }
 
 // ===================== 11-18 1.7.5 이번 판 빌드 보기 · 토벌 기록 =====================
 function buildHtml() {
@@ -2373,15 +2424,15 @@ const BOON_HL = {
   ls: ["준 피해의 4%만큼 체력 회복", "", "Heal for 4% of damage dealt", ""],
   thorns: ["맞으면 150% 피해로 되갚음", "나를 때린 요괴에게, 내 공격력 기준", "Return 150% damage when hit", "To the attacker, based on your ATK"],
   multi: ["기본 공격 +1발", "한 적에게 두 발 다 맞으면, 추가 발은 피해 30%만", "Basic attack +1 shot", "Extra shot deals 30% if both hit the same foe"],
-  wide: ["근접 공격 범위 +20%", "폭발 범위 +15%", "Melee range +20%", "Explosion range +15%"],
-  burn: ["기본 공격에 불붙음", "3초 동안 공격력의 60% 피해", "Basic attacks burn", "60% of ATK over 3 sec"],
+  wide: ["공격 범위 +18%", "폭발 범위도 +18%", "Attack area +18%", "Explosions too"],
+  burn: ["기본 공격에 불붙음", "3초 동안 공격력의 100% 피해", "Basic attacks burn", "100% of ATK over 3 sec"],
   chill: ["맞은 적 35% 느려짐", "기본 공격에 맞으면 1초 동안", "Slow foes by 35%", "For 1 sec on basic attack hit"],
   shieldRoom: ["방마다 보호막 15%", "방에 들어갈 때, 최대 체력 기준", "15% shield every room", "On entering a room, based on max HP"],
   arc: ["치명타에 번개 3명", "한 명당 공격력의 80% 피해", "Crits strike 3 foes with lightning", "80% of ATK each"],
   explode: ["쓰러진 적이 터짐", "주변에 공격력의 100% 피해", "Slain foes explode", "100% of ATK to nearby foes"],
   execute: ["약한 요괴 즉시 처치", "체력 12% 이하일 때 25% 확률. 우두머리 제외", "Instantly slay weak foes", "25% chance at 12% HP or less. Not bosses"],
   echo: ["25% 확률로 기술 바로 또 쓰기", "기술을 쓸 때마다. 비기 제외", "25% chance to reuse a skill at once", "On every skill use. Not ultimates"],
-  phoenixPerk: ["한 번 되살아남", "쓰러지면 체력 40%로 일어남", "Revive once", "Rise again with 40% HP"],
+  phoenixPerk: ["한 번 되살아남", "쓰러지면 체력 45%로 일어남", "Revive once", "Rise again with 45% HP"],
   tf_dash: ["돌진 공격 2번", "두 번째 타격은 피해 85%. 멈춘 뒤 잠깐 무적", "Dash hits twice", "2nd hit deals 85%. Brief invincibility after"],
   tf_nova: ["둘레 기술 2번 터짐", "0.5초 뒤 피해 70%로 한 번 더. 요괴를 밀쳐 냄", "Area skills burst twice", "Again after 0.5 sec for 70%. Knocks back"],
   tf_proj: ["날리는 기술 +2발", "양옆으로 한 발씩, 피해 60%. 맞으면 25% 느려짐", "Projectile skills +2 shots", "One each side for 60%. Slows by 25%"],
@@ -2405,26 +2456,26 @@ function obangHint(k) {
   /* 12-27 GPT: 한자·기호 대신 우리말 색 이름과 '모으면' 효과를 줄 바꿔 끝까지 보이게 */
   /* 12-27 GPT·Gemini 공통: 진행 숫자 대신 '이 카드를 고른 뒤 몇 장 더 모으면 무엇이 생기는지' 한 줄 */
   const r = L[0]; if (!r) return "";
-  const need = [[t, 2 - Math.min(aft, 2)], [r.o2, 2 - Math.min(r.c2, 2)]].filter((x) => x[1] > 0).map(([o, n], j, A) => `<i style="color:${OBANG[o].c}">${en ? `${n}${j ? " more" : ""} ${cl(o)}${j < A.length - 1 ? `<u class="obw"> Card${n > 1 ? "s" : ""}</u>` : ` Card${n > 1 ? "s" : ""}`}` : `${cl(o)}${j < A.length - 1 ? `<u class="obw"> 카드</u>` : " 카드"} ${n}장`}</i>`); /* 12-27 GPT: '부적'은 처음 하는 사람에게 모호 → '카드' */
-  const first = now === 0 && obangCount(r.o2) === 0, two = [t, r.o2].map((o) => `<i style="color:${OBANG[o].c}">${cl(o)}</i>`); /* 12-27 두 색 다 0장일 때는 장수 계산 없이 색과 효과만(처음 하는 사람). 숨기지는 않음: 12-19 디렉터 "색이 무슨 역할인지 보여야" */
+  const need = [[t, 2 - Math.min(aft, 2)], [r.o2, 2 - Math.min(r.c2, 2)]].filter((x) => x[1] > 0).map(([o, n], j, A) => `<i style="color:${OBANG[o].t || OBANG[o].c}">${en ? `${n}${j ? " more" : ""} ${cl(o)}${j < A.length - 1 ? `<u class="obw"> Card${n > 1 ? "s" : ""}</u>` : ` Card${n > 1 ? "s" : ""}`}` : `${cl(o)}${j < A.length - 1 ? `<u class="obw"> 카드</u>` : " 카드"} ${n}장`}</i>`); /* 12-27 GPT: '부적'은 처음 하는 사람에게 모호 → '카드' */
+  const first = now === 0 && obangCount(r.o2) === 0, two = [t, r.o2].map((o) => `<i style="color:${OBANG[o].t || OBANG[o].c}">${cl(o)}</i>`); /* 12-27 두 색 다 0장일 때는 장수 계산 없이 색과 효과만(처음 하는 사람). 숨기지는 않음: 12-19 디렉터 "색이 무슨 역할인지 보여야" */
   return `<div class="obh"><span class="obr${need.length ? "" : " ok"}">${first ? (en ? `Collect ${two.join(" + ")} Cards` : `${two.join(" · ")} 카드를 모으면`) : need.length ? (en ? `<u class="obw">Collect</u> ${need.join(" + ")}` : `${need.join(" + ")} 더 모으면`) : en ? `Set complete! 「${tr(BOONS[r.dk].name)}」 will appear` : `다 모음! 「${BOONS[r.dk].name}」 카드가 나와요`}</span><span class="obe">${need.length ? `<em class="obg2">→</em> ` : "→ "}${eff(r.dk)}</span></div>`;
 }
 function obangBar() {
   if (!G || !G.p || typeof OBANG === "undefined") return ""; const en = typeof I18N !== "undefined" && I18N.lang === "en";
-  return `<div class="obbar">${Object.keys(OBANG).some((t) => obangCount(t) > 0) ? `<em class="obown">${en ? "Your cards" : "가진 카드"}</em>` : ""}${Object.keys(OBANG).filter((t) => obangCount(t) > 0).map((t) => `<span style="--oc:${OBANG[t].c}" class="${obangCount(t) >= 2 ? "on" : ""}">${en ? I18N.tr(OBANG[t].n).replace(/\s*Talisman$/, "") + " " : OBANG[t].n.replace(/\s*부적$/, " ")}<b>${obangCount(t)}${en ? "" : "장"}</b></span>`).join("")}<small>${en ? "Same color ×2 + paired color ×2 → hidden Obang card" : "같은 색 카드 2장 + 짝 색 2장 → 숨은 오방 카드가 나와요"}</small></div>`;
+  return `<div class="obbar">${Object.keys(OBANG).some((t) => obangCount(t) > 0) ? `<em class="obown">${en ? "Your cards" : "가진 카드"}</em>` : ""}${Object.keys(OBANG).filter((t) => obangCount(t) > 0).map((t) => `<span style="--oc:${OBANG[t].c};--ot:${OBANG[t].t || OBANG[t].c}" class="${obangCount(t) >= 2 ? "on" : ""}">${en ? I18N.tr(OBANG[t].n).replace(/\s*Talisman$/, "") + " " : OBANG[t].n.replace(/\s*부적$/, " ")}<b>${obangCount(t)}${en ? "" : "장"}</b></span>`).join("")}<small>${en ? "Same color ×2 + paired color ×2 → hidden Obang card" : "같은 색 카드 2장 + 짝 색 2장 → 숨은 오방 카드가 나와요"}</small></div>`;
 }
 
 // ===================== 11-18 1.7.9 기록 카드 (공유용 이미지) =====================
 function shareCard(r) {
   const W = 1200, H = 630, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-  const art = IMG["card_" + charArt(G.p.id)] || IMG["spr_" + G.p.art], bg = IMG.ui_menu_bg || IMG.cg_open, logo = IMG.ui_logo;
+  const hid = CHAR[G.p.id] ? G.p.id : SAVE.sel; /* 12-31 함께하기 손님은 G.p.id 가 없어 오류 나던 것 */ const art = IMG["card_" + charArt(hid)] || IMG["spr_" + G.p.art], bg = IMG.ui_menu_bg || IMG.cg_open, logo = IMG.ui_logo;
   g.fillStyle = "#100f0e"; g.fillRect(0, 0, W, H);
   if (bg && bg.naturalWidth) { g.globalAlpha = 0.35; g.drawImage(bg, 0, 0, W, H); g.globalAlpha = 1; }
   const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "rgba(9,8,7,0.2)"); gr.addColorStop(0.45, "rgba(9,8,7,0.85)"); gr.addColorStop(1, "rgba(9,8,7,0.95)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   if (art && art.naturalWidth) { const s = Math.min(560 / art.naturalHeight, 460 / art.naturalWidth); g.drawImage(art, 40, H - art.naturalHeight * s - 20, art.naturalWidth * s, art.naturalHeight * s); }
   if (logo && logo.naturalWidth) { const s = 260 / logo.naturalWidth; g.drawImage(logo, W - 300, 24, 260, logo.naturalHeight * s); }
   g.strokeStyle = "#b8864b"; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
-  g.textAlign = "left"; g.fillStyle = "#ffd27a"; g.font = '700 46px "Do Hyeon"'; const c0 = CHAR[G.p.id];
+  g.textAlign = "left"; g.fillStyle = "#ffd27a"; g.font = '700 46px "Do Hyeon"'; const c0 = CHAR[hid];
   g.fillText(`${c0.name} · ${c0.job}`, 520, 210);
   const res = r.mode === "story" ? `스토리 ${r.floor}장 ${r.stage}관문 ${r.storyDone ? "완주!" : r.win ? "돌파" : "도달"}` : r.mode === "endless" ? `무한의 방 ${r.endless}번째 방` : `우두머리 토벌전 ${G.raidN || 0}마리`;
   g.fillStyle = "#fff"; g.font = '700 34px "Do Hyeon"'; g.fillText(res, 520, 262);
@@ -2467,7 +2518,7 @@ UI.season = function () {
   const claim = (n) => { const R = seasonRw(n); S.claimed[n] = 1; if (typeof guardAllow === "function") { const P0 = S.plus && !(S.pclaimed || {})[n] ? seasonPlusRw(n) : { coin: 0, soul: 0 }; guardAllow((R.coin || 0) + (P0.coin || 0), (R.soul || 0) + (P0.soul || 0), 0); } if (S.plus) { S.pclaimed = S.pclaimed || {}; if (!S.pclaimed[n]) { const P = seasonPlusRw(n); S.pclaimed[n] = 1; SAVE.coins += P.coin; SAVE.soul = (SAVE.soul || 0) + P.soul; } } if (R.coin) SAVE.coins += R.coin; if (R.soul) { SAVE.soul = (SAVE.soul || 0) + R.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + R.soul; }
     if (R.hero && CHAR[R.hero]) { if (SAVE.chars[R.hero]) { SAVE.shards = SAVE.shards || {}; SAVE.shards[R.hero] = (SAVE.shards[R.hero] || 0) + 20; } else SAVE.chars[R.hero] = 1; }
     if (R.shard) { const own = Object.keys(SAVE.chars), id = pick(own); SAVE.shards = SAVE.shards || {}; SAVE.shards[id] = (SAVE.shards[id] || 0) + R.shard; } };
-  document.querySelectorAll(".stier[data-n]").forEach((c) => (c.onclick = () => { claim(+c.dataset.n); saveGame(); sfx("coin"); UI.toast(`🏮 ${c.dataset.n}단계 보상 · ${seasonRw(+c.dataset.n).t}`); UI.season(); }));
+  document.querySelectorAll(".stier[data-n]").forEach((c) => (c.onclick = () => { if (S.claimed[+c.dataset.n]) return; claim(+c.dataset.n); saveGame(); sfx("coin"); UI.toast(`🏮 ${c.dataset.n}단계 보상 · ${seasonRw(+c.dataset.n).t}`); UI.season(); }));
   if ($("#sall")) $("#sall").onclick = () => { for (let i = 1; i <= lv; i++) if (!S.claimed[i]) claim(i); saveGame(); sfx("level"); UI.toast("🏮 시즌 보상을 모두 받았어요"); UI.season(); };
 };
 function comebackGift() { // 3일 넘게 쉬다 오면 선물 (daily() 앞에서)
@@ -2491,6 +2542,9 @@ function recDiff(cid, keys) { const p = powerScore(cid), k = p >= 1.75 && keys.i
 // ===================== 11-19 출시 준비: 순차 공개 · 주간 픽업 =====================
 function seasonNo() { if (!LAUNCH) return 0; const a = new Date(LAUNCH + "T00:00:00"), b = new Date(NOW()); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
 function seasonHero() { const n = seasonNo(); return n >= 1 && n <= SEASON_CHARS.length ? SEASON_CHARS[n - 1] : null; } // 이번 달 시즌 패스 영웅
+// 12-30 출시 뒤 차차 공개: 아직 공개 전인 영웅은 뽑기 목록·해금 임무·다음 목표에 안 보이고, 그 영웅만 쓰는 기술도 뽑기에 안 나옴(가진 것은 그대로). 확률 안내 표도 이 규칙을 같이 씀
+function heroShown(id) { return !!(SAVE && SAVE.chars && SAVE.chars[id]) || isReleased(id); }
+function skillShown(k) { const o = SKILLS[k].owner; return !o || heroShown(o); }
 function isReleased(id) { // LAUNCH 가 없으면 모두 공개
   if (!LAUNCH) return true; const si = SEASON_CHARS.indexOf(id); if (si >= 0) return seasonNo() > si + 1; // 시즌 영웅: 자기 시즌 다음 달부터 뽑기에
   if (LAUNCH_FIRST.includes(id)) return true; const i = LAUNCH_LATER.indexOf(id); if (i < 0) return true; // 11-21 첫날 10명, 나머지는 LAUNCH_LATER 순서로
@@ -2568,7 +2622,7 @@ function lobbyHeroFit() { const lh = document.getElementById("lobbyhero"); if (!
   const r = lh.getBoundingClientRect(), pad = 6, hit = (b) => b.width && b.height && r.left < b.right - pad && r.right > b.left + pad && r.top < b.bottom - pad && r.bottom > b.top + pad;
   for (const e of document.querySelectorAll("#menu .hubcol > *, #menu .mode, #menu .card, #menu .dock, #menu .top, #menu button:not(#lobbyhero)")) if (hit(e.getBoundingClientRect())) { lh.classList.add("hide"); return; } }
 window.addEventListener("resize", () => setTimeout(lobbyHeroFit, 120));
-function storeClaim() { const s = storeState(); if (s.soul <= 0) { UI.toast("아직 쌓인 혼불이 없어요. 조금 뒤에 다시 와요"); return; } /* 12-04 Gemini 10차: 그날 처음 거둘 때 +15, 지난번 쓰러진 자리 소문 한 줄 */ const dk = new Date(NOW()).toDateString(), first = SAVE.storeDay !== dk, bonus = first ? 15 : 0; SAVE.storeDay = dk; const got = s.soul + bonus; SAVE.soul = (SAVE.soul || 0) + got; SAVE.soulTotal = (SAVE.soulTotal || 0) + got; SAVE.storeT = NOW(); const lf = first && SAVE.lastFall; if (lf) delete SAVE.lastFall; saveGame(); sfx("coin"); track("store_claim", { soul: s.soul, h: Math.round(s.h), bonus }); UI.toast(`🏮 주막 창고에서 혼불 ${got}을 받았어요${bonus ? ` (오늘 처음 거둬 +${bonus})` : ""}`); if (lf) setTimeout(() => UI.toast(typeof I18N !== "undefined" && I18N.lang === "en" ? `Tavern rumor · An ill wind stirs near ${I18N.tr(lf.k)}, Chapter ${lf.floor} Stage ${lf.stage}` : `주막 소문 · ${lf.floor}장 ${lf.stage}관문 ${lf.k} 근처에 흉흉한 기운이 감돈대요`, 4200), 700); UI.menu(); }
+function storeClaim() { const s = storeState(); if (s.soul <= 0) { UI.toast("아직 쌓인 혼불이 없어요. 조금 뒤에 다시 와요"); return; } /* 12-04 Gemini 10차: 그날 처음 거둘 때 +15, 지난번 쓰러진 자리 소문 한 줄 */ const dk = new Date(NOW()).toDateString(), first = SAVE.storeDay !== dk, bonus = first ? 15 : 0; SAVE.storeDay = dk; const got = s.soul + bonus; SAVE.soul = (SAVE.soul || 0) + got; SAVE.soulTotal = (SAVE.soulTotal || 0) + got; SAVE.storeT = NOW(); const lf = first && SAVE.lastFall; if (lf) delete SAVE.lastFall; saveGame(); sfx("coin"); track("store_claim", { soul: s.soul, h: Math.round(s.h), bonus }); UI.toast(`🏮 주막 창고에서 혼불 ${got}${josa(got, "을", "를")} 받았어요${bonus ? ` (오늘 처음 거둬 +${bonus})` : ""}`); if (lf) setTimeout(() => UI.toast(typeof I18N !== "undefined" && I18N.lang === "en" ? `Tavern rumor · An ill wind stirs near ${I18N.tr(lf.k)}, Chapter ${lf.floor}, Gate ${lf.stage}` : `주막 소문 · ${lf.floor}장 ${lf.stage}관문 ${lf.k} 근처에 흉흉한 기운이 감돈대요`, 4200), 700); UI.menu(); }
 const isFestival = () => { const d = new Date(NOW()).getDay(); return d === 0 || d === 6; }; // 토·일
 function festivalBanner() { return isFestival() ? `<div class="fest"><b>주말 혼불 축제</b> · 오늘은 판에서 얻는 혼불 <b>1.5배</b>!</div>` : ""; }
 
@@ -2702,7 +2756,7 @@ UI.saga = function (pickF) {
 // ===================== 11-21 B4 의견 보내기 (CBT 피드백 채널) =====================
 // Sentry 사용자 의견(captureFeedback)으로 보냄 — 서버 설정 없이 개발자가 오류와 함께 읽음. 아이디·닉네임은 넣지 않음(적은 글만).
 UI.feedback = function (o) {
-  o = o || {}; const wasG = G && !G.over && !G.paused; if (wasG) G.paused = true;
+  o = o || {}; const res = o.from === "result" ? { k: [...$("#mbox").childNodes], c: $("#modal").className, o: UI._resOpen, y: $("#mbox").scrollTop } : null; /* 12-31: 결과 화면에서 의견 창을 닫으면 결과가 돌아오지 않고 빈 화면으로 멈추던 것 */ const wasG = !res && G && !G.over && !G.paused; if (wasG) G.paused = true;
   const cats = ["버그", "밸런스(어려움·쉬움)", "그림·소리", "재미·제안", "기타"];
   UI.modal(`<h2>의견 보내기</h2><p class="muted" style="text-align:center">불편했던 곳, 좋았던 곳, 바라는 것 무엇이든 적어 주세요. 아이디·닉네임은 함께 보내지 않아요.</p>
     <div class="fbcats">${cats.map((c, i) => `<button class="btn sm${i ? "" : " gold"}" data-fc="${c}">${c === "밸런스(어려움·쉬움)" ? "어렵거나 쉬움" : c}</button>`).join("")}</div>
@@ -2711,7 +2765,7 @@ UI.feedback = function (o) {
     <div class="center"><button class="btn gold" id="fbsend">보내기</button><button class="btn" id="fbno">닫기</button></div>`);
   let cat = cats[0];
   document.querySelectorAll("[data-fc]").forEach((b) => (b.onclick = () => { cat = b.dataset.fc; document.querySelectorAll("[data-fc]").forEach((x) => x.classList.toggle("gold", x === b)); }));
-  const close = () => { UI.closeModal(); if (wasG && G) G.paused = false; };
+  const close = () => { if (res) { $("#mbox").replaceChildren(...res.k); $("#modal").className = res.c; $("#modal").hidden = false; UI._resOpen = res.o; $("#mbox").scrollTop = res.y; return; } UI.closeModal(); if (wasG && G) G.paused = false; };
   $("#fbno").onclick = close;
   $("#fbsend").onclick = () => {
     const t = ($("#fbtx").value || "").trim(); if (t.length < 4) { UI.toast("조금만 더 적어 주세요"); return; }
@@ -2840,7 +2894,7 @@ function pauseHtml(canSave) {
   const tiles = Object.keys(cnt).filter((k) => BOONS[k]).map((k) => { const B = BOONS[k], col = RARITY[B.rar].col;
     return `<button class="pzb" data-k="${k}" data-n="${cnt[k]}" style="--rc:${col}">${abIc(bnKey(k), B.ic, 60)}<span class="pzn">${esc(B.name)}</span>${cnt[k] > 1 ? `<b class="pzlv">${cnt[k]}</b>` : ""}</button>`; }).join("");
   const A = p.active && ACTIVES[p.active.k];
-  const act = A ? `<div class="pzact" style="--rc:${ACT_TIER[A.rar].col}">${abIc("ic_" + p.active.k, A.ic, 54)}<div><small>품속 물건 · ${ACT_TIER[A.rar].name} · ${lvT(p.active.lv)}</small><b>${esc(A.name)}</b>${A.lore ? `<p class="lore">${esc(A.lore)}</p>` : ""}<p>${esc(A.desc)}</p></div>${lockBtnHtml()}</div>` : `<div class="pzact none"><span class="muted">품속 물건 없음: 요괴·상자·보부상에게서 얻어요</span></div>`;
+  const act = A ? `<div class="pzact" style="--rc:${ACT_TIER[A.rar].col}">${abIc("ic_" + p.active.k, A.ic, 54)}<div><small>품속 물건 · ${ACT_TIER[A.rar].name} · ${lvT(p.active.lv)}${powLine(A, p.active.lv, 0.25) ? ` · <span class="enhx" style="color:var(--gold2)">${powLine(A, p.active.lv, 0.25)}</span>` : ""}</small><b>${esc(A.name)}</b>${A.lore ? `<p class="lore">${esc(A.lore)}</p>` : ""}<p>${esc(A.desc)}</p></div>${lockBtnHtml()}</div>` : `<div class="pzact none"><span class="muted">품속 물건 없음: 요괴·상자·보부상에게서 얻어요</span></div>`;
   return `<div class="pzw"><button class="mclose" id="pzx" aria-label="닫기"></button><div class="pzl"><div class="pzhero" style="background-image:url(${imgSrc("card_" + art)})"></div><div class="pzid"><small>${esc(where)}</small><h2>${esc(C.name)}</h2><span>${esc(C.job || "")} · ${lvT(p.lvl, "su")}</span></div>
       <dl class="pzst">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
     <div class="pzr"><h3>이번 판 강화 <small>${p.boons.length}개</small></h3><div class="pzgrid">${tiles || '<p class="muted" style="grid-column:1/-1;white-space:nowrap">아직 고른 강화가 없어요</p>'}</div>${(() => { /* 12-04 Gemini 12차: 조합까지 하나 남은 것 */ const en = typeof I18N !== "undefined" && I18N.lang === "en", near = BOON_KEYS.filter((k) => BOONS[k].duo && !cnt[k] && BOONS[k].req && BOONS[k].req.filter((q) => !cnt[q]).length === 1 && BOONS[k].req.some((q) => cnt[q])).slice(0, 2); return near.length ? `<div class="pzdet" id="pzdet"><span class="pznear" style="color:#e8c37a">${near.map((k) => { const miss = BOONS[k].req.find((q) => !cnt[q]); return en ? `One more for a combo · pick ${esc(I18N.tr(BOONS[miss].name))} for ${esc(I18N.tr(BOONS[k].name))}` : `조합까지 하나 · ${esc(eulReul(BOONS[miss].name))} 고르면 ${esc(BOONS[k].name)}`; }).join("<br>")}</span><br><span class="muted">강화를 누르면 설명이 나와요</span></div>` : `<div class="pzdet" id="pzdet"><span class="muted">강화를 누르면 설명이 나와요</span></div>`; })()}
@@ -2886,8 +2940,8 @@ function meterHtml(died) {
 // 참고: Dead Cells·Hades 첫 판 — 멈추고 설명을 읽히지 않고, 화면 위 한 줄 안내 → 해내면 다음. 처음 10분 이탈을 줄이려고.
 const COACH = () => IS_TOUCH ? [
   { t: "왼쪽 아래 원을 끌어서 움직여 보세요", ok: (c) => c.moved > 260 },
-  { t: "오른쪽 큰 칼 버튼을 누르고 있으면 가까운 요괴를 공격해요", ok: () => G.dmgBy && Object.values(G.dmgBy).reduce((a, b) => a + b, 0) > 0 },
-  { t: "칼 버튼 둘레의 이름 붙은 버튼이 기술이에요. 하나 써 보세요", ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
+  { t: "오른쪽 큰 버튼을 누르고 있으면 가까운 요괴를 공격해요", ok: () => G.dmgBy && Object.values(G.dmgBy).reduce((a, b) => a + b, 0) > 0 },
+  { t: "큰 버튼 둘레의 이름 붙은 버튼이 기술이에요. 하나 써 보세요", ok: () => G.dmgBy && Object.keys(G.dmgBy).some((k) => k !== "기본 공격") },
   { t: "붉은 영역은 곧 공격이 떨어지는 자리. '구르기' 버튼으로 피해요", ok: () => G.p.dodgeAt != null, wait: () => G.tele.some((x) => x.team === 1) },
   { t: "요괴를 모두 잡으면 문이 열려요. 문 안으로 걸어가면 다음 방", ok: (c) => c.rooms > 1 },
 ] : [
@@ -2907,9 +2961,10 @@ function coachStart() {
     if (G.paused) return;
     c.moved += Math.hypot(G.p.x - c.lx, G.p.y - c.ly); c.lx = G.p.x; c.ly = G.p.y; if (G.cur !== c.lastRoom) { c.lastRoom = G.cur; c.rooms++; }
     const s = steps[c.i]; if (!s) { el.classList.add("done"); el.innerHTML = "<b>좋아요!</b> 이제 혼자서도 충분해요"; setTimeout(() => el.remove(), 2600); clearInterval(UI._coachT); SAVE.tutorial = true; if (typeof track === "function") track("tutorial_done"); saveGame(); return; }
-    if (G.banner && !c.shownT) return; // 관문 제목이 사라진 뒤에 (겹침 방지)
+    if (G.banner && (!c.shownT || innerWidth <= 760)) { if (c.shownT) { el.classList.remove("on"); c.shownT = performance.now(); } return; } // 관문 제목이 사라진 뒤에 (겹침 방지) · 12-30 작은 폰은 떠 있던 안내도 잠깐 숨김
     if (G.bossUnit && G.bossUnit.alive) { el.classList.remove("on"); if (c.shownT) c.shownT = performance.now(); return; } // 우두머리 이름·체력 막대와 겹치지 않게 우두머리 중엔 숨김
     if (s.wait && !s.wait() && !c.shownT) { el.classList.remove("on"); return; }
+    if (!el.classList.contains("on")) UI.tipDrop();
     if (c.shownT && !el.classList.contains("on")) el.classList.add("on");
     if (!c.shownT) { c.shownT = performance.now(); el.innerHTML = `<small>${c.i + 1} / ${steps.length}</small> ${typeof s.t === "function" ? s.t() : s.t}`; el.classList.add("on"); }
     if ((s.ok(c) && performance.now() - c.shownT > 900) || performance.now() - c.shownT > 15000) { c.i++; c.shownT = 0; el.classList.remove("on"); if (s.ok(c)) sfx("pick"); } // 11-20 15초가 지나도 못 하면 다음으로(구르기를 안 써서 판 내내 남던 것)
@@ -2931,7 +2986,7 @@ UI.wish = function () {
   UI.modal(`<div class="evbox">${ASSETS.img.ev_bowl ? `<div class="evart" style="background-image:url(${imgSrc("ev_bowl")})"></div>` : ""}<h2>서낭당 소원</h2><p class="evtext">미궁 들머리 서낭당에 정화수 한 그릇을 올린다. 소원은 하나만 빌 수 있다.</p>
     <div class="evch">${opts.map((o, i) => `<button class="btn evc${o.bad ? " bad" : ""}" data-w="${i}"><b>${esc(o.t)}</b><span>${esc(o.s)}</span></button>`).join("")}</div><p class="muted" style="text-align:center;font-size:.78rem;margin-top:8px">${IS_TOUCH ? "" : "1~" + opts.length + " 키로도 고를 수 있어요"}</p></div>`);
   const arm = UI.arm();
-  const done = (i) => { if (performance.now() < arm) return; window.removeEventListener("keydown", kh); const got = opts[i].run(); sfx("pick"); UI.closeModal(); G.paused = false; addText(p.x, p.y - 120, "소원: " + got, "#ffe08a", 22); if (typeof track === "function") track("wish", { i }); };
+  const done = (i) => { if (performance.now() < arm) return; window.removeEventListener("keydown", kh); const got = opts[i].run(); sfx("pick"); UI.closeModal(); G.paused = false; UI.toast("소원: " + got, 2600); /* 12-30 영웅 대사·관문 제목과 겹치던 것 → 제목이 끝난 뒤 뜨는 알림으로 */ if (typeof track === "function") track("wish", { i }); };
   const kh = (e) => { const n = +e.key; if (n >= 1 && n <= opts.length) { e.preventDefault(); done(n - 1); } };
   window.addEventListener("keydown", kh);
   document.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => done(+b.dataset.w)));
@@ -3355,7 +3410,7 @@ function opsBlocked() { return !!(OPS_ST.maint && OPS_ST.maint.on && !opsLocal()
 function opsGate() { if (OPS_ST.maint && OPS_ST.maint.on && !opsLocal()) { opsMaintScreen(); return true; } if (OPS_ST.upd) { opsUpdateGate(OPS_ST.upd.ver, OPS_ST.upd.note); return true; } return false; }
 function opsUpdateGate(ver, note) {
   OPS_ST.upd = { ver, note };
-  if (G) { if (!OPS_ST.warned) { OPS_ST.warned = true; UI.toast(`새 업데이트 v${ver}가 나왔어요. 이번 판이 끝나면 업데이트해요`, 6000); } return; }
+  if (G) { if (!OPS_ST.warned) { OPS_ST.warned = true; UI.toast(`새 업데이트 v${ver}${josa(ver, "이", "가")} 나왔어요. 이번 판이 끝나면 업데이트해요`, 6000); } return; }
   if (document.getElementById("opsup")) return;
   const first = String(note || "").split("\n")[0].replace(/^업데이트 [\d.]+ — /, "");
   const d = document.createElement("div"); d.id = "opsup"; d.className = "opsscr";
@@ -3844,4 +3899,4 @@ if (typeof STORY7 !== "undefined" && STORY7) {
   };
 }
 
-;(window.__JV = window.__JV || {})["js/ui.js"] = "d7a89d38be";
+;(window.__JV = window.__JV || {})["js/ui.js"] = "ad5db13ba9";

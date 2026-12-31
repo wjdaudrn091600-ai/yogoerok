@@ -98,7 +98,7 @@ const CHARS = [
       { name: "영혼 연결", ic: "💠", cd: 13, desc: "체력 18% 회복, 소환수 6초 강화 (+60%)", fx: [{ t: "heal", pct: 0.18 }, { t: "buff", dur: 6, summonBoost: 0.6, col: "#9ff3f8" }] },
       { name: "사신수 강림", ic: "🐉", cd: 48, ult: true, desc: "청룡·백호·주작·현무를 13초 동안 부름", fx: [{ t: "summon", kind: "guardian", n: 4, dur: 13 }] },
     ] },
-  { id: "berserker", name: "거칠", job: "광전사", unlock: { type: "floor", n: 5, reqs: [{ stat: "elites", n: 60, text: "정예 60마리" }], text: "스토리 5층 도달 + 정예 60마리" }, col: "#ff6b3d", hp: 290, atk: 26, spd: 245, range: "근접",
+  { id: "berserker", name: "거칠", job: "광전사", unlock: { type: "floor", n: 5, reqs: [{ stat: "elites", n: 60, text: "정예 60마리" }], text: "스토리 5장 도달 + 정예 60마리" }, col: "#ff6b3d", hp: 290, atk: 26, spd: 245, range: "근접",
     basic: { name: "쌍도끼", cd: 0.65, fx: [{ t: "arc", d: 1.2, r: 120, ang: 2.4, col: "#ffb08a" }] },
     sk: [
       { name: "도끼 던지기", ic: "🪓", cd: 6, desc: "꿰뚫는 도끼 200% 피해", fx: [{ t: "proj", d: 2.0, spd: 800, life: 0.8, r: 18, col: "#ffcfb0", shape: "axe", pierce: 99 }] },
@@ -328,14 +328,16 @@ const TIER_POW = { 1: 1, 2: 1.35, 3: 1.8, 4: 2.4, 5: 3.2 };
 const TIER_WORD = { 1: "", 2: "날카로운 ", 3: "맹렬한 ", 4: "천상의 ", 5: "태초의 " };
 const ACTIVES = {};
 (function buildActives() {
-  // 고정 순서 섞기 (판마다 같은 결과): 특급은 대표 조합 3개
-  const combos = [];
-  for (const e of ACT_EL) for (const f of ACT_FORM) combos.push([e, f]);
-  let seed = 7; const rnd2 = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const top = ["fire.rain", "thunder.chain", "light.bless"];
-  const rest = combos.filter(([e, f]) => !top.includes(e.k + "." + f.k)).sort(() => rnd2() - 0.5);
-  const order = rest.concat(combos.filter(([e, f]) => top.includes(e.k + "." + f.k)));
-  const tiers = [].concat(Array(50).fill(1), Array(25).fill(2), Array(15).fill(3), Array(7).fill(4), Array(3).fill(5));
+  // 12-31: 예전엔 무작위 비교로 정렬해(sort(() => rnd - 0.5)) 브라우저 엔진마다 등급이 달랐음 — 크롬에서 100개 중 50개가 카드 글과 다른 세기로 나옴. 글을 만든 등급표를 그대로 고정
+  const TIERS = {
+    1: "earth.bolt frost.chain thunder.ward wind.dash poison.field poison.dash fire.field wind.beam wind.field light.bolt fire.burst dark.chain water.chain earth.beam dark.bolt dark.ward poison.beam frost.ward frost.bless wind.orbit water.dash earth.burst thunder.burst dark.field dark.rain water.field frost.beam light.burst thunder.bless soul.burst thunder.orbit light.field soul.orbit light.rain dark.beam dark.burst dark.dash frost.dash light.beam dark.bless soul.beam poison.bless thunder.field fire.chain wind.rain earth.bless earth.field poison.chain soul.bless light.chain",
+    2: "fire.bolt wind.bolt poison.bolt soul.dash fire.ward light.orbit thunder.bolt water.orbit light.ward wind.bless fire.beam water.rain wind.burst earth.dash water.burst fire.orbit frost.bolt poison.rain dark.orbit frost.burst fire.bless poison.orbit fire.dash frost.field thunder.beam",
+    3: "thunder.dash frost.rain water.beam poison.ward soul.rain poison.burst wind.chain water.ward soul.ward earth.rain soul.bolt soul.field earth.orbit light.dash frost.orbit",
+    4: "earth.chain earth.ward water.bolt water.bless wind.ward soul.chain thunder.rain",
+    5: "fire.rain thunder.chain light.bless",
+  };
+  const order = [], tiers = [], EL = Object.fromEntries(ACT_EL.map((e) => [e.k, e])), FM = Object.fromEntries(ACT_FORM.map((f) => [f.k, f]));
+  for (const t in TIERS) for (const c of TIERS[t].split(" ")) { const [a, b] = c.split("."); order.push([EL[a], FM[b]]); tiers.push(+t); }
   order.forEach(([e, f], i) => {
     const t = tiers[i], p = TIER_POW[t], extra = e.o.heal && f.k !== "bless" ? `, 체력 ${Math.round(e.o.heal * 100 * p)}% 회복` : "";
     const fx = f.make(e, p); if (e.o.heal && f.k !== "bless") fx.push({ t: "heal", pct: e.o.heal * p });
@@ -375,8 +377,8 @@ const BOONS = {
   ls: { name: "피의 맹세", ic: "🩸", rar: 2, desc: "피해의 4% 흡혈", m: { ls: 0.04 } },
   thorns: { name: "가시 갑옷", ic: "🌵", rar: 2, desc: "맞으면 때린 요괴에게 내 공격력의 150% 피해", m: { thorns: 1.5 } },
   multi: { name: "갈래 기운", ic: "🔱", rar: 2, desc: "기본 공격이 한 발 더 나감. 단, 둘 다 같은 적에 맞으면 추가 한 발은 피해가 30%로 줄어듦", m: { multi: 1 } },
-  wide: { name: "넓은 베기", ic: "🌙", rar: 2, desc: "근접 공격 범위 +20%, 폭발 범위 +15%", m: { area: 0.18 } },
-  burn: { name: "화염 깃든 무기", ic: "🔥", rar: 2, desc: "기본 공격에 맞은 적이 불탐. 3초 동안 공격력의 60% 피해", m: { burn: 1 } },
+  wide: { name: "넓은 베기", ic: "🌙", rar: 2, desc: "공격·폭발 범위 +18%", m: { area: 0.18 } },
+  burn: { name: "화염 깃든 무기", ic: "🔥", rar: 2, desc: "기본 공격에 맞은 적이 불탐. 3초 동안 공격력의 100% 피해", m: { burn: 1 } },
   chill: { name: "서리 깃든 무기", ic: "❄️", rar: 2, desc: "기본 공격에 맞은 적이 1초 동안 35% 느려짐", m: { chill: 1 } },
   shieldRoom: { name: "방패 주문", ic: "🛡️", rar: 2, desc: "방에 들어갈 때마다 체력 15% 보호막", m: { shieldRoom: 0.15 } },
   ultcd: { name: "깨달음", ic: "🧠", rar: 2, desc: "비기 대기 -20%", m: { ultcd: 0.2 } },
@@ -398,7 +400,7 @@ const BOONS = {
   evo_cdr: { name: "도사의 부적함 각성", ic: "📜", rar: 4, evo: "cdr", desc: "[각성] 기술 대기 -12%, 메아리 +15%", m: { cdr: 0.12, echo: 0.15 } },
   evo_as: { name: "비호의 발톱 각성", ic: "🐯", rar: 4, evo: "as", desc: "[각성] 공격 속도 +30%, 이동 속도 +8%", m: { as: 0.3, spd: 0.08 } },
   evo_regen: { name: "천년 산삼 각성", ic: "🌱", rar: 4, evo: "regen", desc: "[각성] 초당 체력 0.8% 회복, 최대 체력 +10%", m: { regen: 0.008, hp: 0.1 } },
-  phoenixPerk: { name: "불사조 깃털", ic: "🪶", rar: 4, desc: "한 번 쓰러져도 체력 40%로 일어남", m: { revive: 1 } },
+  phoenixPerk: { name: "불사조 깃털", ic: "🪶", rar: 4, desc: "한 번 쓰러져도 체력 45%로 일어남", m: { revive: 1 } },
 };
 // 12-04 Gemini 토론: 숫자만 올리는 강화가 많아 고르는 재미가 약함 → 내 영웅 기술의 '효과 종류'에 따라 기술 모양을 바꾸는 강화(tf). 기본 공격 말고 기술에만, 내 영웅에게 그 종류 기술이 있을 때만 나옴. 그림은 그 기술 그림을 씀(ui bnKey).
 Object.assign(BOONS, {
@@ -413,7 +415,7 @@ Object.assign(BOONS, {
   tf_bolt: { name: "벼락 갈래", ic: "", rar: 2, tf: ["beam", "strike", "chain"], lore: "내리친 벼락이 곁의 요괴에게 갈라져 튄다.", desc: "빛줄기·벼락 기술이 옆의 요괴 하나에게 튐 (원래 피해의 70%). 0.25초 기절", m: { tf_bolt: 1 } },
 });
 /* 12-10 세 AI 절충안(희소성 피드백: 설화가 그림·이름에만 있음) — 강화 카드마다 오방 부적 표시(효과 종류로 자동), 표시 2장+2장 모으면 '오방 부적' 숨은 카드가 나옴 */
-const OBANG = { 목: { c: "#5f8a5a", n: "푸른 부적", h: "木" }, 화: { c: "#c0442a", n: "붉은 부적", h: "火" }, 토: { c: "#c19a3e", n: "누런 부적", h: "土" }, 금: { c: "#a9a597", n: "흰 부적", h: "金" }, 수: { c: "#3d4a63", n: "검은 부적", h: "水" } };
+const OBANG = { 목: { c: "#5f8a5a", t: "#86b380", n: "푸른 부적", h: "木" }, 화: { c: "#c0442a", t: "#d9705a", n: "붉은 부적", h: "火" }, 토: { c: "#c19a3e", n: "누런 부적", h: "土" }, 금: { c: "#a9a597", n: "흰 부적", h: "金" }, 수: { c: "#3d4a63", t: "#9aabcf", n: "검은 부적", h: "水" } };
 const OBANG_OF = { atk: "화", as: "화", burn: "화", crit: "금", critdmg: "금", execute: "금", multi: "금", critArc: "금", hp: "토", dr: "토", thorns: "토", shieldRoom: "토", revive: "토", cdr: "수", spd: "수", chill: "수", ultcd: "수", echo: "수", regen: "목", ls: "목", area: "목", corpse: "목", gold: "목" };
 function boonObang(k) { const b = BOONS[k]; if (!b || b.duo || !b.m) return null; return b.ob || OBANG_OF[Object.keys(b.m)[0]] || null; }
 Object.assign(BOONS, {
@@ -471,10 +473,10 @@ const MISSIONS = [
   { id: "sp2", stat: "bossLowHp", n: 1, coin: 3, name: "[특수] 내 체력 15% 이하에서 우두머리 처치" },
   { id: "sp3", stat: "fastClear", n: 1, coin: 3, name: "[특수] 요괴 5마리 이상 방을 10초 안에 정리" },
   { id: "sp4", stat: "noHitFloor", n: 1, coin: 5, name: "[특수] 맞지 않고 관문 하나 끝내기" },
-  { id: "sp5", stat: "storyClear", n: 1, coin: 6, name: "[특수] 스토리 5층 최종우두머리 처치" },
-  { id: "dex1", stat: "dex_f1", n: 11, coin: 8, name: "요괴록 1장 도감 완성 (11종)" }, { id: "dex2", stat: "dex_f2", n: 11, coin: 8, name: "요괴록 2장 도감 완성 (11종)" },
-  { id: "dex3", stat: "dex_f3", n: 11, coin: 10, name: "요괴록 3장 도감 완성 (11종)" }, { id: "dex4", stat: "dex_f4", n: 11, coin: 10, name: "요괴록 4장 도감 완성 (11종)" },
-  { id: "dex5", stat: "dex_f5", n: 11, coin: 12, name: "요괴록 5장 도감 완성 (11종)" }, { id: "dexAll", stat: "dexAll", n: 55, coin: 30, name: "요괴록 도감 55종 모두 완성" },
+  { id: "sp5", stat: "storyClear", n: 1, coin: 6, name: "[특수] 스토리 7장 최종 우두머리 처치" },
+  { id: "dex1", stat: "dex_f1", n: 11, coin: 8, name: "요괴록 1·2장 도감 완성 (11종)" }, { id: "dex2", stat: "dex_f2", n: 11, coin: 8, name: "요괴록 3장 도감 완성 (11종)" },
+  { id: "dex3", stat: "dex_f3", n: 11, coin: 10, name: "요괴록 4장 도감 완성 (11종)" }, { id: "dex4", stat: "dex_f4", n: 11, coin: 10, name: "요괴록 5장 도감 완성 (11종)" },
+  { id: "dex5", stat: "dex_f5", n: 11, coin: 12, name: "요괴록 6·7장 도감 완성 (11종)" }, { id: "dexAll", stat: "dexAll", n: 55, coin: 30, name: "요괴록 도감 55종 채우기" },
   // 11-18 새 시스템 미션 (괴이한 방·시련·오늘의 괴담·연격·혼불·숙련)
   { id: "ev5", stat: "events", n: 5, coin: 2, name: "괴이한 방 5번 만나기" },
   { id: "ev25", stat: "events", n: 25, coin: 5, name: "괴이한 방 25번 만나기" },
@@ -663,7 +665,7 @@ const BOON_SPECIAL_EN = { tf_dash: (n) => `Extra strike ${50 + 35 * n}%`, tf_nov
 function boonShow(k, n) { const en = typeof I18N !== "undefined" && I18N.lang === "en", LB = en ? BOON_LBL_EN : BOON_LBL, SP = en ? BOON_SPECIAL_EN : BOON_SPECIAL;
   if (SP[k]) return SP[k](n);
   const m = BOONS[k].m, parts = [];
-  for (const key in m) { const L = LB[key]; if (!L) continue; const v = Math.round(Math.abs(m[key]) * n * 1000) / 10; const cap = typeof STAT_CAP !== "undefined" && STAT_CAP[key] && m[key] > 0 ? ` (${en ? "max" : "최대"} ${Math.round(STAT_CAP[key] * 1000) / 10}${en ? "%" : L[1].trim() || "%"})` : ""; parts.push(L[0] + v + L[1] + cap); }
+  for (const key in m) { const L = LB[key]; if (!L) continue; const c0 = typeof STAT_CAP !== "undefined" && m[key] > 0 ? STAT_CAP[key] : 0, hit = c0 && Math.abs(m[key]) * n >= c0 - 1e-9; /* 12-30: 상한을 넘으면 못 받는 숫자(반사 300%) 대신 받는 값만 */ const v = Math.round((hit ? c0 : Math.abs(m[key]) * n) * 1000) / 10; const cap = hit ? (en ? " (max)" : " (최대)") : c0 ? ` (${en ? "max" : "최대"} ${Math.round(STAT_CAP[key] * 1000) / 10}${en ? "%" : L[1].trim() || "%"})` : ""; parts.push(L[0] + v + L[1] + cap); }
   return parts.join(", ") || BOONS[k].desc;
 }
 function boonChange(k, n) { return n ? `<p class="lvchg"><span>${boonShow(k, n)}</span> <b>→ ${boonShow(k, n + 1)}</b></p>` : ""; }
@@ -850,9 +852,11 @@ const ROLE_MODS = {
 const SOFT_CAP = { atk: 0.6, as: 0.4, hp: 0.8 };
 const STAT_CAP = { cdr: 0.40, ultcd: 0.30, echo: 0.25, crit: 0.80, critdmg: 2.0, as: 1.2, spd: 0.6, area: 0.8, dr: 0.6, ls: 0.10, regen: 0.01, thorns: 1.5, shieldRoom: 0.35, execute: 0.3 };
 const ULT_MIN = 0.45; // 비기 대기는 모든 감소를 합쳐도 원래의 45% 아래로 내려가지 않는다
+// 12-30 앞말 받침에 맞는 조사: josa("결계","은","는") → 는. 숫자는 읽는 소리로(1 일·3 삼·6 육·7 칠·8 팔·0 영/십은 받침 있음), '로'는 ㄹ 받침도 받침 없음처럼
+function josa(w, a, b) { const c = String(w == null ? "" : w).trim().replace(/['’」』)\]]+$/, "").slice(-1), n = c.charCodeAt(0); let j = n >= 0xac00 && n <= 0xd7a3 ? (n - 0xac00) % 28 : /[013678]/.test(c) ? (/[178]/.test(c) ? 8 : 1) : 0; if (b === "로" && j === 8) j = 0; return j ? a : b; }
 function jobSkillText(cid, tier, kind) {
   const slot = JOB_SK_SLOT[tier], lab = slot === "ALL" ? "모든 기술" : `${{ Q: 1, W: 2, E: 3, R: 4 }[slot]}번 기술`;
-  return kind === "atk" ? `${lab}이 '${JOB_SK_TAG[tier]}'으로 바뀜 · 위력 +${slot === "ALL" ? 15 : 30}%` : `${lab}이 '${JOB_SK_TAG[tier]}'으로 바뀜 · 대기 -${slot === "ALL" ? 12 : 22}% · 위력 +10%`;
+  return kind === "atk" ? `${lab}이 '${JOB_SK_TAG[tier]}'${josa(tier === 2 ? "극" : JOB_SK_TAG[tier], "으로", "로")} 바뀜 · 위력 +${slot === "ALL" ? 15 : 30}%` : `${lab}이 '${JOB_SK_TAG[tier]}'${josa(tier === 2 ? "극" : JOB_SK_TAG[tier], "으로", "로")} 바뀜 · 대기 -${slot === "ALL" ? 12 : 22}% · 위력 +10%`;
 }
 function jobModText(m) { return Object.entries(m).map(([k, v]) => { const L = BOON_LBL[k]; if (!L) return ""; const n = k === "regen" ? (v * 100).toFixed(1) : Math.round(v * 100); return L[0] + n + L[1]; }).filter(Boolean).join(" · "); }
 function jobOptions(cid, tier) {
@@ -1462,6 +1466,10 @@ const CHAPTERS = [
 const storyFloors = () => (STORY7 ? CHAPTERS : FLOORS);
 const storyLen = () => storyFloors().length;
 const chFi = (f) => (STORY7 ? (CHAPTERS[f - 1] || CHAPTERS[0]).fi : (f - 1) % 5);
+/* 12-30 도감·토벌령·임무가 옛 다섯 층 번호를 써서 3장 요괴를 '2장'이라 안내하던 것 → 옛 층(0부터)·우두머리마다 실제 나오는 이야기 장 번호. "1·2" 는 두 장에 나옴 */
+const fiChs = (fi) => (STORY7 ? CHAPTERS.map((c, i) => (c.fi === fi ? i + 1 : 0)).filter(Boolean) : [fi + 1]);
+const bossChs = (k) => { const d = BOSSES[k] || {}; if (d.fl) return fiChs(d.fl - 1); const L = storyFloors().map((c, i) => (c.boss === k ? i + 1 : 0)).filter(Boolean); return L.length ? L : fiChs(FLOORS.findIndex((f) => f.boss === k)); };
+const bossEl = (k) => { const d = BOSSES[k] || {}, i = FLOORS.findIndex((f) => f.boss === k); return d.fl ? (d.fl - 1) % 5 : i >= 0 ? i % 5 : chEl(bossChs(k)[0] || 1); };
 /* 12-18 Fable round32 8번: 7장이 옛 5층 fi 를 빌려 '저승 기운'으로 뜸 → 장에 el(YOKAI_EL 번호)이 있으면 그것을 씀(7장 마을 어귀 = 그림자) */
 const chEl = (f) => { const c = STORY7 ? CHAPTERS[f - 1] : null; return c && c.el != null ? c.el : chFi(f) % 5; };
 if (STORY7 && typeof STORY_LINES_1214 !== "undefined") {
@@ -1513,4 +1521,4 @@ if (STORY7) {
   for (const k of ["keeper_f", "keeper_m"]) JOB_NAMES[k].push(...JOB_NAMES_EX[k]);
 }
 
-;(window.__JV = window.__JV || {})["js/data.js"] = "6c6ecc7fcd";
+;(window.__JV = window.__JV || {})["js/data.js"] = "2ce80c2dea";
