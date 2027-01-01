@@ -373,7 +373,7 @@ const BOONS = {
   dr: { name: "돌 피부", ic: "🪨", rar: 1, desc: "받는 피해 -7%", m: { dr: 0.07 } },
   regen: { name: "약초 주머니", ic: "🌿", rar: 1, desc: "1초마다 최대 체력의 0.4% 회복", m: { regen: 0.004 } },
   gold: { name: "복주머니", ic: "👛", rar: 1, desc: "엽전 획득 +30%", m: { gold: 0.3 } },
-  critdmg: { name: "급소 찌르기", ic: "🎯", rar: 2, desc: "치명타 피해 +35%", m: { critdmg: 0.35 } },
+  critdmg: { name: "급소 찌르기", ic: "🎯", rar: 2, desc: "치명타 확률 +4%, 치명타 피해 +35%", m: { crit: 0.04, critdmg: 0.35 } /* 12-31 디렉터 */ },
   ls: { name: "피의 맹세", ic: "🩸", rar: 2, desc: "피해의 4% 흡혈", m: { ls: 0.04 } },
   thorns: { name: "가시 갑옷", ic: "🌵", rar: 2, desc: "맞으면 때린 요괴에게 내 공격력의 150% 피해", m: { thorns: 1.5 } },
   multi: { name: "갈래 기운", ic: "🔱", rar: 2, desc: "기본 공격이 한 발 더 나감. 단, 둘 다 같은 적에 맞으면 추가 한 발은 피해가 30%로 줄어듦", m: { multi: 1 } },
@@ -1382,7 +1382,7 @@ const STORY_LINES_1214 = {
     ["나", "터주 대감. 업 구렁이. 성주 대감. …제가 우리 집 신들을 책에 가뒀어요."],
   ],
   f6_boss: [
-    ["저승사자", "네 시조는 사람을 해치는 것만 묶었다. 그런데 누군가 몇백 년 동안 책장에 먹을 덧칠했다. 신들을 요괴로 바꿔 끌어들인 것이다."],
+    ["저승사자", "사당의 시조는 사람을 해치는 것만 묶었다. 그런데 누군가 몇백 년 동안 책장에 먹을 덧칠했다. 신들을 요괴로 바꿔 끌어들인 것이다."],
     ["저승사자", "말로 배운 것은 금방 잊는다. 내 앞에서 버텨 보아라."],
   ],
   f6_clear: [
@@ -1455,10 +1455,10 @@ const STORY7 = (() => { try { return typeof localStorage !== "undefined" && loca
 // 12-14 7장 우두머리(흑필회 몰락 양반) — 7장 켬일 때만 BOSSES 에 넣음(무한의 방 FLOOR_BOSSES·배포판 도감에 끼지 않게). GPT: 먹붓 부채꼴·족보 지우기 직선·먹 손 3연타. 그림은 3D 완성 전까지 b_boss5 빌림
 if (STORY7 && typeof BOSSES !== "undefined" && !BOSSES.b_yangban) BOSSES.b_yangban = { name: "몰락 양반", hp: 5600, dmg: 44, spd: 110, r: 64, style: "ranged", pats: ["flamewave", "fissure", "slam"], near: ["blink"], art: "b_yangban" }; /* 12-14 ④ 3D 뼈대 띠(fd 한 방향) 설치 — 소매 주머니 칸은 PICK 으로 건너뜀 */
 const CHAPTERS = [
-  Object.assign({}, FLOORS[0], { id: "h1", name: "집", fi: 0, bgRoom: "h1", bgN: 5, bgSeq: 1, haz: null, look: "f1", exp2d: 1.17 /* 12-29 보통 화질 바닥이 하얗게 넘침(7%): 옛 석굴 값 1.33 → 고화질 밝기(201)에 맞춤 */, bossName: "대들보 귀신", enemies: ["slime", "jongi", "kkoma", "kkokdu"] }), /* 12-14 첫 플레이 시험: 부엌에 해골 궁수·피박쥐(무덤·동굴 요괴) → 먹·종이·집 요괴로(있는 그림), 해골·박쥐는 2장 석굴에 그대로 */
-  Object.assign({}, FLOORS[0], { id: "f1", name: "뒷산 석굴", fi: 0 }),
-  Object.assign({}, FLOORS[1], { id: "f2", name: "동구 밖 석빙고", fi: 1, bgRoom: "i1", bgN: 3, look: "f1" }),
-  Object.assign({}, FLOORS[2], { id: "f3", name: "장터 대장간", fi: 2 }),
+  Object.assign({}, FLOORS[0], { id: "h1", name: "집", fi: 0, bgRoom: "h1", bgN: 5, bgSeq: 1, haz: null, look: "f1", mwc: "255,240,222" /* 12-31 디렉터: 폰 보통 화질 바닥 색을 PC 에 맞춤(1~4장, 장마다 잰 값) */, exp2d: 1.17 /* 12-29 보통 화질 바닥이 하얗게 넘침(7%): 옛 석굴 값 1.33 → 고화질 밝기(201)에 맞춤 */, bossName: "대들보 귀신", enemies: ["slime", "jongi", "kkoma", "kkokdu"] }), /* 12-14 첫 플레이 시험: 부엌에 해골 궁수·피박쥐(무덤·동굴 요괴) → 먹·종이·집 요괴로(있는 그림), 해골·박쥐는 2장 석굴에 그대로 */
+  Object.assign({}, FLOORS[0], { id: "f1", name: "뒷산 석굴", fi: 0, mwc: "255,243,233" }),
+  Object.assign({}, FLOORS[1], { id: "f2", name: "동구 밖 석빙고", fi: 1, mwc: "190,198,226", bgRoom: "i1", bgN: 3, look: "f1" }),
+  Object.assign({}, FLOORS[2], { id: "f3", name: "장터 대장간", fi: 2, mwc: "255,238,233" }),
   Object.assign({}, FLOORS[3], { id: "f4", name: "개울가 늪", fi: 3 }),
   Object.assign({}, FLOORS[4], { id: "f5", name: "상엿집 아래 저승길", fi: 4 }),
   Object.assign({}, FLOORS[4], { id: "v1", name: "마을 어귀 장승", fi: 4, bgRoom: "v1", haz: null, look: "f1", boss: "b_yangban", bossName: "몰락 양반", el: 0, enemies: ["skel", "brute", "wisp", "clone", "jangseung", "sotdae", "gaksi"] }),
@@ -1521,4 +1521,4 @@ if (STORY7) {
   for (const k of ["keeper_f", "keeper_m"]) JOB_NAMES[k].push(...JOB_NAMES_EX[k]);
 }
 
-;(window.__JV = window.__JV || {})["js/data.js"] = "2ce80c2dea";
+;(window.__JV = window.__JV || {})["js/data.js"] = "3aac655684";

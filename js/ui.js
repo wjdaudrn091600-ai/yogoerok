@@ -1,6 +1,6 @@
 // ===== 요괴록 — 조선 요괴 토벌기 · 화면·계정·가챠 =====
 "use strict";
-const GAME_VERSION = "3.6.171";
+const GAME_VERSION = "3.6.172";
 // 자동 업데이트: 게임이 올라가 있는 주소 (빌드 때 채움). 더 새 판이 있으면 알려 줌
 const UPDATE_URL = "https://wjdaudrn091600-ai.github.io/yogoerok/";
 const verNum = (v) => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -56,7 +56,7 @@ let SAVE = null, ACCOUNT = null;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /* 12-30 저장 유실 막기: 브라우저·웹뷰는 localStorage 를 모아서 늦게(측정 최대 약 1분) 디스크에 씀 → 앱이 갑자기 죽으면 방금 얻은 것·이어하기가 예전으로 돌아감.
-   저장 열쇠(dbm2_save_*)만 IndexedDB 에도 '바로 디스크에'(durability strict) 한 벌 쓰고, 켤 때 사본의 저장 시각이 더 새 것이면 되살림. 이 기기에 그 계정 저장이 없으면 되살리지 않고, 지운 계정은 지웠다는 표시("")로 확실히 지움. 실패하면 예전과 똑같이 돎 */
+   저장 열쇠(dbm2_save_*)만 IndexedDB 에도 '바로 디스크에'(durability strict) 한 벌 쓰고, 켤 때 사본의 저장 시각이 더 새 것이면 되살림. 이 기기에서 사라진 것도 되살리되, 지운 계정은 지웠다는 표시("")로 확실히 지움. 실패하면 예전과 똑같이 돎 */
 const SDUR = {
   on: typeof indexedDB !== "undefined" && !/autotest/.test(location.hash), _db: null, q: {}, busy: false,
   db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open("ygr_dur", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); this._db = null; }; d.onclose = () => { this._db = null; }; ok(d); }; r.onerror = r.onblocked = () => { this._db = null; no(r.error); }; })); },
@@ -67,15 +67,15 @@ const SDUR = {
     this.busy = false;
   },
   async restore() {
-    if (!this.on) return 0; let n = 0, late = false;
+    if (!this.on) return 0; let n = 0, late = false, lost = false; try { lost = localStorage.getItem("dbm2_accounts") === null || localStorage.getItem("ygr_auto") === null; } catch (e) { } /* 12-31: 처음 시작한 지 얼마 안 돼 앱이 죽으면 손님 아이디째 사라져 새 계정으로 시작하던 것 → 이 기기에 없는 것만 하나씩 사본에서 되살림(계정 목록만 남고 나머지가 사라진 경우도 있었음). 지운 계정은 사본이 ""라 되살아나지 않음 */
     const go = (async () => { const d = await this.db(), all = await new Promise((ok, no) => { const o = d.transaction("s").objectStore("s"), a = o.getAllKeys(), b = o.getAll(); b.onsuccess = () => ok(a.result.map((k, i) => [k, b.result[i]])); b.onerror = () => no(b.error); });
-      if (late) return; for (const [k, v] of all) { try { const cur = localStorage.getItem(k); if (!cur) continue; if (v === "") { localStorage.removeItem(k); continue; } /* 지운 직후 죽어 옛 저장이 남은 것 */ let ct = -1; try { const cj = JSON.parse(cur); if (cj && typeof cj === "object") ct = +cj.t || 0; } catch (e) { } /* 12-31: 저장이 깨지면 멀쩡한 사본이 있어도 처음부터 시작하던 것 → 사본으로 되살림 */ if ((+JSON.parse(v).t || 0) > ct) { localStorage.setItem(k, v); n++; } } catch (e) { } } })();
-    try { await Promise.race([go, new Promise((ok) => setTimeout(() => { late = true; ok(); }, 1500))]); } catch (e) { }
+      if (late) return; for (const [k, v] of all) { try { const cur = localStorage.getItem(k); if (!cur) { if (cur === null && v) { localStorage.setItem(k, v); n++; } continue; } if (v === "") { localStorage.removeItem(k); continue; } /* 지운 직후 죽어 옛 저장이 남은 것 */ let ct = -1; try { const cj = JSON.parse(cur); if (cj && typeof cj === "object") ct = +cj.t || 0; } catch (e) { } /* 12-31: 저장이 깨지면 멀쩡한 사본이 있어도 처음부터 시작하던 것 → 사본으로 되살림 */ if ((+JSON.parse(v).t || 0) > ct) { localStorage.setItem(k, v); n++; } } catch (e) { } } })();
+    try { await Promise.race([go, new Promise((ok) => setTimeout(() => { late = true; ok(); }, lost ? 5000 : 1500))]); } catch (e) { }
     if (n) try { track("save_dur_restore", { n }); } catch (e) { }
     return n;
   },
 };
-const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (typeof guardSealStr === "function" && typeof k === "string" && k.startsWith("dbm2_save_")) v = guardSealStr(k.slice(10), v); localStorage.setItem(k, v); if (typeof k === "string" && k.startsWith("dbm2_save_")) SDUR.put(k, v); return true; } catch (e) { if (typeof k === "string" && k.startsWith("dbm2_save_")) saveFailNotice(e); return false; } } };
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (typeof guardSealStr === "function" && typeof k === "string" && k.startsWith("dbm2_save_")) v = guardSealStr(k.slice(10), v); localStorage.setItem(k, v); if (typeof k === "string" && (k.startsWith("dbm2_save_") || k === "ygr_guest" || k === "ygr_auto" || k === "dbm2_accounts")) SDUR.put(k, v); return true; } catch (e) { if (typeof k === "string" && k.startsWith("dbm2_save_")) saveFailNotice(e); return false; } } };
 let _saveFailT = 0;
 function saveFailNotice(e) { _saveJs = ""; const now = Date.now(); if (now - _saveFailT < 60000) return; _saveFailT = now; try { if (typeof track === "function") track("save_fail", { name: (e && e.name) || "", msg: String((e && e.message) || "").slice(0, 80) }); } catch (x) { } try { if (typeof UI !== "undefined" && UI.toast) { const o = UI._tqOff; UI._tqOff = 1; UI.toast("⚠ 이 기기에 진행을 적어 두지 못했어요. 폰 저장 공간을 비운 뒤 다시 해 주세요 (구글 연동이면 구름 저장은 계속돼요)", 6000); UI._tqOff = o; } } catch (x) { } }
 // 11-29 저장할 때 봉인(guard.js)
@@ -471,9 +471,7 @@ function pullOne(kind, slot, atLeastRare) {
   }
   if (kind === "skill") {
     let r = Math.random(), acc = 0, gr = "D"; for (const g of ["S", "A", "B", "C", "D"]) { acc += SK_GRADE[g].p; if (r < acc) { gr = g; break; } }
-    let pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === gr && skillShown(k));
-    if (!pool.length) pool = SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === "D" && skillShown(k));
-    const id = pick(pool), had = SAVE.skills[id];
+    gr = skillGrade(slot, gr) || "D"; const id = pick(skillPool(slot, gr)), had = SAVE.skills[id];
     SAVE.skills[id] = Math.min(SKILL_GACHA.maxLv, (had || 0) + 1);
     return { kind: "skill", id, grade: gr, isNew: !had, label: SKILLS[id].name + (had ? ` ${lvT(SAVE.skills[id])}` : "") };
   }
@@ -486,11 +484,17 @@ function pullOne(kind, slot, atLeastRare) {
   store[id] = 1;
   return { kind, id, rar, isNew: true, label: table[0][id].name };
 }
+/* 12-31 디렉터: 5단이 된 기술은 뽑기에서 아예 안 나옴. 한 등급이 모두 5단이면 그 확률은 하급부터 위로 남은 등급에 감(확률 안내도 이 함수를 같이 씀) */
+const skillPool = (slot, g) => SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && SKILLS[k].grade === g && skillShown(k) && (SAVE.skills[k] || 0) < SKILL_GACHA.maxLv);
+const skillGrade = (slot, g) => (skillPool(slot, g).length ? g : ["D", "C", "B", "A", "S"].find((x) => skillPool(slot, x).length) || null);
+const skillRates = (slot) => { const o = { S: 0, A: 0, B: 0, C: 0, D: 0 }; for (const g in o) { const t = skillGrade(slot, g); if (t) o[t] += SK_GRADE[g].p; } return o; };
+const skillLeft = (slot) => SKILL_KEYS.filter((k) => SKILLS[k].slot === slot && skillShown(k)).reduce((a, k) => a + Math.max(0, SKILL_GACHA.maxLv - (SAVE.skills[k] || 0)), 0);
 function pullCost(kind, n, slot) { const g = kind === "skill" ? null : GACHA[kind]; return kind === "skill" ? (n === 10 ? SKILL_GACHA.cost10[slot] : SKILL_GACHA.cost[slot]) : n === 10 ? g.cost10 : g.cost; }
 // 11-20 하루 한 번 무료 뽑기 (Archero·원신 등 모바일 히트작의 '매일 무료 1회' — 매일 들를 이유)
 const freeToday = () => !!SAVE && SAVE.freePull !== new Date(NOW()).toDateString();
 function doPull(kind, n, slot, useYeop, free) {
   const cost = pullCost(kind, n, slot);
+  if (kind === "skill" && skillLeft(slot) < n) { UI.toast(skillLeft(slot) ? "남은 단이 10회보다 적어요 · 1회로 뽑아 주세요" : "이 칸의 기술은 모두 5단이에요", 3000); return; }
   if (free === "ad") { if (n !== 1) return; } // 11-25 보상형 광고로 한 번 더 (ADS.show 가 끝난 뒤에만 부름)
   else if (free) { if (!freeToday() || n !== 1) return; SAVE.freePull = new Date(NOW()).toDateString(); }
   else if (useYeop) { if (SAVE.gold < cost * COIN_YEOP) { UI.toast("엽전이 모자라요"); return; } SAVE.gold -= cost * COIN_YEOP; }
@@ -946,6 +950,7 @@ const UI = {
     setTimeout(() => { pr.then(go, go); setTimeout(go, 900); }, 150); });
   },
   startRun(opt) {
+    try { if (!G) midSettle(); } catch (e) { } /* 꺼진 판 보상을 못 받은 채 새 판이 덮지 않게 */
     if (typeof opsGate === "function" && opsGate()) return; // 11-22 점검·일괄 업데이트 중에는 새 판을 막음
     if (typeof guardGate === "function" && guardGate()) return; // 11-29 기간·영구 정지
     try { if (typeof guardRunStart === "function") guardRunStart(opt); } catch (e) { }
@@ -1016,8 +1021,9 @@ const UI = {
       body = `<div class="banner"><h3>📜 기술 뽑기: ${{ Q: "1", W: "2", E: "3", R: "4" }[slot]}번 칸</h3>${cntPill("skill")}
         <div class="tabs">${st}</div>
         <div class="chars" style="grid-template-columns:repeat(auto-fill,minmax(110px,140px))">${list.map((k) => { const s = SKILLS[k]; return gCard(`<div class="kb" style="background-image:url(${imgSrc("gs_" + k)})"></div><i class="shine"></i>`, `<b style="color:${SK_GRADE[s.grade].col}">${skName(s.grade, 1)}</b>`, s.name, (s.owner ? CHAR[s.owner].name + " 고유" : "공용") + (SAVE.skills[k] ? " · " + lvT(SAVE.skills[k]) : ""), !!SAVE.skills[k], s.desc); }).join("")}</div>
-        <div class="rates">${SK_GRADES.slice().reverse().map((g) => `<span class="pill" style="border-color:${SK_GRADE[g].col}"><b style="color:${SK_GRADE[g].col}">${skName(g, 1)}</b> ${(SK_GRADE[g].p * 100).toFixed(1)}%</span>`).join("")}</div>
-        <div class="row"><button class="btn gold" data-p="1">1회 · ${curIc("coin")}${SKILL_GACHA.cost[slot]}</button><button class="btn gold" data-p="10">10회 · ${curIc("coin")}${SKILL_GACHA.cost10[slot]}</button></div></div>`;
+        <div class="rates">${SK_GRADES.slice().reverse().map((g) => `<span class="pill" style="border-color:${SK_GRADE[g].col}"><b style="color:${SK_GRADE[g].col}">${skName(g, 1)}</b> ${(skillRates(slot)[g] * 100).toFixed(1)}%</span>`).join("")}</div>
+        <p class="muted">${skillLeft(slot) ? "5단이 된 기술은 더 나오지 않아요" : "이 칸의 기술은 모두 5단이에요"}</p>
+        <div class="row"><button class="btn gold" data-p="1" ${skillLeft(slot) ? "" : "disabled"}>1회 · ${curIc("coin")}${SKILL_GACHA.cost[slot]}</button><button class="btn gold" data-p="10" ${skillLeft(slot) >= 10 ? "" : "disabled"}>10회 · ${curIc("coin")}${SKILL_GACHA.cost10[slot]}</button></div></div>`;
     } else {
       const g = GACHA[tab], T = { art: [ARTIFACTS, ART_KEYS, "arts"], pet: [PETS, PET_KEYS, "pets"], title: [TITLES, TITLE_KEYS, "titles"] }[tab];
       const pool = gachaPool(T[0]).sort((a, b) => T[0][b].rar - T[0][a].rar);
@@ -1032,7 +1038,7 @@ const UI = {
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => UI.gacha({ tab: b.dataset.t, slot }))); document.querySelectorAll(".tab[data-lk]").forEach((b) => (b.onclick = () => UI.toast(b.dataset.lk, 2500))); // 12-02 잠긴 탭
     document.querySelectorAll("[data-sl]").forEach((b) => (b.onclick = () => UI.gacha({ tab: "skill", slot: b.dataset.sl })));
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => doPull(tab === "skill" ? "skill" : tab, +b.dataset.p, slot)));
-    document.querySelectorAll(".row").forEach((rw) => { if (freeToday() && rw.querySelector('[data-p="1"]') && !rw.querySelector(".freeb")) { const fb = document.createElement("button"); fb.className = "btn freeb"; fb.innerHTML = "오늘 무료 1회"; fb.onclick = () => doPull(tab === "skill" ? "skill" : tab, 1, slot, false, true); rw.prepend(fb); }
+    document.querySelectorAll(".row").forEach((rw) => { if (tab === "skill" && !skillLeft(slot)) return; if (freeToday() && rw.querySelector('[data-p="1"]') && !rw.querySelector(".freeb")) { const fb = document.createElement("button"); fb.className = "btn freeb"; fb.innerHTML = "오늘 무료 1회"; fb.onclick = () => doPull(tab === "skill" ? "skill" : tab, 1, slot, false, true); rw.prepend(fb); }
       else if (!freeToday() && typeof ADS !== "undefined" && ADS.can("pull") && rw.querySelector('[data-p="1"]') && !rw.querySelector(".freeb")) { const ab = document.createElement("button"); ab.className = "btn freeb adpull"; ab.innerHTML = SAVE.noAds ? "무료 1회 더" : "광고 보고 무료 1회 더"; ab.onclick = () => ADS.show("pull", (ok) => { if (ok) doPull(tab === "skill" ? "skill" : tab, 1, slot, false, "ad"); }); rw.prepend(ab); } });
     document.querySelectorAll("[data-py]").forEach((b) => (b.onclick = () => doPull(tab === "skill" ? "skill" : tab, +b.dataset.py, slot, true)));
   },
@@ -1447,7 +1453,7 @@ const UI = {
       $("#fnm").innerHTML = `${esc(fr.guestName || (G.client ? "방장" : "친구"))} <small>${fr.lvl ? lvT(fr.lvl, "su") + " " : ""}${fr.alive === false ? (fr.left ? "<span>나감 ·</span> " : "<span>쓰러짐 ·</span> ") : ""}<span>${esc(nm)}</span>${fr.jobName ? " · <b style='color:#ffb547'>" + esc(fr.jobName) + "</b>" : job ? " · <span>" + job + "</span>" : ""}</small>`; $("#fnm").style.visibility = G.banner && innerWidth <= 700 ? "hidden" : ""; /* 12-30 좁은 폰에서 친구 이름 줄이 관문 제목과 겹침 → 수련·상태를 앞으로, 뒤는 줄임 */
       $("#fhp").style.width = (Math.max(0, fr.hp) / (fr.maxHp || 1)) * 100 + "%"; $("#fsh").style.width = Math.min(100, ((fr.shield || 0) / (fr.maxHp || 1)) * 100) + "%"; }
     const bk = p.boons.join(","); if ($("#boons").dataset.k !== bk) { $("#boons").dataset.k = bk; const cnt = {}; for (const k of p.boons) cnt[k] = (cnt[k] || 0) + 1; const bks = Object.keys(cnt), last6 = IS_TOUCH ? [...new Set(p.boons.slice().reverse())].slice(0, 6) : bks; $("#boons").innerHTML = last6.map((k) => `<span title="${BOONS[k].name} ${lvT(cnt[k])}: ${BOONS[k].desc} ×${cnt[k]}" style="position:relative">${abIc(bnKey(k), BOONS[k].ic, 26)}${cnt[k] > 1 ? `<b style="position:absolute;right:-2px;bottom:-4px;font-size:.7rem;color:#a9ca95;text-shadow:0 1px 2px #000">${cnt[k]}</b>` : ""}</span>`).join("") + (bks.length > last6.length ? `<span class="bnmore">+${bks.length - last6.length}</span>` : ""); }
-    { const hs = $("#hstage"); if (hs && cv.width) { /* 12-30 위쪽 문으로 갈 때 주인공 머리가 관문 이름표에 가림 → 겹칠 때만 이름표를 비치게 */ const R = cv.getBoundingClientRect(), q = R.width / cv.width, hx = R.left + (view.ox + p.x * view.s) * q, y1 = R.top + (view.oy + p.y * view.s) * q, y0 = y1 - 125 * view.s * q, hw = 34 * view.s * q, r = hs.getBoundingClientRect(); hs.classList.toggle("under", p.alive && r.width > 0 && hx + hw > r.left && hx - hw < r.right && y1 > r.top && y0 < r.bottom); } }
+    { const hs = $("#hstage"); if (hs && cv.width) { /* 12-30 위쪽 문으로 갈 때 주인공 머리가 관문 이름표에 가림 → 겹칠 때만 이름표를 비치게 */ const R = cv.getBoundingClientRect(), q = R.width / cv.width, hx = R.left + (view.ox + p.x * view.s) * q, y1 = R.top + (view.oy + p.y * view.s) * q, y0 = y1 - 125 * view.s * q, hw = 34 * view.s * q, ov = (r) => p.alive && r.width > 0 && hx + hw > r.left && hx - hw < r.right && y1 > r.top && y0 < r.bottom; hs.classList.toggle("under", ov(hs.getBoundingClientRect())); /* 01-01 첫 판 안내 띠도 주인공을 덮으면 비치게 */ const co = document.getElementById("coach"); if (co && (co.classList.contains("on") || co.classList.contains("done"))) co.classList.toggle("under", ov(co.getBoundingClientRect())); } }
     if (IS_TOUCH && cv.width) { /* 12-25 C1(GPT·Gemini): 영웅이 단추 밑에 오면 그 단추만 비치게, 누르는 자리는 그대로 */ const R = cv.getBoundingClientRect(), q = R.width / cv.width, hx = R.left + (view.ox + p.x * view.s) * q, hy = R.top + (view.oy + (p.y - 48) * view.s) * q, hw = 30 * view.s * q, hh = 56 * view.s * q;
       document.querySelectorAll("#hud .touch .sk").forEach((el) => { const r = el.getBoundingClientRect(); el.classList.toggle("under", p.alive && r.width > 0 && hx + hw > r.left && hx - hw < r.right && hy + hh > r.top && hy - hh < r.bottom); }); }
     document.querySelectorAll("#hud .sk").forEach((el) => {
@@ -1681,7 +1687,7 @@ function hdCardKey(kind, k, def) { const key = kind === "pet" && def.img ? "pcar
 /* 12-31: 보물·펫은 강화 한 단계마다 능력이 20%씩 커지는데(engine.js newRun) 화면엔 강화 전 숫자만 있던 것 → 배수를 적음. 부활만 있는 보물은 강화해도 그대로라 적지 않음 */
 /* 12-31: 기술은 한 단계에 위력 +10%, 품속 물건은 +25% (engine.js makeHero·castFx). 배수는 피해에만 걸리므로 피해가 있는 것만 적음 */
 function dmgFx(f) { return !!f && ((f.d || 0) > 0 || (f.dps || 0) > 0 || dmgFx(f.fx)); }
-function powLine(def, lv, step) { return lv > 1 && def && (def.fx || []).some(dmgFx) ? `피해 ${+(1 + step * (lv - 1)).toFixed(2)}배` : ""; }
+function powLine(def, lv, step) { return lv > 1 && def && (def.fx || []).some(dmgFx) ? `피해 ${+(1 + step * (lv - 1)).toFixed(2)}배` : lv > 1 && noDmg(def) ? `대기 -${Math.round(LV_CD * 100 * (lv - 1))}%` : ""; }
 function enhLine(def, lv) { return lv > 1 && def && (def.fx || Object.keys(def.m || {}).some((q) => q !== "revive")) ? `강화 +${lv - 1} · 능력 ${Math.round((1 + 0.2 * (lv - 1)) * 10) / 10}배` : ""; }
 function itemCard(kind, k, def, lv, equipable) {
   const E = SAVE.equip, on = kind === "art" ? E.arts.includes(k) : kind === "pet" ? E.pet === k : E.title === k;
@@ -1755,7 +1761,7 @@ function probTables() {
   h += `<details><summary>영웅 목록</summary><p class="muted">${GR.map((g) => [g, heroes.filter((c) => CHAR_GRADE[c.id] === g && isReleased(c.id))]).filter((x) => x[1].length).map(([g, hs]) => `<span>${gName(g)}</span>: ` + hs.map((c) => `<span>${c.name}</span>`).join(", ")).join("<br>")}</p></details>`;
   // 기술 뽑기
   const sg = ["S", "A", "B", "C", "D"];
-  h += `<h3>📜 기술 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (비기)" : s, ...sg.map((g) => { const n = SKILL_KEYS.filter((k) => SKILLS[k].slot === s && SKILLS[k].grade === g && skillShown(k)).length; return n ? `${pct(SK_GRADE[g].p)}<br><span class="muted">${n}종 · 1종당 ${pct(SK_GRADE[g].p / n)}</span>` : `${pct(SK_GRADE[g].p)}<br><span class="muted">없음 → ${skName("D", 1)}으로</span>`; })]), ["칸", ...sg.map((g) => skName(g, 1))]);
+  h += `<h3>📜 기술 뽑기 (칸마다 따로)</h3>` + T(["Q", "W", "E", "R"].map((s) => [s === "R" ? "R (비기)" : s, ...sg.map((g) => { const n = skillPool(s, g).length, p = skillRates(s)[g]; return n ? `${pct(p)}<br><span class="muted">${n}종 · 1종당 ${pct(p / n)}</span>` : "없음"; })]), ["칸", ...sg.map((g) => skName(g, 1))]) + `<p class="muted">5단이 된 기술은 더 나오지 않아요. 나올 기술이 없는 등급의 확률은 남은 등급 가운데 가장 낮은 등급에 더해져요.</p>`;
   // 아티팩트·펫·칭호
   for (const [k, T0, nm] of [["art", ARTIFACTS, "🏺 보물 뽑기"], ["pet", PETS, "🐾 펫 뽑기"], ["title", TITLES, "🏷 칭호 뽑기"]]) {
     const pool = gachaPool(T0), R = GACHA[k].rates;
@@ -2491,14 +2497,47 @@ function shareCard(r) {
 // 참고: Fortnite·원신 등 시즌 패스(달마다 새 목표) + 모바일 복귀 보상 → 조선식 '토벌 시즌'. 지금은 무료 길만, 출시 때 유료 길을 붙일 자리.
 const SEASON_TIER = 20, SEASON_XP = 60;
 const seasonKey = () => { const d = new Date(NOW()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-function seasonRw(i) { // i = 1..20
-  if (i === 20) { const sh = typeof seasonHero === "function" ? seasonHero() : null; return sh ? { coin: 30, soul: 100, hero: sh, t: `시즌 영웅 ${CHAR[sh].name} · 은전 30 · 혼불 100` } : { coin: 30, soul: 100, t: "은전 30 · 혼불 100 · 시즌 완주!" }; } // 11-19 시즌 영웅 (출시 후 유료 줄로 옮길 자리)
+function seasonRw(i, key) { // i = 1..20
+  if (i === 20) { const sh = typeof seasonHero === "function" ? seasonHero(key) : null; return sh ? { coin: 30, soul: 100, hero: sh, t: `시즌 영웅 ${CHAR[sh].name} · 은전 30 · 혼불 100` } : { coin: 30, soul: 100, t: "은전 30 · 혼불 100 · 시즌 완주!" }; } // 11-19 시즌 영웅 (출시 후 유료 줄로 옮길 자리)
   if (i % 5 === 0) return { coin: 8, soul: 40, t: "은전 8 · 혼불 40" };
   if (i % 2 === 0) return { soul: 25, t: "혼불 25" };
   if (i % 3 === 0) return { shard: 6, t: "가진 영웅 조각 6" };
   return { coin: 3, t: "은전 3" };
 }
-function seasonState() { const k = seasonKey(); if (!SAVE.season || SAVE.season.key !== k) SAVE.season = { key: k, xp: 0, claimed: {} }; return SAVE.season; }
+function seasonState() { const k = seasonKey(); const O = SAVE.season; if (!O || O.key !== k) { SAVE.season = { key: k, xp: 0, claimed: {} }; if (O && O.xp && O.key) seasonLast(O); } return SAVE.season; }
+/* 12-31 디렉터: 달이 바뀔 때 안 받은 시즌 보상을 저절로 줌(예전엔 말없이 사라짐). 메뉴에서 한 번 알림 */
+function seasonLast(O) {
+  const lv = Math.min(SEASON_TIER, Math.floor(O.xp / SEASON_XP)), T = SAVE.seasonGot || { n: 0, coin: 0, soul: 0, shard: 0, hero: "" };
+  for (let i = 1; i <= lv; i++) if (!O.claimed[i]) { const P = O.plus && !(O.pclaimed || {})[i] ? seasonPlusRw(i) : { coin: 0, soul: 0 }, R = seasonGive(O, i, O.key); T.n++; T.coin += (R.coin || 0) + P.coin; T.soul += (R.soul || 0) + P.soul; T.shard += R.shard || 0; if (R.hero) T.hero = R.hero; }
+  if (T.n) SAVE.seasonGot = T; saveGame();
+}
+function seasonGive(S, n, key) {
+  const R = seasonRw(n, key); S.claimed[n] = 1; if (typeof guardAllow === "function") { const P0 = S.plus && !(S.pclaimed || {})[n] ? seasonPlusRw(n) : { coin: 0, soul: 0 }; guardAllow((R.coin || 0) + (P0.coin || 0), (R.soul || 0) + (P0.soul || 0), 0); } if (S.plus) { S.pclaimed = S.pclaimed || {}; if (!S.pclaimed[n]) { const P = seasonPlusRw(n); S.pclaimed[n] = 1; SAVE.coins += P.coin; SAVE.soul = (SAVE.soul || 0) + P.soul; } } if (R.coin) SAVE.coins += R.coin; if (R.soul) { SAVE.soul = (SAVE.soul || 0) + R.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + R.soul; }
+  if (R.hero && CHAR[R.hero]) { if (SAVE.chars[R.hero]) { SAVE.shards = SAVE.shards || {}; SAVE.shards[R.hero] = (SAVE.shards[R.hero] || 0) + 20; } else SAVE.chars[R.hero] = 1; }
+  if (R.shard) { const own = Object.keys(SAVE.chars), id = pick(own); SAVE.shards = SAVE.shards || {}; SAVE.shards[id] = (SAVE.shards[id] || 0) + R.shard; }
+  return R;
+}
+/* 12-31 디렉터: 무한의 방·토벌전 도중 앱이 꺼지면 보상이 없던 것 → 하던 판을 이 기기에만 적어 두고, 다시 켰을 때 '그만두기' 와 같은 계산으로 줌(서버 저장에 넣으면 다른 기기가 같은 판을 또 받을 수 있어 뺌) */
+const midKey = () => "ygr_mid_" + ACCOUNT, midSig = (M) => gHash(GUARD_SALT + "mid|" + ACCOUNT + "|" + JSON.stringify(Object.assign({}, M, { h: 0 })));
+function midSet(M) { try { if (!ACCOUNT) return; const o = Object.assign({ h: 0, t: Date.now() }, M || {}); o.h = midSig(o); const v = JSON.stringify(o); if (!M && !localStorage.getItem(midKey())) return; localStorage.setItem(midKey(), v); SDUR.put(midKey(), v); } catch (e) { } }
+function midSnap() {
+  if (!G || !G.p || !SAVE || _otherWin || G._ended || !["endless", "raid"].includes(G.mode) || !G.opt || G.opt.multi || G.opt.daily || NET.client) return;
+  midSet({ mode: G.mode, id: G.p.id, lvl: G.p.lvl, gold: G.p.gold || 0, gm: (G.p.m && G.p.m.gold) || 0, kills: G.kills || 0, rooms: G.roomsCleared || 0, n: G.endlessN || 0, rn: G.raidN || 0, bk: G.bossKills || 0, boss: Math.max(0, (SAVE.stats.bosses || 0) - (G.bossAtStart || 0)), diff: G.opt.diff, taboo: G.opt.taboo, coin: G.coinGot || 0, cb: G.comboMax || 0, sec: G.time || 0 });
+}
+function midSettle() {
+  if (!SAVE || !ACCOUNT || G || _otherWin) return; let M = null; try { M = JSON.parse(localStorage.getItem(midKey()) || "null"); } catch (e) { } if (!M || !M.mode) return; const ok = midSig(M) === M.h; midSet(null); if (!ok) return; /* 고친 기록은 안 받음 */
+  if (!M.kills && !M.rooms) return;
+  const r = { mode: M.mode, win: false, kills: M.kills, rooms: M.rooms, gold: 0, coin: M.coin, lvl: M.lvl, floor: 1, stage: 1, endless: M.n, goldRun: M.gold, quit: true, comboMax: M.cb };
+  try {
+    G = { mode: M.mode, opt: { diff: M.diff, taboo: M.taboo }, kills: M.kills, roomsCleared: M.rooms, endlessN: M.n, raidN: M.rn, bossKills: M.bk, bossAtStart: Math.max(0, (SAVE.stats.bosses || 0) - M.boss), comboMax: M.cb, time: M.sec, paused: true, p: { id: M.id, lvl: M.lvl, gold: M.gold, m: { gold: M.gm } } };
+    SAVE.stats.runs = (SAVE.stats.runs || 0) + 1; r.coinRw = runReward(r); SAVE.coins += r.coinRw; r.soulInfo = altarEarn(r); r.mast = mastGain(r); r.season = seasonGain(r); histAdd(r); if (M.cb > (SAVE.stats.maxCombo || 0)) SAVE.stats.maxCombo = M.cb;
+  } catch (e) { try { console.warn("midSettle", e); } catch (x) { } } finally { G = null; }
+  checkUnlocks(); saveGame(); if (typeof track === "function") track("run_cut", { mode: M.mode, rooms: M.rooms });
+  UI.loot("도중에 꺼진 판의 보상", [["cur_coin", "은전", r.coinRw || 0], ["ui_soul", "혼불", (r.soulInfo && r.soulInfo.total) || 0]].filter((x) => x[2] > 0));
+}
+setInterval(() => { try { if (G) { midSnap(); return; } if (!SAVE || !document.querySelector("#menu") || !$("#modal").hidden) return; midSettle(); seasonState(); const T = SAVE.seasonGot;
+  if (T && $("#modal").hidden) { delete SAVE.seasonGot; saveGame(); UI.loot("지난 토벌 시즌의 남은 보상", [["cur_coin", "은전", T.coin], ["ui_soul", "혼불", T.soul], ["ic_s_shard", "영웅 조각", T.shard], ...(T.hero && CHAR[T.hero] ? [["card_" + charArt(T.hero), CHAR[T.hero].name, 1]] : [])].filter((x) => x[2] > 0)); } } catch (e) { } }, 3000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) try { midSnap(); } catch (e) { } });
 function seasonGain(r) {
   if (!SAVE || !["story", "endless", "raid"].includes(r.mode) || (G && G.opt && G.opt.multi && NET.client)) return null;
   const S = seasonState(), before = Math.min(SEASON_TIER, Math.floor(S.xp / SEASON_XP));
@@ -2515,9 +2554,7 @@ UI.season = function () {
   UI.frame("🏮 토벌 시즌", `<div class="shead"><div><h2>${d.getMonth() + 1}월 토벌 시즌</h2><p class="muted">판을 할 때마다 경험이 쌓여요 (방·처치·완주·오늘의 괴담). 시즌은 ${left}일 뒤 새로 시작해요.</p></div>
     <div class="slv"><b>${lv}</b>/${SEASON_TIER}단계<div class="prog"><i style="width:${lv >= SEASON_TIER ? 100 : (cur / SEASON_XP) * 100}%"></i></div><span class="muted">${lv >= SEASON_TIER ? "완주!" : `다음 단계까지 경험 ${SEASON_XP - cur}`}</span></div></div>
     <div class="strack">${cells}</div><p class="muted" style="text-align:center">${seasonUnclaimed() ? `<button class="btn gold" id="sall">모두 받기 (${seasonUnclaimed()})</button>` : ""}</p>`, () => UI.menu());
-  const claim = (n) => { const R = seasonRw(n); S.claimed[n] = 1; if (typeof guardAllow === "function") { const P0 = S.plus && !(S.pclaimed || {})[n] ? seasonPlusRw(n) : { coin: 0, soul: 0 }; guardAllow((R.coin || 0) + (P0.coin || 0), (R.soul || 0) + (P0.soul || 0), 0); } if (S.plus) { S.pclaimed = S.pclaimed || {}; if (!S.pclaimed[n]) { const P = seasonPlusRw(n); S.pclaimed[n] = 1; SAVE.coins += P.coin; SAVE.soul = (SAVE.soul || 0) + P.soul; } } if (R.coin) SAVE.coins += R.coin; if (R.soul) { SAVE.soul = (SAVE.soul || 0) + R.soul; SAVE.soulTotal = (SAVE.soulTotal || 0) + R.soul; }
-    if (R.hero && CHAR[R.hero]) { if (SAVE.chars[R.hero]) { SAVE.shards = SAVE.shards || {}; SAVE.shards[R.hero] = (SAVE.shards[R.hero] || 0) + 20; } else SAVE.chars[R.hero] = 1; }
-    if (R.shard) { const own = Object.keys(SAVE.chars), id = pick(own); SAVE.shards = SAVE.shards || {}; SAVE.shards[id] = (SAVE.shards[id] || 0) + R.shard; } };
+  const claim = (n) => seasonGive(S, n);
   document.querySelectorAll(".stier[data-n]").forEach((c) => (c.onclick = () => { if (S.claimed[+c.dataset.n]) return; claim(+c.dataset.n); saveGame(); sfx("coin"); UI.toast(`🏮 ${c.dataset.n}단계 보상 · ${seasonRw(+c.dataset.n).t}`); UI.season(); }));
   if ($("#sall")) $("#sall").onclick = () => { for (let i = 1; i <= lv; i++) if (!S.claimed[i]) claim(i); saveGame(); sfx("level"); UI.toast("🏮 시즌 보상을 모두 받았어요"); UI.season(); };
 };
@@ -2540,8 +2577,8 @@ function recDiff(cid, keys) { const p = powerScore(cid), k = p >= 1.75 && keys.i
   return k ? `<br><span style="font-size:.8rem;color:${DIFF[k].col}">⚔️ 이 영웅은 충분히 강해요. 추천 난이도 <b>${DIFF[k].name}</b> (혼불·엽전 ×${DIFF[k].rw})</span>` : ""; }
 
 // ===================== 11-19 출시 준비: 순차 공개 · 주간 픽업 =====================
-function seasonNo() { if (!LAUNCH) return 0; const a = new Date(LAUNCH + "T00:00:00"), b = new Date(NOW()); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
-function seasonHero() { const n = seasonNo(); return n >= 1 && n <= SEASON_CHARS.length ? SEASON_CHARS[n - 1] : null; } // 이번 달 시즌 패스 영웅
+function seasonNo(key) { if (!LAUNCH) return 0; const a = new Date(LAUNCH + "T00:00:00"), b = key ? new Date(key + "-01T00:00:00") : new Date(NOW()); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
+function seasonHero(key) { const n = seasonNo(key); return n >= 1 && n <= SEASON_CHARS.length ? SEASON_CHARS[n - 1] : null; } // 이번 달 시즌 패스 영웅
 // 12-30 출시 뒤 차차 공개: 아직 공개 전인 영웅은 뽑기 목록·해금 임무·다음 목표에 안 보이고, 그 영웅만 쓰는 기술도 뽑기에 안 나옴(가진 것은 그대로). 확률 안내 표도 이 규칙을 같이 씀
 function heroShown(id) { return !!(SAVE && SAVE.chars && SAVE.chars[id]) || isReleased(id); }
 function skillShown(k) { const o = SKILLS[k].owner; return !o || heroShown(o); }
@@ -3540,7 +3577,7 @@ function bandiUpdate(dt) {
   const p = G.p; let b = G.bandi; if (!b || b.owner !== p) b = G.bandi = bandiMake();
   const st = bandiStage(), sex = SAVE.keeperSex || "m"; b.ph += dt; b.cd -= dt; b.mk -= dt;
   // 자리: 사당지기 뒤 위 반 보폭(Gemini). 봉인이 많을수록 가끔 0.2~0.4초 늦게 따라옴(아주 약한 수상함)
-  const side = p.flip ? 1 : -1; let hx = p.x + side * 48 + Math.cos(b.ph * 1.7) * 7, hy = p.y - 78 + Math.sin(b.ph * 2.3) * 6;
+  const side = p.flip ? 1 : -1; let hx = p.x + side * (p.art === "musa" ? (p.celebT > 0 && !p.flip ? 100 : 66) : 48) + /* 12-31 Fable 14차: 48 은 강휘 꽁지머리·승리 때 든 손과 겹침 */ Math.cos(b.ph * 1.7) * 7, hy = p.y - 78 + Math.sin(b.ph * 2.3) * 6;
   if (st >= 4 && b.lag <= 0 && Math.random() < dt * 0.08) b.lag = 0.2 + Math.random() * 0.2;
   if (b.lag > 0) b.lag -= dt;
   // 탐색 도움(2단계부터, 위령하면 빨리 오름): 방을 다 치운 뒤 남은 줍기 물건 쪽으로 잠깐 날아가 반짝
@@ -3579,12 +3616,14 @@ function bandiDraw(g) {
     if (sp < 10) { const sd = G.p && G.p.flip ? 1 : -1, L = 14 + st * 1.5; P = []; for (let i = 0; i < 8; i++) { const k = i / 7; P.push({ x: b.x - sd * -1 * 0 + sd * k * L, y: b.y + k * L * 0.35 + Math.sin(b.ph * 2.2 + k * 3) * 2.2 * k }); } }
     g.lineCap = "round"; for (let i = 1; i < P.length; i++) { const k = i / (P.length - 1); g.globalAlpha = (1 - k) * 0.85; g.strokeStyle = k < 0.5 ? "rgb(42,140,130)" : "rgb(43,38,35)"; g.lineWidth = 3.2 * (1 - k) + 0.8; const A = P[i - 1], B = P[i], w = Math.sin(b.ph * 1.7 + i * 0.9) * 1.6 * k; g.beginPath(); g.moveTo(A.x, A.y); g.quadraticCurveTo((A.x + B.x) / 2 - (B.y - A.y) * 0.18 + w, (A.y + B.y) / 2 + (B.x - A.x) * 0.18 + w, B.x, B.y); g.stroke(); }
     { const E = P[P.length - 1]; g.globalAlpha = 0.18; g.fillStyle = "rgb(43,38,35)"; g.beginPath(); g.ellipse(E.x, E.y, 2.6, 1.8, b.ph, 0, 6.283); g.fill(); } g.globalAlpha = 1; }
+  /* 01-01 Fable 20차: 반디가 내 몸에 겹치면 옥빛이 검은 머리에 물듦 → 겹칠 때만 번짐을 옅게(알맹이는 그대로) */
+  let near = 1; { const u = G.p; if (u && u.alive && !window.__bandiOld) near = 0.1 + 0.9 * clamp((Math.hypot((b.x - u.x) / 50, (b.y - (u.y - 50)) / 64) - 1) / 0.5, 0, 1); }
   const pulse = 1 + Math.sin(b.ph * 3) * 0.08, core = (10 + st) / 2 * pulse, halo = (18 + st * 1.6) * pulse;
   let gr = g.createRadialGradient(b.x, b.y, core * 0.6, b.x, b.y, halo); gr.addColorStop(0, `rgba(${deep},${0.28 + C[3] * 0.4})`); gr.addColorStop(0.5, `rgba(${rgb},${C[3] * 0.55})`); gr.addColorStop(1, `rgba(${rgb},0)`);
-  g.globalAlpha = 1; g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, halo, 0, 7); g.fill();
+  g.globalAlpha = near; g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, halo, 0, 7); g.fill(); g.globalAlpha = 1;
   gr = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, core); gr.addColorStop(0, "rgba(246,255,252,1)"); gr.addColorStop(0.45, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${deep},1)`);
   g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, core, 0, 7); g.fill();
-  g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.35 + 0.08 * st; g.drawImage(gradSprite("bandiL" + st, [[0, `rgba(${rgb},0.9)`], [1, `rgba(${rgb},0)`]]), b.x - halo * 1.3, b.y - halo * 1.3, halo * 2.6, halo * 2.6);
+  g.globalCompositeOperation = "lighter"; g.globalAlpha = near * (0.35 + 0.08 * st) * (typeof glOn === "function" && !glOn() && !(SAVE && SAVE.settings.low) ? 0.35 : 1); /* 12-31 디렉터: 보통 화질에서 하얗게 번지던 빛을 35% 로 */ g.drawImage(gradSprite("bandiL" + st, [[0, `rgba(${rgb},0.9)`], [1, `rgba(${rgb},0)`]]), b.x - halo * 1.3, b.y - halo * 1.3, halo * 2.6, halo * 2.6);
   g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
   if (st >= 5) { g.fillStyle = "rgba(230,184,76,0.9)"; for (let i = 0; i < 2; i++) { const a = b.ph * 2 + i * 3.1; g.beginPath(); g.arc(b.x + Math.cos(a) * core * 1.4, b.y + Math.sin(a) * core * 1.4, 1.5, 0, 7); g.fill(); } }
   if (b.tgt && b.tgt.u.alive && G.time < b.tgt.until) { const u = b.tgt.u, k = (b.tgt.until - G.time) / 0.6; g.globalAlpha = 0.55 * k; g.strokeStyle = `rgb(${deep})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(u.x, u.y - u.r); g.stroke(); }
@@ -3688,7 +3727,7 @@ const MEET_LINES_1214 = {
     ["설아", "먹 실만 끊으면 얼음이 녹아. 사람은 안 다쳐."],
     ["설아", "먹 실은 내가 끊을게. 넌 녹아 나온 사람들을 밖으로 데려가 줘. 셋 세면, 한 사람씩 꺼내는 거야."],
     ["나", "하나, 둘…"],
-    ["해설", "셋을 세자 화살이 날았고, 얼음 속 군사 하나가 숨을 몰아쉬며 쓰러졌다. 나는 그 팔을 어깨에 걸었다."],
+    ["해설", "하나, 둘, 셋. 화살이 날았고, 얼음 속 군사 하나가 숨을 몰아쉬며 쓰러졌다. 나는 그 팔을 어깨에 걸었다."],
     ["설아", "손이 차네. 다 끝나면 화롯가에서 좀 녹여."],
   ],
   f4_meet_gunner: [
@@ -3712,7 +3751,7 @@ const MEET_LINES_1214 = {
     ["해설", "판관의 문 앞에서 방울 소리가 났다. 흰 옷의 무녀가 계단 아래에서 천천히 올라왔다."],
     ["연화", "저승 문은 억지로 여는 게 아니야. 이름을 대야 열려."],
     ["나", "제 이름이요?"],
-    ["연화", "네 이름, 그리고 네가 지켜야 할 사람들 이름. 내가 방울을 흔들게. 소리가 멎을 때마다 하나씩 불러."],
+    ["연화", "너의 이름, 그리고 네가 지켜야 할 사람들 이름. 내가 방울을 흔들게. 소리가 멎을 때마다 하나씩 불러."],
     ["해설", "방울이 멎을 때마다 나는 내 이름과 집 식구들의 이름을 차례로 불렀다. 판관의 문이 천천히 열렸다."],
     ["연화", "잘 기억해 둬. 이름을 부르는 건, 언젠가 보내 주는 일이 되거든."],
   ],
@@ -3727,7 +3766,7 @@ const MEET_LINES_1214 = {
     ["해설", "그날 새벽, 고을 쪽 길에서 바닷바람 냄새를 풍기는 수군 장수가 말을 몰고 왔다. 말발굽에 엉겨 붙은 먹 덩이가 꿈틀대자, 장수는 둥근 방패로 그것을 밀어내고 칼을 한 번 그어 끊었다."],
     ["해랑", "여기 사당지기가 있느냐? 바닷가 포구까지 먹이 번졌다. 바닷물은 검게 물들고, 그물엔 이름 없는 것들이 걸려 올라온다."],
     ["나", "바다까지요?"],
-    ["해랑", "먹은 고을을 지나 포구까지 흘러갔다. 고을에서 다시 보자. 그땐 네 책이 필요할 거다."],
+    ["해랑", "먹은 고을을 지나 포구까지 흘러갔다. 고을에서 다시 보자. 그땐 그 책이 필요할 거다."],
     ["해설", "장수는 말머리를 돌려 새벽 안개 속으로 사라졌다."],
   ],
 };
@@ -3899,4 +3938,4 @@ if (typeof STORY7 !== "undefined" && STORY7) {
   };
 }
 
-;(window.__JV = window.__JV || {})["js/ui.js"] = "ad5db13ba9";
+;(window.__JV = window.__JV || {})["js/ui.js"] = "c3a1b89c54";
